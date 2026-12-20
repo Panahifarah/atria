@@ -1,0 +1,9 @@
+{
+  "id": "late-save",
+  "name": "Late Save",
+  "version": "1.0.0",
+  "apiVersion": 1,
+  "entry": "main.js",
+  "description": "Saves after it is removed.",
+  "settings": [{ "key": "title", "label": "Title", "type": "text", "default": "default" }]
+}

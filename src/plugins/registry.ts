@@ -2,7 +2,13 @@ import { t } from '../core/i18n.ts';
 import { sameJson } from '../core/json.ts';
 import { KEYS, read, remove, update, write } from '../core/storage.ts';
 import type { Placement, PluginManifest, SettingValue } from '../plugin-api/types.ts';
-import { grantFor, isCovered, releaseBrowserPermissions, type Grant } from './permissions.ts';
+import {
+  grantFor,
+  isCovered,
+  narrowGrant,
+  releaseBrowserPermissions,
+  type Grant,
+} from './permissions.ts';
 import {
   readBundledPackage,
   readPackage,
@@ -49,25 +55,41 @@ const patch = (id: string, values: Partial<InstalledPlugin>) =>
  */
 export async function install(pkg: PluginPackage, source: PluginSource): Promise<void> {
   const { manifest, icon } = pkg;
-  if (source.type !== 'bundled') await write(KEYS.pluginCode(manifest.id), pkg.code);
   const granted = grantFor(manifest);
   let previous: InstalledPlugin | undefined;
-  const plugins = await updateList((current) => {
-    previous = current.find((plugin) => plugin.id === manifest.id);
-    const next: InstalledPlugin = {
-      id: manifest.id,
-      source,
-      enabled: true,
-      manifest,
-      granted,
-      ...(icon && { icon }),
-      ...(previous?.placement && { placement: previous.placement }),
-      ...(previous?.position && { position: previous.position }),
-    };
-    return previous
-      ? current.map((plugin) => (plugin === previous ? next : plugin))
-      : [...current, next];
-  });
+  const apply = () =>
+    updateList((current) => {
+      previous = current.find((plugin) => plugin.id === manifest.id);
+      const next: InstalledPlugin = {
+        id: manifest.id,
+        source,
+        enabled: true,
+        manifest,
+        granted,
+        ...(icon && { icon }),
+        ...(previous?.placement && { placement: previous.placement }),
+        ...(previous?.position && { position: previous.position }),
+      };
+      return previous
+        ? current.map((plugin) => (plugin === previous ? next : plugin))
+        : [...current, next];
+    });
+  let plugins: InstalledPlugin[];
+  if (source.type === 'bundled') {
+    plugins = await apply();
+  } else {
+    const codeKey = KEYS.pluginCode(manifest.id);
+    const previousCode = await read(codeKey);
+    await write(codeKey, pkg.code);
+    try {
+      plugins = await apply();
+    } catch (error) {
+      // The list still describes the old version, so the new code must not stay active.
+      if (previousCode === undefined) await remove(codeKey);
+      else await write(codeKey, previousCode);
+      throw error;
+    }
+  }
   if (previous) await releaseBrowserPermissions(accessOf(previous), plugins.map(accessOf));
 }
 
@@ -101,7 +123,13 @@ export async function uninstall(id: string): Promise<void> {
     removed = current.find((plugin) => plugin.id === id);
     return current.filter((plugin) => plugin.id !== id);
   });
-  await remove(KEYS.pluginCode(id), KEYS.pluginConfig(id), KEYS.pluginData(id));
+  // Wait for saves already in flight, and for the plugin to leave the list first, so a
+  // deactivate() save cannot write its keys back after they are gone.
+  await navigator.locks.request(`atria:${KEYS.pluginConfig(id)}`, () =>
+    navigator.locks.request(`atria:${KEYS.pluginData(id)}`, () =>
+      remove(KEYS.pluginCode(id), KEYS.pluginConfig(id), KEYS.pluginData(id)),
+    ),
+  );
   if (removed) await releaseBrowserPermissions(accessOf(removed), plugins.map(accessOf));
 }
 
@@ -125,6 +153,8 @@ export const setConfigValue = (id: string, key: string, value: SettingValue) =>
 export interface LoadedPlugin extends PluginPackage {
   /** False when this version wants more than the user agreed to. It must not run until then. */
   approved: boolean;
+  /** What the user allowed, narrowed to what the current manifest still asks for. */
+  granted: Grant;
 }
 
 /** Reads the current code and manifest of an installed plugin. */
@@ -134,10 +164,16 @@ export async function load(plugin: InstalledPlugin): Promise<LoadedPlugin> {
     throw new Error(t('failure.idChanged', { id: pkg.manifest.id }));
   }
   // Bundled plugins change with Atria itself and development plugins change at any time.
-  if (!sameJson(pkg.manifest, plugin.manifest) || pkg.icon !== plugin.icon) {
-    await patch(plugin.id, { manifest: pkg.manifest, icon: pkg.icon });
+  const manifestChanged = !sameJson(pkg.manifest, plugin.manifest);
+  const granted = narrowGrant(pkg.manifest, plugin.granted);
+  const grantChanged = !sameJson(granted, plugin.granted);
+  if (manifestChanged || grantChanged || pkg.icon !== plugin.icon) {
+    const plugins = await patch(plugin.id, { manifest: pkg.manifest, icon: pkg.icon, granted });
+    // A manifest that no longer asks for access must not keep the browser permission either.
+    if (manifestChanged || grantChanged)
+      await releaseBrowserPermissions(accessOf(plugin), plugins.map(accessOf));
   }
-  return { ...pkg, approved: isCovered(pkg.manifest, plugin.granted) };
+  return { ...pkg, granted, approved: isCovered(pkg.manifest, granted) };
 }
 
 async function loadPackage(plugin: InstalledPlugin): Promise<PluginPackage> {

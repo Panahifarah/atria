@@ -37,6 +37,27 @@ const caller = (id: string, granted: Partial<Caller['granted']> = {}): Caller =>
   granted: { permissions: [], hosts: [], ...granted },
 });
 
+async function until(check: () => Promise<boolean> | boolean): Promise<void> {
+  const deadline = Date.now() + 1000;
+  while (!(await check())) {
+    if (Date.now() > deadline) throw new Error('Timed out waiting for a condition.');
+    await new Promise((resolve) => setTimeout(resolve, 5));
+  }
+}
+
+async function holdLock(name: string) {
+  let acquired!: () => void;
+  let release!: () => void;
+  const ready = new Promise<void>((resolve) => (acquired = resolve));
+  const held = new Promise<void>((resolve) => (release = resolve));
+  const done = navigator.locks.request(name, async () => {
+    acquired();
+    await held;
+  });
+  await ready;
+  return { release, done };
+}
+
 beforeEach(() => {
   stored.clear();
   removedPermissions.length = 0;
@@ -86,6 +107,47 @@ test('a widget has either a free position or a fixed place', async () => {
   assert.equal(placementOf(await plugin()), 'bottom-right');
 });
 
+test('a failed install keeps the previous code, manifest and grant', async () => {
+  await install(pkg('a', { permissions: ['bookmarks'] }, 'old code'), FOLDER);
+  const originalSet = chrome.storage.local.set.bind(chrome.storage.local);
+  const setMock = mock.method(chrome.storage.local, 'set', async (items: object) => {
+    if ('plugins' in items) throw new Error('simulated quota failure');
+    await originalSet(items as Record<string, unknown>);
+  });
+  try {
+    await assert.rejects(
+      install(pkg('a', { version: '2.0.0', permissions: [] }, 'NEW CODE'), FOLDER),
+      /simulated quota failure/,
+    );
+  } finally {
+    setMock.mock.restore();
+  }
+  assert.equal(stored.get('plugin-code:a'), 'old code');
+  const [installed] = await listInstalled();
+  assert.equal(installed!.manifest.version, '1.0.0');
+  assert.deepEqual(installed!.granted, { permissions: ['bookmarks'], hosts: [] });
+  assert.deepEqual(removedPermissions, []);
+  const loaded = await load(installed!);
+  assert.equal(loaded.code, 'old code');
+  assert.equal(loaded.approved, true);
+});
+
+test('a failed install of a new plugin leaves no code behind', async () => {
+  const originalSet = chrome.storage.local.set.bind(chrome.storage.local);
+  const setMock = mock.method(chrome.storage.local, 'set', async (items: object) => {
+    if ('plugins' in items) throw new Error('simulated quota failure');
+    await originalSet(items as Record<string, unknown>);
+  });
+  try {
+    await assert.rejects(install(pkg('new'), FOLDER), /simulated quota failure/);
+  } finally {
+    setMock.mock.restore();
+  }
+  assert.equal(stored.has('plugin-code:new'), false);
+  assert.deepEqual(await listInstalled(), []);
+  assert.deepEqual(removedPermissions, []);
+});
+
 test('removing a plugin deletes everything of its own and nothing else', async () => {
   const network = { permissions: ['network'], hosts: ['https://a.test', 'https://b.test'] };
   await install(pkg('a', network), FOLDER);
@@ -97,6 +159,51 @@ test('removing a plugin deletes everything of its own and nothing else', async (
 
   assert.deepEqual([...stored.keys()].sort(), ['plugin-code:b', 'plugins', 'settings']);
   assert.deepEqual(removedPermissions, [{ permissions: [], origins: ['https://a.test/*'] }]);
+});
+
+test('a plugin that is no longer installed cannot write or remove its data', async () => {
+  await install(pkg('a'), FOLDER);
+  await handleRequest(caller('a'), 'storage.set', ['k', 1]);
+  await uninstall('a');
+
+  await assert.rejects(
+    handleRequest(caller('a'), 'storage.set', ['late', 'x']),
+    /no longer installed/,
+  );
+  await assert.rejects(handleRequest(caller('a'), 'storage.remove', ['k']), /no longer installed/);
+  await assert.rejects(
+    handleRequest(caller('never'), 'storage.set', ['k', 1]),
+    /no longer installed/,
+  );
+  assert.equal(stored.has('plugin-data:a'), false);
+  assert.equal(stored.has('plugin-data:never'), false);
+});
+
+test('uninstall waits for pending config and data writes before deleting keys', async () => {
+  await install(pkg('a'), FOLDER);
+  await handleRequest(caller('a'), 'storage.set', ['k', 1]);
+  await setConfigValue('a', 'x', 1);
+  const configLock = await holdLock('atria:plugin-config:a');
+  const dataLock = await holdLock('atria:plugin-data:a');
+  const uninstalling = uninstall('a');
+  try {
+    await until(async () => (await listInstalled()).length === 0);
+    assert.equal(stored.has('plugin-config:a'), true, 'waits for the config lock');
+    assert.equal(stored.has('plugin-data:a'), true, 'waits for the data lock');
+    configLock.release();
+    await configLock.done;
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    assert.equal(stored.has('plugin-config:a'), true, 'still waits for the data lock');
+    assert.equal(stored.has('plugin-data:a'), true, 'still waits for the data lock');
+  } finally {
+    configLock.release();
+    dataLock.release();
+    await Promise.allSettled([configLock.done, dataLock.done, uninstalling]);
+  }
+  await uninstalling;
+  assert.equal(stored.has('plugin-code:a'), false);
+  assert.equal(stored.has('plugin-config:a'), false);
+  assert.equal(stored.has('plugin-data:a'), false);
 });
 
 test('turning a plugin off keeps it installed', async () => {
@@ -132,6 +239,130 @@ test('a development plugin that asks for more must be approved again', async () 
   assert.equal(offline.approved, false, 'and still needs approval');
 });
 
+test('dropping a permission or host from a development manifest narrows its grant', async () => {
+  const source = { type: 'development', url: 'http://localhost:1/' } as const;
+  await install(
+    pkg(
+      'dev',
+      { permissions: ['bookmarks', 'network'], hosts: ['https://api.test', 'https://other.test'] },
+      'v1',
+    ),
+    source,
+  );
+  const files: Record<string, string> = {
+    '/plugin.json': JSON.stringify({
+      id: 'dev',
+      name: 'dev',
+      version: '1.0.1',
+      apiVersion: 1,
+      entry: 'main.js',
+      permissions: ['network'],
+      hosts: ['https://api.test'],
+    }),
+    '/main.js': 'v2',
+  };
+  mock.method(globalThis, 'fetch', async (url: URL) => new Response(files[url.pathname]));
+  const loaded = await load((await listInstalled())[0]!);
+  assert.equal(loaded.approved, true);
+  assert.deepEqual(loaded.granted, { permissions: ['network'], hosts: ['https://api.test'] });
+  const [installed] = await listInstalled();
+  assert.deepEqual(installed!.granted, { permissions: ['network'], hosts: ['https://api.test'] });
+  assert.deepEqual(removedPermissions, [
+    { permissions: ['bookmarks'], origins: ['https://other.test/*'] },
+  ]);
+  await assert.rejects(
+    handleRequest(caller('dev', installed!.granted), 'bookmarks.list', []),
+    /"bookmarks"/,
+  );
+  await assert.rejects(
+    handleRequest(caller('dev', installed!.granted), 'network.fetch', ['https://other.test/']),
+    /not listed under "hosts"/,
+  );
+});
+
+test('load narrows a stale stored grant even when the manifest did not change', async () => {
+  await install(pkg('a'), FOLDER);
+  const [plugin] = await listInstalled();
+  stored.set('plugins', [
+    { ...plugin!, granted: { permissions: ['bookmarks'], hosts: ['https://old.test'] } },
+  ]);
+  const loaded = await load((await listInstalled())[0]!);
+  assert.equal(loaded.approved, true);
+  assert.deepEqual(loaded.granted, { permissions: [], hosts: [] });
+  const [installed] = await listInstalled();
+  assert.deepEqual(installed!.granted, { permissions: [], hosts: [] });
+  assert.deepEqual(removedPermissions, [
+    { permissions: ['bookmarks'], origins: ['https://old.test/*'] },
+  ]);
+  await assert.rejects(
+    handleRequest(caller('a', installed!.granted), 'bookmarks.list', []),
+    /"bookmarks"/,
+  );
+});
+test('narrowing one plugin keeps browser permissions another plugin still uses', async () => {
+  const source = { type: 'development', url: 'http://localhost:1/' } as const;
+  await install(pkg('dev', { permissions: ['bookmarks'] }, 'v1'), source);
+  await install(pkg('other', { permissions: ['bookmarks'] }), FOLDER);
+  const files: Record<string, string> = {
+    '/plugin.json': JSON.stringify({
+      id: 'dev',
+      name: 'dev',
+      version: '1.0.1',
+      apiVersion: 1,
+      entry: 'main.js',
+    }),
+    '/main.js': 'v2',
+  };
+  mock.method(globalThis, 'fetch', async (url: URL) => new Response(files[url.pathname]));
+  const loaded = await load((await listInstalled()).find(({ id }) => id === 'dev')!);
+  assert.equal(loaded.approved, true);
+  assert.deepEqual(loaded.granted, { permissions: [], hosts: [] });
+  const installed = await listInstalled();
+  assert.deepEqual(installed.find(({ id }) => id === 'dev')!.granted, {
+    permissions: [],
+    hosts: [],
+  });
+  assert.deepEqual(installed.find(({ id }) => id === 'other')!.granted, {
+    permissions: ['bookmarks'],
+    hosts: [],
+  });
+  assert.deepEqual(removedPermissions, []);
+});
+
+test('a new permission is not granted until the plugin is installed again', async () => {
+  const source = { type: 'development', url: 'http://localhost:1/' } as const;
+  await install(pkg('dev', {}, 'v1'), source);
+  const files: Record<string, string> = {
+    '/plugin.json': JSON.stringify({
+      id: 'dev',
+      name: 'dev',
+      version: '1.0.1',
+      apiVersion: 1,
+      entry: 'main.js',
+      permissions: ['bookmarks'],
+    }),
+    '/main.js': 'v2',
+  };
+  mock.method(globalThis, 'fetch', async (url: URL) => new Response(files[url.pathname]));
+  const loaded = await load((await listInstalled())[0]!);
+  assert.equal(loaded.approved, false);
+  assert.deepEqual(loaded.granted, { permissions: [], hosts: [] });
+  const [before] = await listInstalled();
+  assert.deepEqual(before!.granted, { permissions: [], hosts: [] });
+  assert.deepEqual(removedPermissions, []);
+  await assert.rejects(
+    handleRequest(caller('dev', before!.granted), 'bookmarks.list', []),
+    /"bookmarks"/,
+  );
+
+  await install(pkg('dev', { version: '1.0.1', permissions: ['bookmarks'] }, 'v2'), source);
+  const [after] = await listInstalled();
+  assert.deepEqual(after!.granted, { permissions: ['bookmarks'], hosts: [] });
+  const reloaded = await load(after!);
+  assert.equal(reloaded.approved, true);
+  assert.deepEqual(reloaded.granted, { permissions: ['bookmarks'], hosts: [] });
+});
+
 test('packages with missing or broken files are refused', async () => {
   const reader = (files: Record<string, string>) => async (path: string) =>
     path in files ? new Blob([files[path]!]) : null;
@@ -144,6 +375,8 @@ test('packages with missing or broken files are refused', async () => {
 });
 
 test('plugin storage is separate, checked and limited', async () => {
+  await install(pkg('a'), FOLDER);
+  await install(pkg('b'), FOLDER);
   const set = (id: string, key: unknown, value: unknown) =>
     handleRequest(caller(id), 'storage.set', [key, value]);
   await set('a', 'k', { deep: [1] });
@@ -161,6 +394,7 @@ test('plugin storage is separate, checked and limited', async () => {
 });
 
 test('simultaneous writes are all kept', async () => {
+  await install(pkg('a'), FOLDER);
   await Promise.all(
     Array.from({ length: 20 }, (_, i) => handleRequest(caller('a'), 'storage.set', [`k${i}`, i])),
   );

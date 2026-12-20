@@ -112,7 +112,7 @@ export class PluginRuntime {
         plugin.code,
         plugin.manifest,
         plugin.approved,
-        installed.granted,
+        plugin.granted,
         placementOf(installed),
         locale(),
       ]);
@@ -143,8 +143,8 @@ export class PluginRuntime {
     signature: string,
     order: number,
   ): Promise<void> {
-    const { id, granted } = installed;
-    const { manifest } = plugin;
+    const { id } = installed;
+    const { manifest, granted } = plugin;
     const settings = resolveConfig(manifest.settings, await read(KEYS.pluginConfig(id)));
     const theme = this.#options.theme();
     const { port1: port, port2: remote } = new MessageChannel();

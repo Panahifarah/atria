@@ -9,6 +9,12 @@ export interface Grant {
 
 export const grantFor = ({ permissions, hosts }: PluginManifest): Grant => ({ permissions, hosts });
 
+/** Only the permissions and hosts the current manifest still asks for. */
+export const narrowGrant = ({ permissions, hosts }: PluginManifest, granted: Grant): Grant => ({
+  permissions: permissions.filter((permission) => granted.permissions.includes(permission)),
+  hosts: hosts.filter((host) => granted.hosts.includes(host)),
+});
+
 /** False when a newer version asks for more than the user agreed to. */
 export function isCovered(manifest: PluginManifest, granted: Grant): boolean {
   return (

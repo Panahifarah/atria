@@ -1,7 +1,8 @@
 import { openUrl } from '../core/navigate.ts';
-import { KEYS, read, update } from '../core/storage.ts';
+import { KEYS, read, write } from '../core/storage.ts';
 import type { Bookmark, NetworkResponse, Permission } from '../plugin-api/types.ts';
 import type { Grant } from './permissions.ts';
+import { listInstalled } from './registry.ts';
 
 /**
  * The only way out of a plugin's sandbox. Every request arrives here from untrusted code, so the
@@ -58,11 +59,27 @@ async function storageGet({ id }: Caller, [rawKey]: unknown[]) {
   return Object.hasOwn(data, key) ? data[key] : undefined;
 }
 
+/**
+ * Writes under the same lock uninstall holds, and only while the plugin is still installed.
+ * A plugin's last save while it stops can therefore not bring its deleted data back.
+ */
+async function updateInstalledData<T>(id: string, change: (current: unknown) => T): Promise<T> {
+  return navigator.locks.request(`atria:${KEYS.pluginData(id)}`, async () => {
+    const installed = await listInstalled();
+    if (!installed.some((plugin) => plugin.id === id)) {
+      throw new Error('This plugin is no longer installed.');
+    }
+    const next = change(await read(KEYS.pluginData(id)));
+    await write(KEYS.pluginData(id), next);
+    return next;
+  });
+}
+
 async function storageSet({ id }: Caller, [rawKey, value]: unknown[]) {
   const key = storageKey(rawKey);
   const json = JSON.stringify(value);
   if (json === undefined) throw new Error('Only JSON values can be stored.');
-  await update(KEYS.pluginData(id), (current) => {
+  await updateInstalledData(id, (current) => {
     const next = { ...asData(current), [key]: JSON.parse(json) as unknown };
     if (JSON.stringify(next).length > STORAGE_LIMIT) {
       throw new Error('This plugin has used its 1 MB of storage.');
@@ -73,7 +90,7 @@ async function storageSet({ id }: Caller, [rawKey, value]: unknown[]) {
 
 async function storageRemove({ id }: Caller, [rawKey]: unknown[]) {
   const key = storageKey(rawKey);
-  await update(KEYS.pluginData(id), (current) => {
+  await updateInstalledData(id, (current) => {
     const { [key]: _removed, ...rest } = asData(current);
     return rest;
   });
