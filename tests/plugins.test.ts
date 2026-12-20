@@ -14,6 +14,7 @@ import {
   uninstall,
 } from '../src/plugins/registry.ts';
 import { readPackage, type PluginPackage } from '../src/plugins/sources.ts';
+import type { NetworkResponse } from '../src/plugin-api/types.ts';
 
 const FOLDER = { type: 'folder' } as const;
 
@@ -194,4 +195,46 @@ test('network requests stay on listed hosts and never carry cookies', async () =
 
   fetchMock.mock.mockImplementation(async () => respond('https://evil.test/'));
   await assert.rejects(handleRequest(net, 'network.fetch', ['https://api.test/x']), /redirected/);
+});
+
+test('a response is read only up to the limit', async () => {
+  const net = caller('a', { permissions: ['network'], hosts: ['https://api.test'] });
+  const fetchMock = mock.method(globalThis, 'fetch', async () => new Response());
+  const fetchFrom = (body: ReadableStream<Uint8Array>, headers: HeadersInit = {}) => {
+    const response = new Response(body, { headers });
+    Object.defineProperty(response, 'url', { value: 'https://api.test/x' });
+    fetchMock.mock.mockImplementation(async () => response);
+    return handleRequest(net, 'network.fetch', ['https://api.test/x']);
+  };
+  /** A body of this many megabytes that counts how many of them were read. */
+  const megabytes = (count: number) => {
+    let pulled = 0;
+    const stream = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        if (pulled++ < count) controller.enqueue(new Uint8Array(1024 * 1024));
+        else controller.close();
+      },
+    });
+    return { stream, pulled: () => pulled };
+  };
+
+  const flood = megabytes(64);
+  await assert.rejects(fetchFrom(flood.stream), /larger than 5 MB/);
+  assert.ok(flood.pulled() <= 7, `${flood.pulled()} MB were read`);
+
+  const announced = megabytes(64);
+  const length = { 'content-length': String(64 * 1024 * 1024) };
+  await assert.rejects(fetchFrom(announced.stream, length), /larger than 5 MB/);
+  assert.ok(announced.pulled() <= 1, `${announced.pulled()} MB were read`);
+
+  // A character split between two chunks still comes out whole.
+  const bytes = new TextEncoder().encode('سلام');
+  const split = new ReadableStream<Uint8Array>({
+    start(controller) {
+      controller.enqueue(bytes.slice(0, 3));
+      controller.enqueue(bytes.slice(3));
+      controller.close();
+    },
+  });
+  assert.equal(((await fetchFrom(split)) as NetworkResponse).body, 'سلام');
 });
