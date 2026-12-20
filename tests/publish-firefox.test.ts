@@ -121,10 +121,28 @@ test('submits the package with its source and notes', async () => {
   assert.match(bodies[5]!, /build:store/);
 });
 
-test('does nothing when the version was already submitted', async () => {
-  const { failed, requests } = await publish({ exists: true });
-  assert.ok(!failed);
-  assert.equal(requests.length, 1);
+test('updates the review notes when the version was already submitted', async () => {
+  const { failed, output, requests, bodies } = await publish({ exists: true });
+  assert.ok(!failed, output);
+  assert.deepEqual(requests, [`GET ${addon}v${version}/`, `PATCH ${addon}7/`]);
+  assert.match(bodies[1]!, /build:store/);
+});
+
+test('fails clearly when an existing version has no id to update', async () => {
+  const { failed, output } = await publish({ exists: true, existingId: null });
+  assert.ok(failed);
+  assert.match(output, /no version id/);
+});
+
+test('a rerun adds notes after the first submission failed at the PATCH', async () => {
+  const first = await publish({ patchFails: true });
+  assert.ok(first.failed);
+  assert.match(first.output, /answered 500/);
+  assert.ok(first.requests.includes(`PATCH ${addon}7/`));
+  const second = await publish({ exists: true });
+  assert.ok(!second.failed, second.output);
+  assert.deepEqual(second.requests, [`GET ${addon}v${version}/`, `PATCH ${addon}7/`]);
+  assert.match(second.bodies[1]!, /build:store/);
 });
 
 test('stops when Mozilla rejects the package', async () => {

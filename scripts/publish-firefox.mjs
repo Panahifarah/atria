@@ -51,6 +51,14 @@ async function call(path, options) {
   return JSON.parse(body);
 }
 
+/** @param {number} id @returns {Promise<any>} */
+const saveNotes = (id) =>
+  call(`addon/${ADDON}/versions/${id}/`, {
+    method: 'PATCH',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ approval_notes: NOTES }),
+  });
+
 /** @param {Record<string, string>} fields @param {Record<string, string>} files */
 async function form(fields, files) {
   const data = new FormData();
@@ -64,6 +72,11 @@ async function form(fields, files) {
 const { version } = JSON.parse(await readFile('package.json', 'utf8'));
 const existing = await request(`addon/${ADDON}/versions/v${version}/`);
 if (existing.ok) {
+  const found = await existing.json().catch(() => null);
+  if (!found || typeof found.id !== 'number') {
+    throw new Error(`Version ${version} already exists, but no version id was returned.`);
+  }
+  await saveNotes(found.id);
   console.log(`Version ${version} was already submitted.`);
   process.exit(0);
 }
@@ -89,9 +102,5 @@ const created = await call(
   `addon/${ADDON}/versions/`,
   await form({ upload: upload.uuid }, { source: sourcePath }),
 );
-await call(`addon/${ADDON}/versions/${created.id}/`, {
-  method: 'PATCH',
-  headers: { 'content-type': 'application/json' },
-  body: JSON.stringify({ approval_notes: NOTES }),
-});
+await saveNotes(created.id);
 console.log(`Submitted ${version}. Follow its review at ${server}/developers/addons`);
