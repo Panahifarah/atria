@@ -20,6 +20,8 @@ const tabId = (tab: Tab) => `settings-tab-${tab}`;
 /** The sections as a tab list. Arrow keys, Home and End move between them and show each one. */
 function Tabs({ selected, onSelect }: { selected: Tab; onSelect: (tab: Tab) => void }) {
   const onKeyDown = (event: TargetedKeyboardEvent<HTMLDivElement>) => {
+    // With a modifier held the keys belong to the browser, such as Alt+Left for Back.
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     const last = TABS.length - 1;
     const index = TABS.indexOf(selected);
     // Left and right follow the direction of the text, as the order of the tabs does.

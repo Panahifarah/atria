@@ -369,6 +369,23 @@ test('settings sections are tabs that keep their place and follow the arrow keys
     assert.deepEqual(await places(), before, `no tab moves when ${name} is selected`);
   }
   await page.getByRole('tabpanel', { name: 'Plugins' }).getByText('Comes with Atria').waitFor();
+
+  // With a modifier held, the arrows are left to the browser, such as Alt+Left for Back. A real
+  // Alt+Left would leave the page, so the keys are sent to the tab directly.
+  for (const modifier of ['altKey', 'ctrlKey', 'metaKey', 'shiftKey'] as const) {
+    const prevented = await page.getByRole('tab', { selected: true }).evaluate((tab, key) => {
+      const event = new KeyboardEvent('keydown', {
+        key: 'ArrowLeft',
+        [key]: true,
+        bubbles: true,
+        cancelable: true,
+      });
+      tab.dispatchEvent(event);
+      return event.defaultPrevented;
+    }, modifier);
+    assert.equal(prevented, false, modifier);
+    await page.getByRole('tab', { name: 'Plugins', exact: true, selected: true }).waitFor();
+  }
   await closeSettings(page);
   await page.close();
 });
