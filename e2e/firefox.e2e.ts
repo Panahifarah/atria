@@ -68,8 +68,9 @@ const frame = (id: string) => `iframe[data-plugin="${id}"].is-visible`;
 const stored = (firefox: Firefox, key: string) =>
   firefox.run<any>('return (await chrome.storage.local.get(args[0]))[args[0]] ?? null;', key);
 
-async function dragFirstDown(firefox: Firefox): Promise<void> {
-  const id = await firefox.find('.drag-handle');
+/** Drags the first element that matches 140 pixels down. */
+async function dragDown(firefox: Firefox, selector: string): Promise<void> {
+  const id = await firefox.find(selector);
   const origin = { 'element-6066-11e4-a52e-4f735466cecf': id };
   const move = (y: number) => ({ type: 'pointerMove', origin, x: 0, y, duration: 100 });
   await firefox.send('WebDriver:PerformActions', {
@@ -99,7 +100,7 @@ for (const edition of ['firefox', 'firefox-store']) {
         await firefox.click(`Add ${name}`);
         await firefox.click('Add plugin');
       }
-      await dragFirstDown(firefox);
+      await dragDown(firefox, '.drag-handle');
       await retry(async () => {
         const plugins: { id: string }[] = await stored(firefox, 'plugins');
         assert.deepEqual(
@@ -107,7 +108,15 @@ for (const edition of ['firefox', 'firefox-store']) {
           ['quick-notes', 'clock'],
         );
       });
-      await firefox.click('Close settings');
+      // Arranging moves the widget out of its fixed place, which starts it again.
+      await firefox.click('Arrange widgets');
+      await dragDown(firefox, '.arrange-box[aria-label="Move Clock"]');
+      await retry(async () => {
+        const plugins: { id: string; position?: object }[] = await stored(firefox, 'plugins');
+        assert.ok(plugins.find(({ id }) => id === 'clock')?.position);
+      });
+      await firefox.click('Done');
+      await firefox.find(`[data-slot="free"] ${frame('clock')}`);
 
       await firefox.inFrame(frame('clock'), () =>
         retry(async () => {

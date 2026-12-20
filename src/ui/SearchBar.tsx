@@ -57,6 +57,8 @@ export function SearchBar({ inputRef, search }: Props) {
         enterkeyhint="go"
         onInput={(event) => setText(event.currentTarget.value)}
         onKeyDown={(event) => {
+          // While an input method composes text, Enter and Escape accept or cancel its suggestion.
+          if (event.isComposing) return;
           if (event.key === 'Enter' && (event.ctrlKey || event.metaKey || event.altKey)) {
             event.preventDefault();
             void submit(event.currentTarget.value, true);

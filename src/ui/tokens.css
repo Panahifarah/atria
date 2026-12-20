@@ -43,6 +43,42 @@
 }
 
 /* The default background. Walls belong to the theme, the sky to the hour. */
+/* Registered as colors so that they fade from one theme or time of day to the next. */
+@property --wall-top {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+@property --wall-right {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+@property --wall-bottom {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+@property --wall-left {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+@property --sky-high {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+@property --sky-low {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+@property --spill {
+  syntax: '<percentage>';
+  inherits: true;
+  initial-value: 0%;
+}
 :root {
   --wall-top: #cfc3d6;
   --wall-right: #ddd1dc;
@@ -51,6 +87,10 @@
   --spill: 45%;
   --sky-high: #a5c4e6;
   --sky-low: #dbe9f4;
+  transition-property:
+    --wall-top, --wall-right, --wall-bottom, --wall-left, --sky-high, --sky-low, --spill;
+  transition-duration: 700ms;
+  transition-timing-function: ease;
 }
 :root[data-phase='dawn'] {
   --sky-high: #b9c3ea;

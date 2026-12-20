@@ -4,7 +4,7 @@ import { stored } from './fake-chrome.ts';
 import { createBackup, parseBackup } from '../src/backup.ts';
 import { replaceAll } from '../src/core/storage.ts';
 import { parseManifest } from '../src/plugins/manifest.ts';
-import { install, setConfigValue, setPlacement } from '../src/plugins/registry.ts';
+import { install, setConfigValue, setPlacement, setPosition } from '../src/plugins/registry.ts';
 import type { PluginPackage } from '../src/plugins/sources.ts';
 
 const size = { key: 'size', type: 'number', label: 'Size', default: 1, min: 1, max: 9 };
@@ -104,6 +104,17 @@ test('files that are not a usable backup are refused', async () => {
   assert.equal(settings.theme, 'system');
   assert.deepEqual(plugins[0]?.config, {});
   assert.equal(plugins[0]?.placement, undefined);
+});
+
+test('free positions are kept, and damaged ones are dropped', async () => {
+  await install(clock, { type: 'bundled' });
+  await setPosition('clock', { x: 0.5, y: 0 });
+  const content = JSON.parse(await (await createBackup()).text());
+  assert.deepEqual(parse(content).plugins[0]?.position, { x: 0.5, y: 0 });
+  for (const position of [{ x: 2, y: 0 }, { x: '0', y: 0 }, { x: 0 }, [0, 0], null, 'free']) {
+    content.plugins[0].position = position;
+    assert.equal(parse(content).plugins[0]?.position, undefined, JSON.stringify(position));
+  }
 });
 
 test('plugins this edition cannot run are named and left out', async () => {

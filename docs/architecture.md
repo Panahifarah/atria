@@ -46,6 +46,11 @@ browser shows. Missing texts fall back to English, and a test compares keys and 
 **Left and right stay where they are.** The text and the settings panel turn around in right-to-left
 languages. Widgets and the settings button do not, because the user placed them on a side of the screen.
 
+**Free positions are shares of the space that is left over.** A widget at 1, 1 touches the bottom right
+corner in every window, so it can never end up outside. `free-layout.ts` moves it off the search bar
+when a window or the widget changes size. Only the user can place a widget freely: plugins still ask for
+one of the six places, which is also stored for older versions of Atria.
+
 ## Storage
 
 | Where                  | Key                  | Contents                                                 |
@@ -107,7 +112,8 @@ all of them to fail and no request to arrive.
 - **Focus.** Chromium puts the cursor in the address bar of a new tab and extensions cannot change
   that. After a click on the page, typing goes to Atria's search bar.
 - **Size.** Extension storage holds about 10 MB for everything, plugin code included.
-- **One widget per plugin,** in one of six places. Moving it restarts the plugin.
+- **One widget per plugin.** Moving it into, out of or between the six fixed places restarts the plugin.
+- **Free widgets can overlap** each other. Only the search bar is kept clear.
 - **Firefox is tested less.** Its browser test covers the plugins, the sandbox and restoring a backup. The
   rest runs in Chromium only, and neither can click the browser's own permission prompts.
 
@@ -124,6 +130,3 @@ running are the same for all sources. A registry therefore needs:
 Store policy needs attention first. Chrome's rules restrict remotely hosted code but exempt sandboxed
 pages, provided that reviewers can still tell what the extension does. Confirm this with the store
 before building on it.
-
-Free widget positioning would extend `Placement` in the API. Existing placements stay valid, so it
-would not need a new API version.

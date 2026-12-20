@@ -26,9 +26,10 @@ export interface Candidate {
 interface Props {
   plugins: InstalledPlugin[];
   status: Record<string, PluginStatus>;
+  onArrange: () => void;
 }
 
-export function PluginsTab({ plugins, status }: Props) {
+export function PluginsTab({ plugins, status, onArrange }: Props) {
   const bundled = useBundledPlugins();
   const [candidate, setCandidate] = useState<Candidate | null>(null);
   const [error, setError] = useState('');
@@ -73,11 +74,16 @@ export function PluginsTab({ plugins, status }: Props) {
     <>
       <Section title={t('plugins.installed')}>
         {plugins.length ? (
-          <PluginList
-            plugins={plugins}
-            status={status}
-            onReview={({ source }, pkg) => setCandidate({ pkg, source })}
-          />
+          <>
+            <button type="button" class="button arrange-button" onClick={onArrange}>
+              {t('arrange')}
+            </button>
+            <PluginList
+              plugins={plugins}
+              status={status}
+              onReview={({ source }, pkg) => setCandidate({ pkg, source })}
+            />
+          </>
         ) : (
           <p class="hint">{t('plugins.none')}</p>
         )}

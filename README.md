@@ -18,7 +18,7 @@ its sky changes with the time of day.
 - **Light, dark or system theme.** Text stays readable on whatever background you pick.
 - **Plugins.** Clock, Bookmarks and Quick Notes are included but not installed. You can add your
   own from a folder.
-- **Order.** Drag plugins in the settings to change the order of their widgets.
+- **Your layout.** Put widgets in six places and in any order, or drag them anywhere on the page.
 - **Backup.** Save your settings, background image, plugins and their data to one file, and restore it
   in any browser that runs Atria.
 - **Your language.** English and Persian so far, with right-to-left layout. You can
@@ -55,7 +55,7 @@ the included plugins and always searches with your browser's default engine.
 ```sh
 npm run dev         # rebuild dist/chromium on every change, then reload the tab
 npm run check       # formatting, types and unit tests
-npm run test:e2e    # drives the built extension in Chromium (CHROMIUM_PATH to choose which)
+npm run test:e2e    # drives the built extension in Chromium, Chrome or Edge (CHROMIUM_PATH to choose which)
 npm run test:firefox # drives both editions in Firefox (FIREFOX_PATH to choose which)
 ```
 

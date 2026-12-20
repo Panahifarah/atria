@@ -66,6 +66,12 @@
   "place.bottom-center": "Bottom center",
   "place.bottom-right": "Bottom right",
 
+  "place.free": "Where you put it",
+
+  "arrange": "Arrange widgets",
+  "arrange.hint": "Drag a widget anywhere, or select it and use the arrow keys.",
+  "arrange.done": "Done",
+
   "plugins.installed": "Installed",
   "plugins.none": "No plugins yet. Add one below to put it on your page.",
   "plugins.orderHint": "Drag to change the order, or use the arrow keys on a handle. Widgets in the same position follow it.",

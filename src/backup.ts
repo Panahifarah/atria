@@ -5,7 +5,12 @@ import { KEYS, read, replaceAll, update, write } from './core/storage.ts';
 import { PLACEMENTS, type Placement, type PluginManifest } from './plugin-api/types.ts';
 import { STORAGE_KEY, STORAGE_LIMIT } from './plugins/broker.ts';
 import { isValidValue, parseManifest } from './plugins/manifest.ts';
-import { listInstalled, releaseAll, type InstalledPlugin } from './plugins/registry.ts';
+import {
+  listInstalled,
+  releaseAll,
+  type FreePosition,
+  type InstalledPlugin,
+} from './plugins/registry.ts';
 import { STOP_TIMEOUT } from './plugins/runtime.ts';
 import { LIMITS, type PluginPackage } from './plugins/sources.ts';
 
@@ -26,6 +31,7 @@ interface RestoredPlugin {
   code: string | null;
   enabled: boolean;
   placement?: Placement;
+  position?: FreePosition;
   config: Values;
   data: Values;
 }
@@ -46,20 +52,23 @@ export async function createBackup(): Promise<Blob> {
   const { imageId } = settings.background;
   const image = imageId ? await loadImage(imageId) : undefined;
   const plugins = await Promise.all(
-    (await listInstalled()).map(async ({ id, source, manifest, icon, enabled, placement }) => ({
-      id,
-      bundled: source.type === 'bundled',
-      enabled,
-      placement,
-      config: await read(KEYS.pluginConfig(id)),
-      data: await read(KEYS.pluginData(id)),
-      // A plugin under development comes back as a copy of the code that ran last.
-      ...(source.type !== 'bundled' && {
-        manifest,
-        icon,
-        code: await read(KEYS.pluginCode(id)),
+    (await listInstalled()).map(
+      async ({ id, source, manifest, icon, enabled, placement, position }) => ({
+        id,
+        bundled: source.type === 'bundled',
+        enabled,
+        placement,
+        position,
+        config: await read(KEYS.pluginConfig(id)),
+        data: await read(KEYS.pluginData(id)),
+        // A plugin under development comes back as a copy of the code that ran last.
+        ...(source.type !== 'bundled' && {
+          manifest,
+          icon,
+          code: await read(KEYS.pluginCode(id)),
+        }),
       }),
-    })),
+    ),
   );
   const content = {
     format: FORMAT,
@@ -114,6 +123,10 @@ export function parseBackup(text: string, bundled: PluginPackage[]): Backup {
   };
 }
 
+const isPosition = (value: unknown): value is FreePosition =>
+  isObject(value) &&
+  [value.x, value.y].every((share) => typeof share === 'number' && share >= 0 && share <= 1);
+
 function nameOf(raw: Values, id: string): string {
   const name = isObject(raw.manifest) ? raw.manifest.name : undefined;
   return (typeof name === 'string' ? name : id).slice(0, 60);
@@ -167,6 +180,9 @@ function parsePlugin(raw: Values, id: string, bundled: PluginPackage[]): Restore
     ...(PLACEMENTS.includes(raw.placement as Placement) && {
       placement: raw.placement as Placement,
     }),
+    ...(isPosition(raw.position) && {
+      position: { x: raw.position.x, y: raw.position.y },
+    }),
   };
 }
 
@@ -214,6 +230,7 @@ const toInstalled = (plugin: RestoredPlugin): InstalledPlugin => ({
   granted: { permissions: [], hosts: [] },
   ...(plugin.icon && { icon: plugin.icon }),
   ...(plugin.placement && { placement: plugin.placement }),
+  ...(plugin.position && { position: plugin.position }),
 });
 
 const ICON = /^data:image\/(?:svg\+xml|png|webp);base64,[A-Za-z0-9+/]+=*$/;

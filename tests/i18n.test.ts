@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readdir, readFile } from 'node:fs/promises';
 import { test } from 'node:test';
-import { matchLanguage, resolveLocale, t } from '../src/core/i18n.ts';
+import { firstLetter, matchLanguage, resolveLocale, t } from '../src/core/i18n.ts';
 import { normalizeSettings } from '../src/core/settings.ts';
 import { LOCALES } from '../src/locales/index.ts';
 import { localizeManifest, parseManifest } from '../src/plugins/manifest.ts';
@@ -117,4 +117,13 @@ test('plugins can translate their manifest', () => {
   ]) {
     assert.equal(parseManifest({ ...base, locales }).ok, false, JSON.stringify(locales));
   }
+});
+
+test('the first letter of a name stays whole', () => {
+  assert.equal(firstLetter('Clock'), 'C');
+  assert.equal(firstLetter('ساعت'), 'س');
+  assert.equal(firstLetter('🧭 Compass'), '🧭');
+  assert.equal(firstLetter('👩‍💻 Code'), '👩‍💻');
+  assert.equal(firstLetter('E\u0301clair'), 'E\u0301');
+  assert.equal(firstLetter(''), '');
 });

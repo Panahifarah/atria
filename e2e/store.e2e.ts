@@ -1,25 +1,16 @@
-/** Checks in a real Chromium that the plugins built into the store edition run. */
+/** Checks in a real Chromium, Chrome or Edge that the plugins built into the store edition run. */
 import assert from 'node:assert/strict';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { test } from 'node:test';
-import { chromium } from 'playwright-core';
+import { launchWithExtension } from './chromium.ts';
 
 const EXTENSION = resolve('dist/chromium-store');
-const { CHROMIUM_PATH = '/usr/bin/chromium' } = process.env;
 
 test('the store edition runs its own plugins', async () => {
   const profile = await mkdtemp(join(tmpdir(), 'atria-store-'));
-  const context = await chromium.launchPersistentContext(profile, {
-    executablePath: CHROMIUM_PATH,
-    headless: false,
-    args: [
-      '--headless=new',
-      `--disable-extensions-except=${EXTENSION}`,
-      `--load-extension=${EXTENSION}`,
-    ],
-  });
+  const context = await launchWithExtension(profile, EXTENSION);
   try {
     const page = await context.newPage();
     const errors: string[] = [];

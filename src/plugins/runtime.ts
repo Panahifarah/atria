@@ -5,7 +5,7 @@ import type { HostMessage, InitMessage, PluginMessage } from '../plugin-api/prot
 import type { Placement, PluginTheme } from '../plugin-api/types.ts';
 import { handleRequest } from './broker.ts';
 import { localizeManifest, resolveConfig, WIDGET_WIDTH } from './manifest.ts';
-import { load, type InstalledPlugin, type LoadedPlugin } from './registry.ts';
+import { load, type FreePosition, type InstalledPlugin, type LoadedPlugin } from './registry.ts';
 
 export type PluginStatus =
   { state: 'running' } | { state: 'needs-approval' } | { state: 'failed'; message: string };
@@ -24,13 +24,17 @@ interface Running {
 }
 
 interface Options {
-  slot(placement: Placement): HTMLElement;
+  slot(place: Placement | 'free'): HTMLElement;
+  /** Called for widgets in the slot `free`, after they were added and whenever the list changes. */
+  place(frame: HTMLElement, position: FreePosition): void;
   theme(): PluginTheme;
   onStatus(id: string, status: PluginStatus | null): void;
 }
 
-export const placementOf = (plugin: InstalledPlugin): Placement =>
-  plugin.placement ?? plugin.manifest.widget?.placement ?? 'above-search';
+export const placementOf = (plugin: InstalledPlugin): Placement | 'free' =>
+  plugin.position
+    ? 'free'
+    : (plugin.placement ?? plugin.manifest.widget?.placement ?? 'above-search');
 
 /**
  * Runs each enabled plugin in its own sandboxed frame and keeps the frames in step with the list
@@ -40,6 +44,11 @@ export class PluginRuntime {
   readonly #options: Options;
   readonly #running = new Map<string, Running>();
   #queue: Promise<void> = Promise.resolve();
+  /** The list and the language of the latest sync. */
+  #plugins: InstalledPlugin[] = [];
+  #locale = '';
+  /** The look that the running plugins were last told about. */
+  #theme = '';
 
   constructor(options: Options) {
     this.#options = options;
@@ -57,12 +66,27 @@ export class PluginRuntime {
 
   /** Starts, restarts and stops plugins until they match the list. Calls run one at a time. */
   sync(plugins: InstalledPlugin[]): Promise<void> {
+    this.#plugins = plugins;
+    this.#locale = canonicalJson(locale());
     this.#queue = this.#queue.then(() => this.#sync(plugins));
     return this.#queue;
   }
 
+  /**
+   * Plugins learn their language when they start, so this restarts those that started in another
+   * one. Before the first sync, or in the language of the last one, there is nothing to do.
+   */
+  relocalize(): Promise<void> {
+    if (!this.#locale || this.#locale === canonicalJson(locale())) return this.#queue;
+    return this.sync(this.#plugins);
+  }
+
+  /** Tells the running plugins about a new look. The same one again would only cost them work. */
   broadcastTheme(): void {
     const data = this.#options.theme();
+    const theme = canonicalJson(data);
+    if (theme === this.#theme) return;
+    this.#theme = theme;
     for (const { port, frame } of this.#running.values()) {
       frame.style.colorScheme = data.scheme;
       send(port, { type: 'event', name: 'theme', data });
@@ -95,6 +119,7 @@ export class PluginRuntime {
       const current = this.#running.get(id);
       if (current?.signature === signature) {
         current.frame.style.order = String(order);
+        if (installed.position) this.#options.place(current.frame, installed.position);
         return;
       }
       await this.#stop(id);
@@ -209,6 +234,7 @@ export class PluginRuntime {
       },
     });
     this.#options.slot(placementOf(installed)).append(frame);
+    if (installed.position) this.#options.place(frame, installed.position);
   }
 }
 

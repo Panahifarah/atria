@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { setLanguage, t } from '../core/i18n.ts';
+import { Arrange } from './Arrange.tsx';
 import { Background } from './Background.tsx';
 import { usePaint, usePlugins, useSettings } from './hooks.ts';
 import { SearchBar } from './SearchBar.tsx';
@@ -12,6 +13,7 @@ export function App() {
   if (settings) setLanguage(settings.language);
   const { installed, status, repaint } = usePlugins(settings?.language);
   const [panelOpen, setPanelOpen] = useState(false);
+  const [arranging, setArranging] = useState(false);
   const searchInput = useRef<HTMLInputElement>(null);
   usePaint(settings, repaint);
   useTypeToSearch(searchInput);
@@ -25,6 +27,7 @@ export function App() {
         <div class="slot slot-above" data-slot="above-search" />
         <SearchBar inputRef={searchInput} search={settings?.search ?? null} />
         <div class="slot slot-below" data-slot="below-search" />
+        <div class="slot slot-free" data-slot="free" />
         <div class="slot slot-bottom-left" data-slot="bottom-left" />
         <div class="slot slot-bottom-right" data-slot="bottom-right" />
       </main>
@@ -44,9 +47,14 @@ export function App() {
           onChange={changeSettings}
           plugins={installed}
           pluginStatus={status}
+          onArrange={() => {
+            setPanelOpen(false);
+            setArranging(true);
+          }}
           onClose={() => setPanelOpen(false)}
         />
       )}
+      {arranging && <Arrange plugins={installed} onClose={() => setArranging(false)} />}
     </>
   );
 }

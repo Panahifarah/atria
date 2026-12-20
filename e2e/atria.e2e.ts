@@ -1,6 +1,6 @@
 /**
- * Drives the built extension in a real Chromium. Set CHROMIUM_PATH if it is not /usr/bin/chromium,
- * and SCREENSHOTS to a folder to keep pictures of each state.
+ * Drives the built extension in a real Chromium, Chrome or Edge. Set CHROMIUM_PATH if it is not
+ * /usr/bin/chromium, and SCREENSHOTS to a folder to keep pictures of each state.
  */
 import assert from 'node:assert/strict';
 import { mkdtemp, rm } from 'node:fs/promises';
@@ -8,10 +8,11 @@ import { createServer, type Server } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { after, before, test } from 'node:test';
-import { chromium, type BrowserContext, type Page } from 'playwright-core';
+import type { BrowserContext, Page } from 'playwright-core';
+import { launchWithExtension } from './chromium.ts';
 
 const EXTENSION = resolve('dist/e2e');
-const { CHROMIUM_PATH = '/usr/bin/chromium', SCREENSHOTS } = process.env;
+const { SCREENSHOTS } = process.env;
 const PORT = 4399;
 
 let context: BrowserContext;
@@ -23,16 +24,9 @@ const developed: Record<string, string> = {};
 
 before(async () => {
   profile = await mkdtemp(join(tmpdir(), 'atria-e2e-'));
-  context = await chromium.launchPersistentContext(profile, {
-    executablePath: CHROMIUM_PATH,
-    headless: false,
+  context = await launchWithExtension(profile, EXTENSION, {
     viewport: { width: 1440, height: 900 },
     colorScheme: 'light',
-    args: [
-      '--headless=new',
-      `--disable-extensions-except=${EXTENSION}`,
-      `--load-extension=${EXTENSION}`,
-    ],
   });
   server = createServer((request, response) => {
     const file = developed[request.url ?? ''];
@@ -77,6 +71,16 @@ const openSettings = async (page: Page, tab: string) => {
 const closeSettings = (page: Page) => page.keyboard.press('Escape');
 const stored = (page: Page, key: string) =>
   page.evaluate(async (k) => (await chrome.storage.local.get(k))[k], key);
+/**
+ * Waits until something in storage is true. Not `page.waitForFunction`, which takes the promise of
+ * an async function for a yes and does not wait at all.
+ */
+async function waitForStored(page: Page, key: string, check: (value: any) => boolean) {
+  for (const end = Date.now() + 10_000; !check(await stored(page, key));) {
+    assert.ok(Date.now() < end, `${key} did not change in time`);
+    await page.waitForTimeout(20);
+  }
+}
 async function addBundled(page: Page, name: string) {
   await page.getByRole('button', { name: `Add ${name}` }).click();
   await page.getByRole('button', { name: 'Add plugin' }).click();
@@ -132,6 +136,26 @@ test('searches with the chosen engine', async () => {
   await page.close();
 });
 
+test('an input method keeps its keys, and an address keeps its spaces', async () => {
+  const page = await openTab();
+  const field = page.getByRole('textbox');
+  // Enter and Escape that end a composition belong to the input method.
+  await field.fill('東京');
+  const pages = context.pages().length;
+  await field.dispatchEvent('keydown', { key: 'Enter', ctrlKey: true, isComposing: true });
+  await field.dispatchEvent('keydown', { key: 'Escape', isComposing: true });
+  await page.waitForTimeout(300);
+  assert.equal(await field.inputValue(), '東京');
+  assert.equal(context.pages().length, pages, 'nothing was opened');
+  await field.press('Escape');
+  assert.equal(await field.inputValue(), '');
+
+  await field.fill('http://localhost:4399/two words');
+  await field.press('Enter');
+  await page.waitForURL('http://localhost:4399/two%20words');
+  await page.close();
+});
+
 test('theme and background persist and reach other tabs', async () => {
   const [page, other] = [await openTab(), await openTab()];
   await page.bringToFront();
@@ -170,12 +194,11 @@ test('theme and background persist and reach other tabs', async () => {
   // Drag the overlay through many steps: the last one has to be what is saved.
   const overlay = page.getByRole('slider');
   for (let veil = 0; veil <= 60; veil += 5) await overlay.fill(String(veil));
-  await page.waitForFunction(async () => {
-    const { settings } = await chrome.storage.local.get<{
-      settings: { background: { veil: number; position: { x: number } } };
-    }>('settings');
-    return settings.background.veil === 60 && settings.background.position.x === 0;
-  });
+  await waitForStored(
+    page,
+    'settings',
+    ({ background }) => background.veil === 60 && background.position.x === 0,
+  );
   await other.close();
   await page.close();
 
@@ -196,7 +219,32 @@ test('theme and background persist and reach other tabs', async () => {
   await fresh.getByRole('radio', { name: 'Open sky', exact: true }).check();
   await fresh.getByRole('radio', { name: 'Light', exact: true }).check();
   await fresh.waitForSelector('.open-sky');
+  // Closing the tab any earlier loses the change, and the tests after this one start in the dark.
+  await waitForStored(fresh, 'settings', ({ theme }) => theme === 'light');
   await fresh.close();
+});
+
+test('the open sky fades to a new theme or time of day, unless motion is reduced', async () => {
+  const page = await openTab();
+  const fading = () =>
+    page.evaluate(() => {
+      const root = document.documentElement;
+      root.dataset.scheme = root.dataset.scheme === 'dark' ? 'light' : 'dark';
+      root.dataset.phase = root.dataset.phase === 'night' ? 'day' : 'night';
+      getComputedStyle(root).getPropertyValue('--sky-high');
+      return document.getAnimations().map((each) => (each as CSSTransition).transitionProperty);
+    });
+  const changed = await fading();
+  for (const property of ['--wall-top', '--wall-left', '--sky-high', '--sky-low', '--spill']) {
+    assert.ok(changed.includes(property), `${property} fades: ${changed.join()}`);
+  }
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  assert.deepEqual(
+    (await fading()).filter((property) => property?.startsWith('--')),
+    [],
+    'no fading with reduced motion',
+  );
+  await page.close();
 });
 
 test('bundled plugins run, keep data and can be removed', async () => {
@@ -227,9 +275,7 @@ test('bundled plugins run, keep data and can be removed', async () => {
   await clock.getByText(/^\d\d:\d\d$/).waitFor();
   const note = page.frameLocator('iframe[data-plugin=quick-notes]').getByRole('textbox');
   await note.fill('Buy milk');
-  await page.waitForFunction(async () =>
-    JSON.stringify(await chrome.storage.local.get('plugin-data:quick-notes')).includes('milk'),
-  );
+  await waitForStored(page, 'plugin-data:quick-notes', (data) => data?.note === 'Buy milk');
   await shoot(page, '08-with-plugins');
 
   // Named for screen readers, without a tooltip over the widget.
@@ -266,9 +312,45 @@ test('bundled plugins run, keep data and can be removed', async () => {
   await page.getByRole('button', { name: 'Remove Quick Notes' }).click();
   await page.getByRole('button', { name: 'Remove and delete its data' }).click();
   await page.locator('iframe[data-plugin=quick-notes]').waitFor({ state: 'detached' });
-  await page.waitForFunction(
-    async () => !('plugin-data:quick-notes' in (await chrome.storage.local.get(null))),
-  );
+  await waitForStored(page, 'plugin-data:quick-notes', (data) => data === undefined);
+  await page.close();
+});
+
+test('the clock catches up as soon as the page is seen again', async () => {
+  const page = await openTab();
+  await openSettings(page, 'Plugins');
+  await page.getByRole('switch', { name: 'Turn on Clock' }).check();
+  await closeSettings(page);
+  const frame = await page.locator('iframe[data-plugin=clock].is-visible').elementHandle();
+  const clock = (await frame!.contentFrame())!;
+  await clock
+    .locator('.time')
+    .filter({ hasText: /\d:\d\d/ })
+    .waitFor();
+
+  // Seven hours later and no timer has fired since, as after a night of sleep.
+  const [before, after] = await clock.evaluate((offset) => {
+    for (let id = 0; id < 1000; id++) clearTimeout(id);
+    window.setTimeout = (() => 0) as unknown as typeof setTimeout;
+    const now = Date.now;
+    globalThis.Date = class extends Date {
+      constructor() {
+        super(now() + offset);
+      }
+      static now() {
+        return now() + offset;
+      }
+    } as unknown as DateConstructor;
+    const time = () => document.querySelector('.time')!.textContent;
+    const shown = time();
+    document.dispatchEvent(new Event('visibilitychange'));
+    return [shown, time()];
+  }, 7 * 3_600_000);
+  assert.notEqual(after, before);
+
+  await openSettings(page, 'Plugins');
+  await page.getByRole('switch', { name: 'Turn on Clock' }).uncheck();
+  await page.locator('iframe[data-plugin=clock]').waitFor({ state: 'detached' });
   await page.close();
 });
 
@@ -285,6 +367,27 @@ test('a hostile plugin stays inside its sandbox', async () => {
   assert.deepEqual(new Set(Object.values(outcome)), new Set(['blocked']), JSON.stringify(outcome));
   assert.deepEqual(serverHits, []);
   assert.match(page.url(), /newtab/);
+  await page.close();
+});
+
+test('a number setting shows what is saved, also when typed out of range', async () => {
+  const page = await openTab();
+  await openSettings(page, 'Plugins');
+  await page.getByLabel('Options for Bookmarks').click();
+  const limit = page.getByLabel('Show at most');
+  // Out of range becomes the nearest allowed number, and an empty field keeps the last one.
+  const steps = [
+    ['50', 30],
+    ['', 30],
+    ['0', 1],
+    ['8', 8],
+  ] as const;
+  for (const [typed, saved] of steps) {
+    await limit.fill(typed);
+    await limit.press('Tab');
+    assert.equal(await limit.inputValue(), String(saved), `typed ${JSON.stringify(typed)}`);
+    await waitForStored(page, 'plugin-config:bookmarks', (config) => config?.limit === saved);
+  }
   await page.close();
 });
 
@@ -327,6 +430,58 @@ test('a development plugin reloads with every tab and cannot widen its own acces
   await wider.getByRole('button', { name: 'Replace plugin' }).click();
   await wider.frameLocator('iframe[data-plugin=dev]').getByText('second').waitFor();
   await wider.close();
+});
+
+test('a new tab reads each plugin once and repaints plugins only for a new look', async () => {
+  const page = await context.newPage();
+  page.on('pageerror', (error) => pageErrors.push(String(error)));
+  const reads: string[] = [];
+  page.on('request', (request) => {
+    const { pathname } = new URL(request.url());
+    if (pathname.endsWith('/plugin.json')) reads.push(pathname);
+  });
+  // Counts the messages that tell a plugin about a new look.
+  await page.addInitScript(() => {
+    const post = MessagePort.prototype.postMessage;
+    const counter = { themes: 0 };
+    Object.assign(window, { counter });
+    MessagePort.prototype.postMessage = function (this: MessagePort, ...args: unknown[]) {
+      if ((args[0] as { name?: unknown } | null)?.name === 'theme') counter.themes += 1;
+      return Reflect.apply(post, this, args);
+    };
+  });
+  const themes = () =>
+    page.evaluate(() => (window as unknown as { counter: { themes: number } }).counter.themes);
+
+  await page.goto('chrome://newtab/');
+  await page.frameLocator('iframe[data-plugin=dev]').getByText('second').waitFor();
+  await page.frameLocator('iframe[data-plugin=bookmarks]').getByRole('link').first().waitFor();
+  await page.waitForTimeout(500);
+  assert.ok(reads.includes('/plugins/bookmarks/plugin.json') && reads.includes('/dev/plugin.json'));
+  assert.deepEqual(reads, [...new Set(reads)], 'each plugin is read once');
+
+  // A setting that does not change the look sends nothing to the plugins.
+  const before = await themes();
+  await openSettings(page, 'Search');
+  const newTab = page.getByRole('switch', { name: 'Open in a new tab' });
+  await newTab.click();
+  await newTab.click();
+  await page.waitForTimeout(300);
+  assert.equal(await themes(), before);
+  await closeSettings(page);
+
+  // A new look reaches every running plugin once.
+  await page.locator('iframe[data-plugin=hostile]').waitFor({ state: 'detached' });
+  const running = await page.locator('iframe.plugin-frame').count();
+  assert.ok(running >= 2);
+  await openSettings(page, 'Appearance');
+  await page.getByRole('radio', { name: 'Dark', exact: true }).check();
+  await page.waitForSelector('html[data-scheme="dark"]', { state: 'attached' });
+  assert.equal(await themes(), before + running);
+  await page.getByRole('radio', { name: 'Light', exact: true }).check();
+  // Closing the tab any earlier would lose the change, as in the theme test above.
+  await waitForStored(page, 'settings', ({ theme, search }) => theme === 'light' && !search.newTab);
+  await page.close();
 });
 
 test('a broken plugin is reported and harms nothing else', async () => {
@@ -401,6 +556,33 @@ test('small windows use one column', async () => {
   await page.close();
 });
 
+test('settings close for a click beside the panel and for nothing else', async () => {
+  const page = await openTab();
+  const panel = page.locator('dialog.panel');
+  await openSettings(page, 'Search');
+  // A short section leaves the end of the panel empty, but that is still the panel.
+  const box = (await panel.boundingBox())!;
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height - 20);
+  assert.ok(await panel.isVisible(), 'a click on the empty end of the panel');
+  await closeSettings(page);
+
+  // Selecting text in a field often ends beside the panel.
+  await openSettings(page, 'Plugins');
+  await page.getByText('Load a plugin you are developing').click();
+  const field = page.getByLabel('Plugin address');
+  await field.fill('http://localhost:4399/selected');
+  const { x, y, width, height } = (await field.boundingBox())!;
+  await page.mouse.move(x + width - 4, y + height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x - 120, y + height / 2, { steps: 6 });
+  await page.mouse.up();
+  assert.ok(await panel.isVisible(), 'a selection that ends beside the panel');
+
+  await page.mouse.click(box.x / 2, box.height / 2);
+  await panel.waitFor({ state: 'detached' });
+  await page.close();
+});
+
 test('widgets are reordered by dragging and with the keyboard', async () => {
   const page = await openTab();
   await page.evaluate(() => chrome.storage.local.clear());
@@ -435,10 +617,12 @@ test('widgets are reordered by dragging and with the keyboard', async () => {
   await shoot(page, '12-dragging');
   assert.deepEqual(await names(), ['Clock', 'Bookmarks', 'Quick Notes'], 'saved only when dropped');
   await page.mouse.up();
-  await page.waitForFunction(async () => {
-    const { plugins } = await chrome.storage.local.get<{ plugins: { id: string }[] }>('plugins');
-    return plugins.map(({ id }) => id).join() === 'quick-notes,clock,bookmarks';
-  });
+  await waitForStored(
+    page,
+    'plugins',
+    (plugins: { id: string }[]) =>
+      plugins.map(({ id }) => id).join() === 'quick-notes,clock,bookmarks',
+  );
   assert.deepEqual(await names(), ['Quick Notes', 'Clock', 'Bookmarks']);
   await page.waitForFunction(
     () => document.querySelector<HTMLElement>('[data-plugin=clock]')!.style.order === '1',
@@ -465,6 +649,118 @@ test('widgets are reordered by dragging and with the keyboard', async () => {
     'Quick Notes',
     'Bookmarks',
   ]);
+  await fresh.close();
+});
+
+test('widgets can be put anywhere and stay clear of the search bar', async () => {
+  const page = await openTab();
+  await page.evaluate(() => chrome.storage.local.clear());
+  await openSettings(page, 'Plugins');
+  assert.equal(await page.getByRole('button', { name: 'Arrange widgets' }).count(), 0);
+  for (const name of ['Clock', 'Quick Notes']) await addBundled(page, name);
+  await page.getByRole('button', { name: 'Arrange widgets' }).click();
+  await page.locator('dialog.panel').waitFor({ state: 'detached' });
+
+  const frame = (id: string) =>
+    page.locator(`[data-slot=free] iframe[data-plugin=${id}].is-visible`);
+  const handle = (name: string) => page.getByRole('button', { name: `Move ${name}`, exact: true });
+  const rect = async (locator: ReturnType<Page['locator']>) => (await locator.boundingBox())!;
+  const near = (a: number, b: number, what: string) =>
+    assert.ok(Math.abs(a - b) < 2, `${what}: ${a} instead of ${b}`);
+  const drag = async (name: string, left: number, top: number) => {
+    const from = await rect(handle(name));
+    await page.mouse.move(from.x + 20, from.y + 20);
+    await page.mouse.down();
+    await page.mouse.move(left + 60, top + 60, { steps: 6 });
+    await page.mouse.move(left + 20, top + 20, { steps: 4 });
+  };
+
+  await handle('Quick Notes').waitFor();
+  await page.frameLocator('iframe[data-plugin=quick-notes]').getByRole('textbox').waitFor();
+  await drag('Quick Notes', 1000, 120);
+  await shoot(page, '18-arranging');
+  await page.mouse.up();
+  await frame('quick-notes').waitFor();
+  const notes = await rect(frame('quick-notes'));
+  near(notes.x, 1000, 'left');
+  near(notes.y, 120, 'top');
+
+  // Dropped on the search bar, so it goes to the nearer side of it.
+  await drag('Quick Notes', 600, 430);
+  await page.mouse.up();
+  const bar = await rect(page.locator('.search'));
+  near((await rect(handle('Quick Notes'))).y, bar.y + bar.height + 16, 'below the search bar');
+
+  // The arrow keys move it too, and past the search bar.
+  await handle('Quick Notes').focus();
+  await page.keyboard.press('ArrowUp');
+  await page.waitForFunction(
+    (top) =>
+      document.querySelector('[data-plugin=quick-notes]')!.getBoundingClientRect().bottom < top,
+    bar.y,
+  );
+  await page.keyboard.press('Shift+ArrowLeft');
+  await page.keyboard.press('ArrowLeft');
+  await waitForStored(page, 'plugins', (plugins) => plugins[1]?.position?.x < 0.5);
+  await page.waitForTimeout(300);
+  const placed = await rect(frame('quick-notes'));
+  near(placed.x, 600 - 72, 'after the arrow keys');
+  assert.equal(await page.evaluate(() => document.activeElement?.ariaLabel), 'Move Quick Notes');
+  await page.getByRole('button', { name: 'Done' }).click();
+  await page.locator('dialog.arrange').waitFor({ state: 'detached' });
+  assert.deepEqual(await rect(frame('quick-notes')), placed, 'nothing jumps at the end');
+  // The widget can be used where it is now.
+  const note = page.frameLocator('iframe[data-plugin=quick-notes]').getByRole('textbox');
+  await note.click();
+  await note.fill('Moved');
+  await shoot(page, '19-arranged');
+
+  // A window of another size keeps it inside and off the search bar.
+  for (const [width, height] of [
+    [1000, 560],
+    [800, 1000],
+    [1900, 1000],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await page.waitForTimeout(150);
+    const [widget, search] = [
+      await rect(frame('quick-notes')),
+      await rect(page.locator('.search')),
+    ];
+    assert.ok(widget.x >= 0 && widget.x + widget.width <= width, `${width}: inside`);
+    assert.ok(widget.y >= 0 && widget.y + widget.height <= height, `${height}: inside`);
+    assert.ok(
+      widget.y + widget.height <= search.y ||
+        widget.y >= search.y + search.height ||
+        widget.x + widget.width <= search.x ||
+        widget.x >= search.x + search.width,
+      `${width}x${height}: off the search bar`,
+    );
+  }
+  // Small windows put it in their one column.
+  await page.setViewportSize({ width: 390, height: 780 });
+  await page.waitForTimeout(150);
+  const column = await rect(frame('quick-notes'));
+  near(column.x + column.width / 2, 195, 'centered in the column');
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.close();
+
+  const fresh = await openTab();
+  const again = fresh.locator('[data-slot=free] iframe[data-plugin=quick-notes].is-visible');
+  await again.waitFor();
+  await fresh.waitForTimeout(200);
+  near((await rect(again)).x, placed.x, 'in a new tab');
+  // One of the fixed places takes it back.
+  await openSettings(fresh, 'Plugins');
+  await fresh.getByLabel('Options for Quick Notes').click();
+  const select = fresh
+    .getByRole('listitem')
+    .filter({ hasText: 'Quick Notes' })
+    .getByLabel('Position');
+  assert.equal(await select.inputValue(), 'free');
+  await select.selectOption('top-left');
+  await fresh.locator('[data-slot=top-left] iframe[data-plugin=quick-notes]').waitFor();
+  await fresh.evaluate(() => chrome.storage.local.clear());
   await fresh.close();
 });
 
@@ -537,9 +833,7 @@ test('a backup brings everything back', async () => {
   await closeSettings(page);
   const note = page.frameLocator('iframe[data-plugin=quick-notes]').getByRole('textbox');
   await note.fill('Keep me');
-  await page.waitForFunction(async () =>
-    JSON.stringify(await chrome.storage.local.get('plugin-data:quick-notes')).includes('Keep me'),
-  );
+  await waitForStored(page, 'plugin-data:quick-notes', (data) => data?.note === 'Keep me');
 
   await openSettings(page, 'Backup');
   const downloading = page.waitForEvent('download');

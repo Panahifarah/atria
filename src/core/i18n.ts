@@ -44,9 +44,12 @@ export function resolveLocale(setting: LanguageSetting, preferred: readonly stri
 
 let current: Locale = /* @__PURE__ */ resolveLocale('en', []);
 export const locale = (): Locale => current;
+let applied: LanguageSetting | undefined;
 
-/** Everything rendered after this uses the language. */
+/** Everything rendered after this uses the language. The same setting again changes nothing. */
 export function setLanguage(setting: LanguageSetting): void {
+  if (setting === applied) return;
+  applied = setting;
   const browser = Intl.DateTimeFormat().resolvedOptions().locale;
   current = resolveLocale(setting, [browser, ...navigator.languages]);
   document.documentElement.lang = current.language;
@@ -75,3 +78,7 @@ export const listNames = (names: string[]) => new Intl.ListFormat(current.langua
 /** What a language calls itself. */
 export const nativeName = (language: Language) =>
   new Intl.DisplayNames(language, { type: 'language' }).of(language) ?? language;
+
+/** The first letter as a reader sees it, whole even when it is several characters, as emoji are. */
+export const firstLetter = (text: string): string =>
+  new Intl.Segmenter(current.language).segment(text)[Symbol.iterator]().next().value?.segment ?? '';

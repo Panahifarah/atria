@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { parseManifest, resolveConfig } from '../src/plugins/manifest.ts';
+import { clampToRange, parseManifest, resolveConfig } from '../src/plugins/manifest.ts';
 import { isCovered } from '../src/plugins/permissions.ts';
 import { parseDevelopmentUrl } from '../src/plugins/sources.ts';
 
@@ -84,6 +84,15 @@ test('settings are validated and merged with stored values', () => {
   rejects({ settings: [{ key: '__proto__', type: 'text', label: 'A', default: '' }] }, /Setting 1/);
   const twice = { key: 'a', type: 'text', label: 'A', default: '' };
   rejects({ settings: [twice, twice] }, /Setting 2/);
+});
+
+test('a number out of range becomes the nearest allowed one', () => {
+  const range = { min: 1, max: 30 };
+  assert.equal(clampToRange(range, 50), 30);
+  assert.equal(clampToRange(range, -4), 1);
+  assert.equal(clampToRange(range, 12), 12);
+  assert.equal(clampToRange({ max: 5 }, -40), -40);
+  assert.equal(clampToRange({}, 1e9), 1e9);
 });
 
 test('a manifest that asks for more than was granted is not covered', () => {

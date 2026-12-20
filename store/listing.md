@@ -19,7 +19,7 @@ of a release, never the other ones: see [edition.d.ts](../src/edition.d.ts) for 
 > • Your background. An open sky that changes with the time of day, a color, or your own image.
 > • Light, dark or system theme. Text stays readable on whatever background you pick.
 > • Only the plugins you want. Clock, Bookmarks and Quick Notes are included, and none is turned on until you add it.
-> • Your order. Put widgets in six places and drag them into the order you like.
+> • Your layout. Put widgets in six places and in any order, or drag them anywhere on the page.
 > • Your language. English and Persian, with right-to-left layout.
 > • Backup. Save your settings, image, plugins and notes to one file, and restore it whenever you need.
 > • Private. No account, no server, no tracking. Your settings, notes and image stay in your browser.

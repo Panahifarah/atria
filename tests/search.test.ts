@@ -5,6 +5,8 @@ import { resolveInput } from '../src/core/search.ts';
 
 const ADDRESSES: Record<string, string> = {
   'https://example.com/a?b=c#d': 'https://example.com/a?b=c#d',
+  'https://example.com/a b?q=c d': 'https://example.com/a%20b?q=c%20d',
+  'HTTP://localhost:3000/two words': 'http://localhost:3000/two%20words',
   'example.com': 'https://example.com/',
   'Example.COM/Path': 'https://example.com/Path',
   ' docs.example.co.uk ': 'https://docs.example.co.uk/',
@@ -19,6 +21,8 @@ const ADDRESSES: Record<string, string> = {
 const SEARCHES = [
   'weather',
   'what is example.com',
+  'https://example.com is down',
+  'example.com/a b',
   'node.js',
   'config.yaml',
   '3.14',

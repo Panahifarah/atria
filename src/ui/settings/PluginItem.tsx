@@ -1,6 +1,6 @@
 import type { ComponentChildren, CSSProperties } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
-import { t } from '../../core/i18n.ts';
+import { firstLetter, t } from '../../core/i18n.ts';
 import { KEYS, read } from '../../core/storage.ts';
 import {
   PLACEMENTS,
@@ -8,7 +8,13 @@ import {
   type SettingField,
   type SettingValues,
 } from '../../plugin-api/types.ts';
-import { isValidValue, localizeManifest, resolveConfig } from '../../plugins/manifest.ts';
+import {
+  clampToRange,
+  isValidValue,
+  localizeManifest,
+  resolveConfig,
+  TEXT_LIMIT,
+} from '../../plugins/manifest.ts';
 import {
   load,
   setConfigValue,
@@ -24,7 +30,7 @@ import { Select, Toggle } from './fields.tsx';
 export function PluginIcon({ name, icon }: { name: string; icon: string | undefined }) {
   return (
     <span class="plugin-icon" aria-hidden="true">
-      {icon ? <img src={icon} alt="" /> : name.charAt(0)}
+      {icon ? <img src={icon} alt="" /> : firstLetter(name)}
     </span>
   );
 }
@@ -84,8 +90,12 @@ export function PluginItem({ plugin, status, onReview, handle, style, dragged }:
           <Select
             label={t('place')}
             value={placementOf(plugin)}
-            options={PLACEMENTS.map((value) => ({ value, label: t(`place.${value}`) }))}
-            onChange={(placement) => void setPlacement(id, placement)}
+            options={(plugin.position ? (['free', ...PLACEMENTS] as const) : PLACEMENTS).map(
+              (value) => ({ value, label: t(`place.${value}`) }),
+            )}
+            onChange={(place) => {
+              if (place !== 'free') void setPlacement(id, place);
+            }}
           />
         )}
         <PluginConfig id={id} fields={manifest.settings} source={plugin.manifest} />
@@ -172,11 +182,19 @@ function PluginConfig(props: { id: string; fields: SettingField[]; source: Plugi
             <input
               {...(field.type === 'number'
                 ? { type: 'number' as const, min: field.min, max: field.max }
-                : { type: 'text' as const })}
+                : { type: 'text' as const, maxLength: TEXT_LIMIT })}
               value={value as string | number}
-              onChange={({ currentTarget }) =>
-                change(field.type === 'number' ? currentTarget.valueAsNumber : currentTarget.value)
-              }
+              onChange={({ currentTarget }) => {
+                if (field.type === 'text') return change(currentTarget.value);
+                // A number out of range becomes the nearest allowed one, and an empty field gets
+                // its last value back, so the field always shows what is saved.
+                const entered = currentTarget.valueAsNumber;
+                const next = Number.isNaN(entered)
+                  ? (value as number)
+                  : clampToRange(field, entered);
+                currentTarget.value = String(next);
+                change(next);
+              }}
             />
           </label>
         );

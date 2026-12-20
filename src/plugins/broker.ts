@@ -103,18 +103,42 @@ async function networkFetch(caller: Caller, [address, request]: unknown[]) {
     referrerPolicy: 'no-referrer',
   });
   if (!isAllowedUrl(new URL(response.url), hosts)) {
+    void response.body?.cancel();
     throw new Error(
       `The request was redirected to ${new URL(response.url).origin}, which is not allowed.`,
     );
   }
-  const text = await response.text();
-  if (text.length > RESPONSE_LIMIT) throw new Error('The response is larger than 5 MB.');
   return {
     ok: response.ok,
     status: response.status,
     headers: Object.fromEntries(response.headers),
-    body: text,
+    body: await readText(response, RESPONSE_LIMIT),
   } satisfies NetworkResponse;
+}
+
+/**
+ * The body as UTF-8 text. Reading stops as soon as it passes the limit, so a server can never make
+ * the page hold more than that, whatever it sends or claims to send.
+ */
+async function readText(response: Response, limit: number): Promise<string> {
+  const tooLarge = new Error(`The response is larger than ${limit / 1024 / 1024} MB.`);
+  const reader = response.body?.getReader();
+  if (!reader) return '';
+  if (Number(response.headers.get('content-length')) > limit) {
+    await reader.cancel();
+    throw tooLarge;
+  }
+  const chunks: Uint8Array<ArrayBuffer>[] = [];
+  for (let size = 0; ;) {
+    const { done, value } = await reader.read();
+    if (done) return new Blob(chunks).text();
+    size += value.byteLength;
+    if (size > limit) {
+      await reader.cancel();
+      throw tooLarge;
+    }
+    chunks.push(value);
+  }
 }
 
 /** The bookmarks directly on the bookmarks bar, which is where people keep the ones they use. */

@@ -10,6 +10,8 @@ const STYLE = `
 
 /** @type {number | undefined} */
 let timer;
+/** @type {(() => void) | undefined} */
+let onVisible;
 
 /** @type {AtriaPlugin} */
 export default {
@@ -49,9 +51,15 @@ export default {
 
     render(atria.settings.get());
     atria.on('settings', render);
+    // Timers stand still while the computer sleeps, so catch up as soon as the page is seen again.
+    onVisible = () => {
+      if (document.visibilityState === 'visible') render(atria.settings.get());
+    };
+    document.addEventListener('visibilitychange', onVisible);
   },
 
   deactivate() {
     clearTimeout(timer);
+    if (onVisible) document.removeEventListener('visibilitychange', onVisible);
   },
 };

@@ -2,11 +2,12 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'preac
 import type { LanguageSetting } from '../core/i18n.ts';
 import { loadImage } from '../core/image.ts';
 import { sameJson } from '../core/json.ts';
-import { applyPaint, cachePaint, paintFrom } from '../core/paint.ts';
+import { applyPaint, cachePaint, paintFrom, type Paint } from '../core/paint.ts';
 import { normalizeSettings, type BackgroundSettings, type Settings } from '../core/settings.ts';
 import { KEYS, onStorageChange, read, update } from '../core/storage.ts';
 import type { PluginTheme } from '../plugin-api/types.ts';
 import { listInstalled, type InstalledPlugin } from '../plugins/registry.ts';
+import { FreeLayout } from './free-layout.ts';
 import { PluginRuntime, type PluginStatus } from '../plugins/runtime.ts';
 
 export type ChangeSettings = (change: (settings: Settings) => Settings) => void;
@@ -46,9 +47,11 @@ export function useSettings(): [Settings | null, ChangeSettings] {
 
 /** Applies theme and background to the document, and follows the system theme and the clock. */
 export function usePaint(settings: Settings | null, onPainted: () => void): void {
+  // As text, so that a change to anything else in the settings does not paint the page again.
+  const json = settings ? JSON.stringify(paintFrom(settings)) : null;
   useLayoutEffect(() => {
-    if (!settings) return;
-    const paint = paintFrom(settings);
+    if (!json) return;
+    const paint = JSON.parse(json) as Paint;
     const apply = () => {
       applyPaint(paint);
       onPainted();
@@ -63,7 +66,7 @@ export function usePaint(settings: Settings | null, onPainted: () => void): void
       clearInterval(clock);
       system.removeEventListener('change', apply);
     };
-  }, [settings, onPainted]);
+  }, [json, onPainted]);
 }
 
 /** Object URL of the background image, or null while there is none to show. */
@@ -104,8 +107,11 @@ export function usePlugins(
   const runtime = useRef<PluginRuntime>(null);
 
   useEffect(() => {
+    const slot = (place: string) => document.querySelector<HTMLElement>(`[data-slot="${place}"]`)!;
+    const layout = new FreeLayout(slot('free'), document.querySelector<HTMLElement>('.search')!);
     const current = new PluginRuntime({
-      slot: (placement) => document.querySelector<HTMLElement>(`[data-slot="${placement}"]`)!,
+      slot,
+      place: (frame, position) => layout.place(frame, position),
       theme: readPluginTheme,
       onStatus: (id, next) =>
         setStatus(({ [id]: _previous, ...rest }) => (next ? { ...rest, [id]: next } : rest)),
@@ -122,9 +128,8 @@ export function usePlugins(
     });
   }, []);
 
-  // Plugins learn their language when they start, so this restarts those that run in another one.
   useEffect(() => {
-    if (language) void listInstalled().then((plugins) => runtime.current?.sync(plugins));
+    if (language) void runtime.current?.relocalize();
   }, [language]);
 
   const repaint = useCallback(() => runtime.current?.broadcastTheme(), []);

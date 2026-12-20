@@ -166,6 +166,16 @@ label {
   bottom: 76px;
 }
 
+/* Widgets the user put somewhere else. free-layout.ts sets where. */
+.slot-free {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+.slot-free .plugin-frame {
+  pointer-events: auto;
+}
+
 /* Hidden until the plugin shows a widget, but kept rendered so it can measure itself. */
 .plugin-frame {
   display: block;
@@ -179,11 +189,18 @@ label {
 .plugin-frame.is-visible {
   position: static;
   visibility: visible;
+  /* Plugins start after the page, so their widgets fade in instead of popping up. */
+  animation: appear 240ms ease-out;
 }
 
-/* Search */
+.slot-free .plugin-frame.is-visible {
+  position: absolute;
+}
+
+/* Search. Above the widgets, so that it always works. */
 .search {
   position: relative;
+  z-index: 1;
   display: flex;
   align-items: center;
   height: 60px;
@@ -293,6 +310,13 @@ label {
     position: static;
     max-width: 100%;
     align-items: center;
+  }
+  .slot-free {
+    position: static;
+    align-items: center;
+  }
+  .slot-free .plugin-frame.is-visible {
+    position: static;
   }
   .slot:has(.is-visible) {
     padding-block: 12px;

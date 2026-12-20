@@ -11,9 +11,12 @@ import {
   setConfigValue,
   setEnabled,
   setPlacement,
+  setPosition,
   uninstall,
 } from '../src/plugins/registry.ts';
+import { placementOf } from '../src/plugins/runtime.ts';
 import { readPackage, type PluginPackage } from '../src/plugins/sources.ts';
+import type { NetworkResponse } from '../src/plugin-api/types.ts';
 
 const FOLDER = { type: 'folder' } as const;
 
@@ -66,6 +69,21 @@ test('the order can be changed and survives an update', async () => {
   await install(pkg('c', { version: '2.0.0' }), FOLDER);
   await move('gone', 0);
   assert.equal(await ids(), 'acb');
+});
+
+test('a widget has either a free position or a fixed place', async () => {
+  const plugin = async () => (await listInstalled())[0]!;
+  await install(pkg('a'), FOLDER);
+  await setPlacement('a', 'top-left');
+  await setPosition('a', { x: 0.25, y: 1 });
+  await install(pkg('a', { version: '2.0.0' }), FOLDER);
+  assert.deepEqual((await plugin()).position, { x: 0.25, y: 1 });
+  assert.equal(placementOf(await plugin()), 'free');
+  // Versions of Atria that only know fixed places still find one.
+  assert.equal((await plugin()).placement, 'top-left');
+  await setPlacement('a', 'bottom-right');
+  assert.equal('position' in (await plugin()), false);
+  assert.equal(placementOf(await plugin()), 'bottom-right');
 });
 
 test('removing a plugin deletes everything of its own and nothing else', async () => {
@@ -194,4 +212,46 @@ test('network requests stay on listed hosts and never carry cookies', async () =
 
   fetchMock.mock.mockImplementation(async () => respond('https://evil.test/'));
   await assert.rejects(handleRequest(net, 'network.fetch', ['https://api.test/x']), /redirected/);
+});
+
+test('a response is read only up to the limit', async () => {
+  const net = caller('a', { permissions: ['network'], hosts: ['https://api.test'] });
+  const fetchMock = mock.method(globalThis, 'fetch', async () => new Response());
+  const fetchFrom = (body: ReadableStream<Uint8Array>, headers: HeadersInit = {}) => {
+    const response = new Response(body, { headers });
+    Object.defineProperty(response, 'url', { value: 'https://api.test/x' });
+    fetchMock.mock.mockImplementation(async () => response);
+    return handleRequest(net, 'network.fetch', ['https://api.test/x']);
+  };
+  /** A body of this many megabytes that counts how many of them were read. */
+  const megabytes = (count: number) => {
+    let pulled = 0;
+    const stream = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        if (pulled++ < count) controller.enqueue(new Uint8Array(1024 * 1024));
+        else controller.close();
+      },
+    });
+    return { stream, pulled: () => pulled };
+  };
+
+  const flood = megabytes(64);
+  await assert.rejects(fetchFrom(flood.stream), /larger than 5 MB/);
+  assert.ok(flood.pulled() <= 7, `${flood.pulled()} MB were read`);
+
+  const announced = megabytes(64);
+  const length = { 'content-length': String(64 * 1024 * 1024) };
+  await assert.rejects(fetchFrom(announced.stream, length), /larger than 5 MB/);
+  assert.ok(announced.pulled() <= 1, `${announced.pulled()} MB were read`);
+
+  // A character split between two chunks still comes out whole.
+  const bytes = new TextEncoder().encode('سلام');
+  const split = new ReadableStream<Uint8Array>({
+    start(controller) {
+      controller.enqueue(bytes.slice(0, 3));
+      controller.enqueue(bytes.slice(3));
+      controller.close();
+    },
+  });
+  assert.equal(((await fetchFrom(split)) as NetworkResponse).body, 'سلام');
 });

@@ -4,7 +4,7 @@ import { KEYS, read, remove, update, write } from '../core/storage.ts';
 import type { Placement, PluginManifest, SettingValue } from '../plugin-api/types.ts';
 import { grantFor, isCovered, releaseBrowserPermissions, type Grant } from './permissions.ts';
 import {
-  bundledReader,
+  readBundledPackage,
   readPackage,
   urlReader,
   type PluginPackage,
@@ -21,6 +21,14 @@ export interface InstalledPlugin {
   granted: Grant;
   /** Set once the user moves the widget. Otherwise the manifest decides. */
   placement?: Placement;
+  /** Set instead when the user put the widget somewhere else on the page. */
+  position?: FreePosition;
+}
+
+/** From 0 to 1, as shares of the space the widget leaves free. 1 is all the way right or down. */
+export interface FreePosition {
+  x: number;
+  y: number;
 }
 
 const asList = (value: unknown) => (Array.isArray(value) ? (value as InstalledPlugin[]) : []);
@@ -54,6 +62,7 @@ export async function install(pkg: PluginPackage, source: PluginSource): Promise
       granted,
       ...(icon && { icon }),
       ...(previous?.placement && { placement: previous.placement }),
+      ...(previous?.position && { position: previous.position }),
     };
     return previous
       ? current.map((plugin) => (plugin === previous ? next : plugin))
@@ -64,7 +73,18 @@ export async function install(pkg: PluginPackage, source: PluginSource): Promise
 
 export const setEnabled = (id: string, enabled: boolean) => patch(id, { enabled });
 
-export const setPlacement = (id: string, placement: Placement) => patch(id, { placement });
+/** Moves the widget to one of the fixed places. */
+export const setPlacement = (id: string, placement: Placement) =>
+  updateList((plugins) =>
+    plugins.map((plugin) => {
+      if (plugin.id !== id) return plugin;
+      const { position: _position, ...rest } = plugin;
+      return { ...rest, placement };
+    }),
+  );
+
+/** Moves the widget anywhere. Its fixed place stays stored for versions that only know those. */
+export const setPosition = (id: string, position: FreePosition) => patch(id, { position });
 
 /** Changes a plugin's place in the list, which is also the order of the widgets. */
 export const move = (id: string, index: number) =>
@@ -122,7 +142,7 @@ export async function load(plugin: InstalledPlugin): Promise<LoadedPlugin> {
 
 async function loadPackage(plugin: InstalledPlugin): Promise<PluginPackage> {
   const { id, source, manifest, icon } = plugin;
-  if (source.type === 'bundled') return readPackage(bundledReader(id));
+  if (source.type === 'bundled') return readBundledPackage(id);
   if (globalThis.STORE_EDITION) throw new Error(t('failure.edition'));
 
   const stored = await read(KEYS.pluginCode(id));
