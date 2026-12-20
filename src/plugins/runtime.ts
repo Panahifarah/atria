@@ -43,6 +43,7 @@ export const placementOf = (plugin: InstalledPlugin): Placement | 'free' =>
 export class PluginRuntime {
   readonly #options: Options;
   readonly #running = new Map<string, Running>();
+  readonly #statuses = new Set<string>();
   #queue: Promise<void> = Promise.resolve();
   /** The list and the language of the latest sync. */
   #plugins: InstalledPlugin[] = [];
@@ -65,6 +66,12 @@ export class PluginRuntime {
   }
 
   /** Starts, restarts and stops plugins until they match the list. Calls run one at a time. */
+  #report(id: string, status: PluginStatus | null): void {
+    if (status) this.#statuses.add(id);
+    else this.#statuses.delete(id);
+    this.#options.onStatus(id, status);
+  }
+
   sync(plugins: InstalledPlugin[]): Promise<void> {
     this.#plugins = plugins;
     this.#locale = canonicalJson(locale());
@@ -101,13 +108,14 @@ export class PluginRuntime {
     await Promise.all(
       [...this.#running.keys()].filter((id) => !wanted.has(id)).map((id) => this.#stop(id)),
     );
-    for (const { id } of plugins) if (!wanted.has(id)) this.#options.onStatus(id, null);
+    for (const { id } of plugins) if (!wanted.has(id)) this.#report(id, null);
+    const installedIds = new Set(plugins.map((plugin) => plugin.id));
+    for (const id of [...this.#statuses]) if (!installedIds.has(id)) this.#report(id, null);
     await Promise.all(enabled.map((plugin, order) => this.#ensure(plugin, order)));
   }
 
   async #ensure(installed: InstalledPlugin, order: number): Promise<void> {
     const { id } = installed;
-    const { onStatus } = this.#options;
     try {
       const plugin = await load(installed);
       const signature = canonicalJson([
@@ -125,11 +133,11 @@ export class PluginRuntime {
         return;
       }
       await this.#stop(id);
-      if (!plugin.approved) return onStatus(id, { state: 'needs-approval' });
+      if (!plugin.approved) return this.#report(id, { state: 'needs-approval' });
       await this.#start(installed, plugin, signature, order);
     } catch (error) {
       await this.#stop(id);
-      onStatus(id, { state: 'failed', message: messageOf(error) });
+      this.#report(id, { state: 'failed', message: messageOf(error) });
     }
   }
 
@@ -173,7 +181,7 @@ export class PluginRuntime {
     const fail = (message: string) => {
       if (this.#running.get(id)?.port === port) this.#running.delete(id);
       dispose();
-      this.#options.onStatus(id, { state: 'failed', message });
+      this.#report(id, { state: 'failed', message });
     };
     const timer = setTimeout(() => fail(t('failure.timeout')), START_TIMEOUT);
 
@@ -202,7 +210,7 @@ export class PluginRuntime {
           break;
         case 'ready':
           clearTimeout(timer);
-          this.#options.onStatus(id, { state: 'running' });
+          this.#report(id, { state: 'running' });
           break;
         case 'widget':
           frame.classList.add('is-visible');

@@ -60,3 +60,24 @@ test('a failed sync does not prevent later syncs', async () => {
     ['second', null],
   ]);
 });
+
+test('uninstalling a plugin clears its status', async () => {
+  const calls: Array<[string, PluginStatus | null]> = [];
+  const runtime = new PluginRuntime({
+    slot: () => {
+      throw new Error('The slot should not be used in this test.');
+    },
+    place: () => {},
+    theme: () => THEME,
+    onStatus: (id, status) => calls.push([id, status]),
+  });
+
+  await runtime.sync([installed('broken')]);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0]![0], 'broken');
+  assert.equal(calls[0]![1]?.state, 'failed');
+
+  calls.length = 0;
+  await runtime.sync([]);
+  assert.deepEqual(calls, [['broken', null]]);
+});
