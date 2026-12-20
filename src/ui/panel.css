@@ -44,19 +44,47 @@
   gap: 4px;
 }
 .tabs button {
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  justify-content: center;
   height: 40px;
   padding: 0 10px;
   border: 0;
   background: none;
   color: var(--ink-soft);
   font-size: 17px;
+  text-align: center;
+}
+/* Every tab is as wide as its label in bold, so selecting one moves none of the others. */
+.tabs button::after {
+  content: attr(data-label) / '';
+  height: 0;
+  overflow: hidden;
+  font-weight: 600;
+  visibility: hidden;
+}
+/* A bar under the selected tab, which grows from the middle when it is chosen. */
+.tabs button::before {
+  content: '';
+  position: absolute;
+  inset-inline: 10px;
+  bottom: 2px;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--accent);
+  transform: scaleX(0);
+  transition: transform 160ms ease-out;
 }
 .tabs button:hover,
-.tabs button[aria-current] {
+.tabs button[aria-selected='true'] {
   color: var(--ink);
 }
-.tabs button[aria-current] {
+.tabs button[aria-selected='true'] {
   font-weight: 600;
+}
+.tabs button[aria-selected='true']::before {
+  transform: none;
 }
 .icon-button {
   display: grid;

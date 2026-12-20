@@ -30,7 +30,7 @@ test('the store edition runs its own plugins', async () => {
     await page.goto('chrome://newtab/');
     const click = (name: string) => page.getByRole('button', { name, exact: true }).click();
     await click('Settings');
-    await click('Plugins');
+    await page.getByRole('tab', { name: 'Plugins', exact: true }).click();
     assert.equal(await page.getByText('Add your own').count(), 0);
     for (const name of ['Clock', 'Quick Notes']) {
       await click(`Add ${name}`);

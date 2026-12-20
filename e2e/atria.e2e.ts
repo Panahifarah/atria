@@ -72,7 +72,7 @@ async function shoot(page: Page, name: string) {
 }
 const openSettings = async (page: Page, tab: string) => {
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
-  await page.getByRole('button', { name: tab, exact: true }).click();
+  await page.getByRole('tab', { name: tab, exact: true }).click();
 };
 const closeSettings = (page: Page) => page.keyboard.press('Escape');
 const stored = (page: Page, key: string) =>
@@ -340,6 +340,39 @@ test('a broken plugin is reported and harms nothing else', async () => {
   await page.close();
 });
 
+test('settings sections are tabs that keep their place and follow the arrow keys', async () => {
+  const page = await openTab();
+  await openSettings(page, 'Appearance');
+  await page
+    .locator('dialog.panel')
+    .evaluate((panel) => Promise.all(panel.getAnimations().map(({ finished }) => finished)));
+  const places = () =>
+    page
+      .getByRole('tab')
+      .evaluateAll((tabs) => tabs.map((tab) => tab.getBoundingClientRect().left));
+  const before = await places();
+
+  await page.getByRole('tab', { name: 'Appearance', selected: true }).focus();
+  const steps = [
+    ['ArrowRight', 'Search'],
+    ['End', 'Backup'],
+    ['ArrowRight', 'Appearance'],
+    ['ArrowLeft', 'Backup'],
+    ['Home', 'Appearance'],
+    ['ArrowRight', 'Search'],
+    ['ArrowRight', 'Plugins'],
+  ] as const;
+  for (const [key, name] of steps) {
+    await page.keyboard.press(key);
+    await page.getByRole('tab', { name, exact: true, selected: true }).waitFor();
+    assert.equal(await page.evaluate(() => document.activeElement?.textContent), name, key);
+    assert.deepEqual(await places(), before, `no tab moves when ${name} is selected`);
+  }
+  await page.getByRole('tabpanel', { name: 'Plugins' }).getByText('Comes with Atria').waitFor();
+  await closeSettings(page);
+  await page.close();
+});
+
 test('small windows use one column', async () => {
   const page = await openTab();
   await page.setViewportSize({ width: 390, height: 780 });
@@ -436,7 +469,7 @@ test('the language can be changed and turns the interface around', async () => {
   await page.locator(PLACES[2]!).waitFor();
   const before = await Promise.all(PLACES.map(place));
 
-  await page.getByRole('button', { name: 'Appearance', exact: true }).click();
+  await page.getByRole('tab', { name: 'Appearance', exact: true }).click();
   await page.getByLabel('Language').selectOption({ label: 'فارسی' });
   await page.getByRole('heading', { name: 'پس‌زمینه' }).waitFor();
   assert.equal(await page.locator('html').getAttribute('dir'), 'rtl');
@@ -446,7 +479,7 @@ test('the language can be changed and turns the interface around', async () => {
   await page.frameLocator('iframe[data-plugin=quick-notes]').getByPlaceholder('یادداشتی').waitFor();
   assert.deepEqual(await Promise.all(PLACES.map(place)), before, 'the page keeps its layout');
 
-  const open = (name: string) => page.getByRole('button', { name, exact: true }).click();
+  const open = (name: string) => page.getByRole('tab', { name, exact: true }).click();
   await shoot(page, '14-fa-appearance');
   await open('افزونه‌ها');
   await page.getByLabel('گزینه‌های ساعت').click();
@@ -480,7 +513,7 @@ test('a backup brings everything back', async () => {
   await page.getByRole('radio', { name: 'Image', exact: true }).check();
   await page.locator('input[type=file]').setInputFiles('docs/screenshot.png');
   await page.waitForSelector('.background-image');
-  await page.getByRole('button', { name: 'Plugins', exact: true }).click();
+  await page.getByRole('tab', { name: 'Plugins', exact: true }).click();
   for (const name of ['Bookmarks', 'Quick Notes']) await addBundled(page, name);
   await addFolder(page, 'saver');
   await page.getByRole('switch', { name: 'Turn on Saver' }).waitFor();
@@ -500,16 +533,16 @@ test('a backup brings everything back', async () => {
   await download.saveAs(file);
 
   // Change everything the backup covers. The note is still unsaved when the restore begins.
-  await page.getByRole('button', { name: 'Appearance', exact: true }).click();
+  await page.getByRole('tab', { name: 'Appearance', exact: true }).click();
   await page.getByRole('radio', { name: 'Light', exact: true }).check();
   await page.getByRole('radio', { name: 'Open sky', exact: true }).check();
-  await page.getByRole('button', { name: 'Plugins', exact: true }).click();
+  await page.getByRole('tab', { name: 'Plugins', exact: true }).click();
   await page.getByLabel('Options for Saver').click();
   await page.getByRole('button', { name: 'Remove Saver' }).click();
   await page.getByRole('button', { name: 'Remove and delete its data' }).click();
   await addBundled(page, 'Clock');
 
-  await page.getByRole('button', { name: 'Backup', exact: true }).click();
+  await page.getByRole('tab', { name: 'Backup', exact: true }).click();
   const picker = page.locator('input[type=file]');
   await picker.setInputFiles({
     name: 'other.json',
@@ -537,7 +570,7 @@ test('a backup brings everything back', async () => {
   assert.equal(await page.locator('iframe[data-plugin=clock]').count(), 0);
   // Its permission is not part of the backup.
   assert.equal(await page.locator('iframe[data-plugin=bookmarks]').count(), 0);
-  await page.getByRole('button', { name: 'Plugins', exact: true }).click();
+  await page.getByRole('tab', { name: 'Plugins', exact: true }).click();
   await page.getByRole('button', { name: 'Review' }).click();
   await page.getByRole('button', { name: 'Replace plugin' }).click();
   await page.locator('iframe[data-plugin=bookmarks]').waitFor();
