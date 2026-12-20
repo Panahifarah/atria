@@ -44,9 +44,12 @@ export function resolveLocale(setting: LanguageSetting, preferred: readonly stri
 
 let current: Locale = /* @__PURE__ */ resolveLocale('en', []);
 export const locale = (): Locale => current;
+let applied: LanguageSetting | undefined;
 
-/** Everything rendered after this uses the language. */
+/** Everything rendered after this uses the language. The same setting again changes nothing. */
 export function setLanguage(setting: LanguageSetting): void {
+  if (setting === applied) return;
+  applied = setting;
   const browser = Intl.DateTimeFormat().resolvedOptions().locale;
   current = resolveLocale(setting, [browser, ...navigator.languages]);
   document.documentElement.lang = current.language;

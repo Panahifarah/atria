@@ -336,6 +336,58 @@ test('a development plugin reloads with every tab and cannot widen its own acces
   await wider.close();
 });
 
+test('a new tab reads each plugin once and repaints plugins only for a new look', async () => {
+  const page = await context.newPage();
+  page.on('pageerror', (error) => pageErrors.push(String(error)));
+  const reads: string[] = [];
+  page.on('request', (request) => {
+    const { pathname } = new URL(request.url());
+    if (pathname.endsWith('/plugin.json')) reads.push(pathname);
+  });
+  // Counts the messages that tell a plugin about a new look.
+  await page.addInitScript(() => {
+    const post = MessagePort.prototype.postMessage;
+    const counter = { themes: 0 };
+    Object.assign(window, { counter });
+    MessagePort.prototype.postMessage = function (this: MessagePort, ...args: unknown[]) {
+      if ((args[0] as { name?: unknown } | null)?.name === 'theme') counter.themes += 1;
+      return Reflect.apply(post, this, args);
+    };
+  });
+  const themes = () =>
+    page.evaluate(() => (window as unknown as { counter: { themes: number } }).counter.themes);
+
+  await page.goto('chrome://newtab/');
+  await page.frameLocator('iframe[data-plugin=dev]').getByText('second').waitFor();
+  await page.frameLocator('iframe[data-plugin=bookmarks]').getByRole('link').first().waitFor();
+  await page.waitForTimeout(500);
+  assert.ok(reads.includes('/plugins/bookmarks/plugin.json') && reads.includes('/dev/plugin.json'));
+  assert.deepEqual(reads, [...new Set(reads)], 'each plugin is read once');
+
+  // A setting that does not change the look sends nothing to the plugins.
+  const before = await themes();
+  await openSettings(page, 'Search');
+  const newTab = page.getByRole('switch', { name: 'Open in a new tab' });
+  await newTab.click();
+  await newTab.click();
+  await page.waitForTimeout(300);
+  assert.equal(await themes(), before);
+  await closeSettings(page);
+
+  // A new look reaches every running plugin once.
+  await page.locator('iframe[data-plugin=hostile]').waitFor({ state: 'detached' });
+  const running = await page.locator('iframe.plugin-frame').count();
+  assert.ok(running >= 2);
+  await openSettings(page, 'Appearance');
+  await page.getByRole('radio', { name: 'Dark', exact: true }).check();
+  await page.waitForSelector('html[data-scheme="dark"]', { state: 'attached' });
+  assert.equal(await themes(), before + running);
+  await page.getByRole('radio', { name: 'Light', exact: true }).check();
+  // Closing the tab any earlier would lose the change, as in the theme test above.
+  await waitForStored(page, 'settings', ({ theme, search }) => theme === 'light' && !search.newTab);
+  await page.close();
+});
+
 test('a broken plugin is reported and harms nothing else', async () => {
   const page = await openTab();
   await openSettings(page, 'Plugins');

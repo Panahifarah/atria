@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'preac
 import type { LanguageSetting } from '../core/i18n.ts';
 import { loadImage } from '../core/image.ts';
 import { sameJson } from '../core/json.ts';
-import { applyPaint, cachePaint, paintFrom } from '../core/paint.ts';
+import { applyPaint, cachePaint, paintFrom, type Paint } from '../core/paint.ts';
 import { normalizeSettings, type BackgroundSettings, type Settings } from '../core/settings.ts';
 import { KEYS, onStorageChange, read, update } from '../core/storage.ts';
 import type { PluginTheme } from '../plugin-api/types.ts';
@@ -46,9 +46,11 @@ export function useSettings(): [Settings | null, ChangeSettings] {
 
 /** Applies theme and background to the document, and follows the system theme and the clock. */
 export function usePaint(settings: Settings | null, onPainted: () => void): void {
+  // As text, so that a change to anything else in the settings does not paint the page again.
+  const json = settings ? JSON.stringify(paintFrom(settings)) : null;
   useLayoutEffect(() => {
-    if (!settings) return;
-    const paint = paintFrom(settings);
+    if (!json) return;
+    const paint = JSON.parse(json) as Paint;
     const apply = () => {
       applyPaint(paint);
       onPainted();
@@ -63,7 +65,7 @@ export function usePaint(settings: Settings | null, onPainted: () => void): void
       clearInterval(clock);
       system.removeEventListener('change', apply);
     };
-  }, [settings, onPainted]);
+  }, [json, onPainted]);
 }
 
 /** Object URL of the background image, or null while there is none to show. */
