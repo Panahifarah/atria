@@ -51,25 +51,27 @@ export async function createBackup(): Promise<Blob> {
   const settings = normalizeSettings(await read(KEYS.settings));
   const { imageId } = settings.background;
   const image = imageId ? await loadImage(imageId) : undefined;
-  const plugins = await Promise.all(
-    (await listInstalled()).map(
-      async ({ id, source, manifest, icon, enabled, placement, position }) => ({
-        id,
-        bundled: source.type === 'bundled',
-        enabled,
-        placement,
-        position,
-        config: await read(KEYS.pluginConfig(id)),
-        data: await read(KEYS.pluginData(id)),
-        // A plugin under development comes back as a copy of the code that ran last.
-        ...(source.type !== 'bundled' && {
-          manifest,
-          icon,
-          code: await read(KEYS.pluginCode(id)),
+  const plugins = (
+    await Promise.all(
+      (await listInstalled()).map(
+        async ({ id, source, manifest, icon, enabled, placement, position }) => ({
+          id,
+          bundled: source.type === 'bundled',
+          enabled,
+          placement,
+          position,
+          config: await read(KEYS.pluginConfig(id)),
+          data: await read(KEYS.pluginData(id)),
+          // A plugin under development comes back as a copy of the code that ran last.
+          ...(source.type !== 'bundled' && {
+            manifest,
+            icon,
+            code: await read(KEYS.pluginCode(id)),
+          }),
         }),
-      }),
-    ),
-  );
+      ),
+    )
+  ).filter((plugin) => plugin.bundled || typeof plugin.code === 'string');
   const content = {
     format: FORMAT,
     version: VERSION,

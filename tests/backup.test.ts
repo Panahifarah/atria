@@ -106,6 +106,21 @@ test('files that are not a usable backup are refused', async () => {
   assert.equal(plugins[0]?.placement, undefined);
 });
 
+test('a plugin whose code is missing is left out of a new backup', async () => {
+  await install(clock, { type: 'bundled' });
+  await install(own, { type: 'development', url: 'http://localhost:1/' });
+  stored.delete('plugin-code:own');
+  const content = JSON.parse(await (await createBackup()).text());
+  assert.deepEqual(
+    content.plugins.map(({ id }: { id: string }) => id),
+    ['clock'],
+  );
+  assert.deepEqual(
+    parse(content).plugins.map(({ manifest }) => manifest.id),
+    ['clock'],
+  );
+});
+
 test('free positions are kept, and damaged ones are dropped', async () => {
   await install(clock, { type: 'bundled' });
   await setPosition('clock', { x: 0.5, y: 0 });
