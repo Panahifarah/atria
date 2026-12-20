@@ -41,8 +41,8 @@
 }
 .tabs {
   display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
+  flex-wrap: nowrap;
+  gap: 2px;
   min-width: 0;
 }
 .tabs button {
@@ -51,7 +51,7 @@
   flex-direction: column;
   justify-content: center;
   height: 40px;
-  padding: 0 10px;
+  padding: 0 8px;
   border: 0;
   background: none;
   color: var(--ink-soft);
@@ -71,7 +71,7 @@
 .tabs button::before {
   content: '';
   position: absolute;
-  inset-inline: 10px;
+  inset-inline: 8px;
   bottom: 2px;
   height: 2px;
   border-radius: 1px;
@@ -475,9 +475,6 @@ small {
 
 /* Narrow windows: the tabs wrap and the close button stays whole inside the panel. */
 @media (max-width: 440px) {
-  .panel-body {
-    padding-inline: 16px;
-  }
   .panel-header {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
@@ -485,8 +482,10 @@ small {
     margin-inline: 0;
     padding-block: 12px;
   }
+  .tabs {
+    flex-wrap: wrap;
+  }
   .tabs button {
-    padding-inline: 8px;
     font-size: 15px;
   }
 }

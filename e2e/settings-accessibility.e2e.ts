@@ -154,6 +154,82 @@ test('settings panel reflows at 320px in English and Persian', async (t) => {
   );
 });
 
+test('normal-width settings tabs stay on one row and keep the close button at 40px', async (t) => {
+  const page = await freshTab();
+  t.after(() => page.close());
+  await openSettings(page, 'Appearance');
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+  });
+  const tabs = page.getByRole('tab');
+  const boxes = await tabs.evaluateAll((elements) =>
+    elements.map((element) => {
+      const box = element.getBoundingClientRect();
+      return {
+        x: box.x,
+        y: box.y,
+        width: box.width,
+        height: box.height,
+        right: box.right,
+        clipped: element.scrollWidth > element.clientWidth + 1,
+      };
+    }),
+  );
+  assert.equal(boxes.length, 4);
+  const firstTop = Math.round(boxes[0]!.y);
+  assert.ok(
+    boxes.every((box) => Math.abs(box.y - firstTop) < 1),
+    `tabs should stay on one row at normal width: ${JSON.stringify(boxes)}`,
+  );
+  assert.ok(
+    boxes.every((box) => !box.clipped),
+    `tab labels should not be clipped: ${JSON.stringify(boxes)}`,
+  );
+  const close = page.getByRole('button', { name: 'Close settings', exact: true });
+  const closeBox = await close.boundingBox();
+  assert.ok(closeBox, 'close button should be rendered');
+  assert.ok(
+    closeBox.width >= 40 && closeBox.height >= 40,
+    `close button should keep a 40px target, got ${closeBox.width}x${closeBox.height}`,
+  );
+  assert.ok(
+    boxes.every((box) => box.right <= closeBox.x),
+    `tabs should not overlap the close button: ${JSON.stringify({ boxes, closeBox })}`,
+  );
+  const panel = page.locator('.panel');
+  const overflow = await panel.evaluate((element) => element.scrollWidth - element.clientWidth);
+  assert.equal(overflow, 0, 'panel should not overflow horizontally at normal width');
+});
+
+test('narrow plugin drag handles stay inside the panel', async (t) => {
+  const page = await freshTab();
+  t.after(() => page.close());
+  await openSettings(page, 'Plugins');
+  for (const name of ['Clock', 'Bookmarks']) {
+    await page.getByRole('button', { name: `Add ${name}`, exact: true }).click();
+    await page.getByRole('button', { name: 'Add plugin', exact: true }).click();
+    await page.getByRole('switch', { name: `Turn on ${name}` }).waitFor();
+  }
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+  });
+  const handle = page.locator('.drag-handle').first();
+  await handle.waitFor();
+  const panel = page.locator('.panel');
+  const [handleBox, panelBox] = await Promise.all([handle.boundingBox(), panel.boundingBox()]);
+  assert.ok(handleBox, 'drag handle should be rendered');
+  assert.ok(panelBox, 'panel should be rendered');
+  assert.ok(
+    handleBox.x >= panelBox.x,
+    `drag handle ${JSON.stringify(handleBox)} should not be cut off by panel ${JSON.stringify(panelBox)}`,
+  );
+  assert.ok(
+    handleBox.x + handleBox.width <= panelBox.x + panelBox.width,
+    `drag handle ${JSON.stringify(handleBox)} should stay inside panel ${JSON.stringify(panelBox)}`,
+  );
+});
+
 test('plugin review moves focus to its heading and restores it inside the dialog', async (t) => {
   const page = await freshTab();
   t.after(() => page.close());
