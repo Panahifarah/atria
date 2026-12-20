@@ -75,3 +75,7 @@ export const listNames = (names: string[]) => new Intl.ListFormat(current.langua
 /** What a language calls itself. */
 export const nativeName = (language: Language) =>
   new Intl.DisplayNames(language, { type: 'language' }).of(language) ?? language;
+
+/** The first letter as a reader sees it, whole even when it is several characters, as emoji are. */
+export const firstLetter = (text: string): string =>
+  new Intl.Segmenter(current.language).segment(text)[Symbol.iterator]().next().value?.segment ?? '';

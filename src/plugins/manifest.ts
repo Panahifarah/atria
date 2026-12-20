@@ -299,12 +299,21 @@ function parseSetting(raw: unknown): SettingField | null {
   return field && isValidValue(field, field.default) ? field : null;
 }
 
+/** The longest text a text setting holds. */
+export const TEXT_LIMIT = 1000;
+
+/** The number nearest to `value` that the setting allows. */
+export const clampToRange = (
+  { min = -Infinity, max = Infinity }: { min?: number; max?: number },
+  value: number,
+) => Math.min(max, Math.max(min, value));
+
 export function isValidValue(field: SettingField, value: unknown): boolean {
   switch (field.type) {
     case 'boolean':
       return typeof value === 'boolean';
     case 'text':
-      return typeof value === 'string' && value.length <= 1000;
+      return typeof value === 'string' && value.length <= TEXT_LIMIT;
     case 'number':
       return (
         typeof value === 'number' &&

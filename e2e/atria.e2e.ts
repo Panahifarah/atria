@@ -295,6 +295,27 @@ test('a hostile plugin stays inside its sandbox', async () => {
   await page.close();
 });
 
+test('a number setting shows what is saved, also when typed out of range', async () => {
+  const page = await openTab();
+  await openSettings(page, 'Plugins');
+  await page.getByLabel('Options for Bookmarks').click();
+  const limit = page.getByLabel('Show at most');
+  // Out of range becomes the nearest allowed number, and an empty field keeps the last one.
+  const steps = [
+    ['50', 30],
+    ['', 30],
+    ['0', 1],
+    ['8', 8],
+  ] as const;
+  for (const [typed, saved] of steps) {
+    await limit.fill(typed);
+    await limit.press('Tab');
+    assert.equal(await limit.inputValue(), String(saved), `typed ${JSON.stringify(typed)}`);
+    await waitForStored(page, 'plugin-config:bookmarks', (config) => config?.limit === saved);
+  }
+  await page.close();
+});
+
 test('a development plugin reloads with every tab and cannot widen its own access', async () => {
   const manifest = { id: 'dev', name: 'Dev', version: '0.0.1', apiVersion: 1, entry: 'main.js' };
   const widget = (text: string) =>
