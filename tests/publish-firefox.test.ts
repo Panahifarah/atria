@@ -10,7 +10,21 @@ import { test } from 'node:test';
 const { version } = JSON.parse(readFileSync('package.json', 'utf8'));
 
 /** Runs the script against a stand-in for addons.mozilla.org. */
-async function publish({ exists = false, valid = true }) {
+async function publish({
+  exists = false,
+  existingId = 7,
+  valid = true,
+  uploadVersion = version,
+  lookupStatus,
+  patchFails = false,
+}: {
+  exists?: boolean;
+  existingId?: number | null;
+  valid?: boolean;
+  uploadVersion?: string;
+  lookupStatus?: number;
+  patchFails?: boolean;
+} = {}) {
   const requests: string[] = [];
   const bodies: string[] = [];
   let polls = 0;
@@ -20,6 +34,23 @@ async function publish({ exists = false, valid = true }) {
     const [scheme, jwt = ''] = (request.headers.authorization ?? '').split(' ');
     const [head, claims, signature] = jwt.split('.');
     const expected = createHmac('sha256', 'secret').update(`${head}.${claims}`).digest('base64url');
+    let payload: { iss?: unknown; iat?: unknown; exp?: unknown; jti?: unknown } = {};
+    try {
+      payload = JSON.parse(Buffer.from(claims ?? '', 'base64url').toString());
+    } catch {
+      payload = {};
+    }
+    const now = Math.floor(Date.now() / 1000);
+    const tokenValid =
+      scheme === 'JWT' &&
+      signature === expected &&
+      payload.iss === 'user:1:2' &&
+      typeof payload.iat === 'number' &&
+      Math.abs(now - payload.iat) <= 10 &&
+      typeof payload.exp === 'number' &&
+      payload.exp - payload.iat === 120 &&
+      typeof payload.jti === 'string' &&
+      payload.jti.length > 0;
     const path = (request.url ?? '').replace('/api/v5/addons/', '');
     requests.push(`${request.method} ${path}`);
     bodies.push(Buffer.concat(chunks).toString('latin1'));
@@ -28,13 +59,24 @@ async function publish({ exists = false, valid = true }) {
       response.statusCode = status;
       response.end(JSON.stringify(body));
     };
-    if (scheme !== 'JWT' || signature !== expected) return answer(401, {});
-    if (path.endsWith(`/versions/v${version}/`)) return answer(exists ? 200 : 404, {});
+    if (!tokenValid) return answer(401, {});
+    if (path.endsWith(`/versions/v${version}/`)) {
+      if (lookupStatus) return answer(lookupStatus, { detail: 'lookup failed' });
+      if (!exists) return answer(404, {});
+      return answer(200, existingId === null ? {} : { id: existingId });
+    }
     if (path === 'upload/') return answer(201, { uuid: 'u1', processed: false });
     if (path === 'upload/u1/') {
       const processed = ++polls > 1;
-      return answer(200, { uuid: 'u1', processed, valid, version, validation: { errors: 1 } });
+      return answer(200, {
+        uuid: 'u1',
+        processed,
+        valid,
+        version: uploadVersion,
+        validation: { errors: 1 },
+      });
     }
+    if (request.method === 'PATCH' && patchFails) return answer(500, { detail: 'patch failed' });
     return answer(request.method === 'POST' ? 201 : 200, { id: 7 });
   });
   server.listen(0, '127.0.0.1');
@@ -89,5 +131,19 @@ test('stops when Mozilla rejects the package', async () => {
   const { failed, output, requests } = await publish({ valid: false });
   assert.ok(failed);
   assert.match(output, /rejected the package/);
+  assert.ok(!requests.includes(`POST ${addon}`));
+});
+
+test('reports a failed version lookup instead of treating it as missing', async () => {
+  const { failed, output, requests } = await publish({ lookupStatus: 500 });
+  assert.ok(failed);
+  assert.match(output, /Looking up .* answered 500/);
+  assert.deepEqual(requests, [`GET ${addon}v${version}/`]);
+});
+
+test('stops when the uploaded package has another version', async () => {
+  const { failed, output, requests } = await publish({ uploadVersion: '9.9.9' });
+  assert.ok(failed);
+  assert.match(output, /package is version 9\.9\.9, not /);
   assert.ok(!requests.includes(`POST ${addon}`));
 });
