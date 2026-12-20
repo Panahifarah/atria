@@ -179,6 +179,8 @@ label {
 .plugin-frame.is-visible {
   position: static;
   visibility: visible;
+  /* Plugins start after the page, so their widgets fade in instead of popping up. */
+  animation: appear 240ms ease-out;
 }
 
 /* Search */

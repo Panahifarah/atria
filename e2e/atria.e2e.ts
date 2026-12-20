@@ -199,6 +199,29 @@ test('theme and background persist and reach other tabs', async () => {
   await fresh.close();
 });
 
+test('the open sky fades to a new theme or time of day, unless motion is reduced', async () => {
+  const page = await openTab();
+  const fading = () =>
+    page.evaluate(() => {
+      const root = document.documentElement;
+      root.dataset.scheme = root.dataset.scheme === 'dark' ? 'light' : 'dark';
+      root.dataset.phase = root.dataset.phase === 'night' ? 'day' : 'night';
+      getComputedStyle(root).getPropertyValue('--sky-high');
+      return document.getAnimations().map((each) => (each as CSSTransition).transitionProperty);
+    });
+  const changed = await fading();
+  for (const property of ['--wall-top', '--wall-left', '--sky-high', '--sky-low', '--spill']) {
+    assert.ok(changed.includes(property), `${property} fades: ${changed.join()}`);
+  }
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  assert.deepEqual(
+    (await fading()).filter((property) => property?.startsWith('--')),
+    [],
+    'no fading with reduced motion',
+  );
+  await page.close();
+});
+
 test('bundled plugins run, keep data and can be removed', async () => {
   const page = await openTab();
   await page.evaluate(async () => {
