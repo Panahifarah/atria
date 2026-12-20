@@ -61,6 +61,7 @@ test('removing a plugin cannot be undone by a late deactivate save', async () =>
   await page.frameLocator('iframe[data-plugin=late-save]').getByText('Fresh 1').waitFor();
   await page.getByLabel('Options for Late Save').click();
   await page.getByLabel('Title').fill('changed');
+  await page.getByLabel('Title').press('Tab');
   await waitForStored(page, 'plugin-config:late-save', (config) => config?.title === 'changed');
   await waitForStored(page, 'plugin-data:late-save', (data) => data?.starts === 1);
   await page.getByRole('button', { name: 'Remove Late Save' }).click();
