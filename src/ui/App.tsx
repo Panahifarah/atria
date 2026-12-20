@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { setLanguage, t } from '../core/i18n.ts';
 import { Arrange } from './Arrange.tsx';
 import { Background } from './Background.tsx';
@@ -15,8 +15,21 @@ export function App() {
   const [panelOpen, setPanelOpen] = useState(false);
   const [arranging, setArranging] = useState(false);
   const searchInput = useRef<HTMLInputElement>(null);
+  const hadPanelOpen = useRef(false);
   usePaint(settings, repaint);
   useTypeToSearch(searchInput);
+
+  // The native dialog restores focus to the Settings button, which would swallow the next keys.
+  // Layout timing puts focus in the search bar before the closed panel can be observed.
+  useLayoutEffect(() => {
+    if (panelOpen) {
+      hadPanelOpen.current = true;
+      return;
+    }
+    if (!hadPanelOpen.current) return;
+    hadPanelOpen.current = false;
+    searchInput.current?.focus();
+  }, [panelOpen]);
 
   return (
     <>

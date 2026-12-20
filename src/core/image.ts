@@ -34,16 +34,34 @@ async function withStore<T>(
 export const loadImage = (id: string): Promise<Blob | undefined> =>
   withStore<Blob | undefined>('readonly', (store) => store.get(id));
 
-/** Keeps only the newest image. */
+/** Stores a new image beside the current one; settings decide when it takes its place. */
 export async function saveImage(file: Blob): Promise<{ id: string; luminance: number }> {
   const { blob, luminance } = await prepareImage(file);
   const id = crypto.randomUUID();
-  await replaceImages({ id, blob });
+  await putImage(id, blob);
   return { id, luminance };
 }
 
 export const putImage = (id: string, blob: Blob) =>
   withStore('readwrite', (store) => store.put(blob, id));
+
+/** Removes one stored image, for uploads that were cancelled or replaced. */
+export async function removeImage(id: string): Promise<void> {
+  await withStore('readwrite', (store) => store.delete(id));
+}
+
+/** Removes every stored image except this one, such as leftovers from an interrupted upload. */
+export async function pruneImages(id: string): Promise<void> {
+  await withStore('readwrite', (store) => {
+    const keys = store.getAllKeys();
+    keys.onsuccess = () => {
+      for (const key of keys.result) {
+        if (key !== id) store.delete(key);
+      }
+    };
+    return keys;
+  });
+}
 
 /** Leaves this image as the only one, or none. */
 export async function replaceImages(image: { id: string; blob: Blob } | null): Promise<void> {

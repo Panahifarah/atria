@@ -1,7 +1,8 @@
 import type { ComponentChildren, CSSProperties } from 'preact';
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { firstLetter, t } from '../../core/i18n.ts';
-import { KEYS, read } from '../../core/storage.ts';
+import { sameJson } from '../../core/json.ts';
+import { KEYS, onStorageChange, read } from '../../core/storage.ts';
 import {
   PLACEMENTS,
   type PluginManifest,
@@ -136,10 +137,29 @@ function RemoveButton({ name, onRemove }: { name: string; onRemove: () => void }
 function PluginConfig(props: { id: string; fields: SettingField[]; source: PluginManifest }) {
   const { id, fields, source } = props;
   const [values, setValues] = useState<SettingValues | null>(null);
+  const pending = useRef(0);
+  const alive = useRef(true);
   useEffect(() => {
-    void read(KEYS.pluginConfig(id)).then((stored) =>
-      setValues(resolveConfig(source.settings, stored)),
+    alive.current = true;
+    const show = (stored: unknown) =>
+      setValues((current) => {
+        const next = resolveConfig(source.settings, stored);
+        return sameJson(current, next) ? current : next;
+      });
+    void read(KEYS.pluginConfig(id)).then(
+      (stored) => {
+        if (alive.current && pending.current === 0) show(stored);
+      },
+      (error: unknown) => console.error(error),
     );
+    const stop = onStorageChange((key, { newValue }) => {
+      if (key !== KEYS.pluginConfig(id) || pending.current) return;
+      show(newValue);
+    });
+    return () => {
+      alive.current = false;
+      stop();
+    };
   }, [id, source]);
   if (!values) return null;
 
@@ -147,8 +167,26 @@ function PluginConfig(props: { id: string; fields: SettingField[]; source: Plugi
     const value = values[field.key]!;
     const change = (next: string | number | boolean) => {
       if (!isValidValue(field, next)) return;
-      setValues({ ...values, [field.key]: next });
-      void setConfigValue(id, field.key, next);
+      setValues((current) => (current ? { ...current, [field.key]: next } : current));
+      pending.current += 1;
+      void setConfigValue(id, field.key, next)
+        .catch((error: unknown) => console.error(error))
+        .finally(() => {
+          pending.current -= 1;
+          if (pending.current !== 0 || !alive.current) return;
+          // Reconcile after in-flight writes, including changes another tab made meanwhile.
+          void read(KEYS.pluginConfig(id)).then(
+            (stored) => {
+              if (alive.current && pending.current === 0) {
+                setValues((current) => {
+                  const resolved = resolveConfig(source.settings, stored);
+                  return sameJson(current, resolved) ? current : resolved;
+                });
+              }
+            },
+            (error: unknown) => console.error(error),
+          );
+        });
     };
     switch (field.type) {
       case 'boolean':

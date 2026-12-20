@@ -10,35 +10,92 @@ import { listInstalled, type InstalledPlugin } from '../plugins/registry.ts';
 import { FreeLayout } from './free-layout.ts';
 import { PluginRuntime, type PluginStatus } from '../plugins/runtime.ts';
 
-export type ChangeSettings = (change: (settings: Settings) => Settings) => void;
+/** Resolves true once the change is stored, or false if the write failed. */
+export type ChangeSettings = (change: (settings: Settings) => Settings) => Promise<boolean>;
+
+interface PendingChange {
+  apply: (settings: Settings) => Settings;
+  resolve: (saved: boolean) => void;
+}
 
 /** Current settings, shared live with every open tab. Null until the first read finishes. */
 export function useSettings(): [Settings | null, ChangeSettings] {
   const [settings, setSettings] = useState<Settings | null>(null);
-  const pendingWrites = useRef(0);
-  const unsaved = useRef<((settings: Settings) => Settings)[]>([]);
+  const writing = useRef(false);
+  const unsaved = useRef<PendingChange[]>([]);
+  const revision = useRef(0);
+  const alive = useRef(true);
+
+  const show = (stored: unknown) => {
+    const next = normalizeSettings(stored);
+    setSettings((current) => (sameJson(current, next) ? current : next));
+  };
+
+  // Reads the committed value after local writes settle, and after any external change.
+  const resync = () => {
+    if (writing.current) return;
+    const startedAt = revision.current;
+    void read(KEYS.settings).then(
+      (stored) => {
+        if (!alive.current || writing.current || revision.current !== startedAt) return;
+        show(stored);
+      },
+      (error: unknown) => console.error('The settings could not be read.', error),
+    );
+  };
 
   useEffect(() => {
-    void read(KEYS.settings).then((stored) => setSettings(normalizeSettings(stored)));
-    return onStorageChange((key, { newValue }) => {
-      // Our own writes echo back late; applying them would make a dragged slider jump.
-      if (key !== KEYS.settings || pendingWrites.current) return;
-      const next = normalizeSettings(newValue);
-      setSettings((current) => (sameJson(current, next) ? current : next));
+    alive.current = true;
+    const startedAt = revision.current;
+    void read(KEYS.settings).then(
+      (stored) => {
+        if (!alive.current || revision.current !== startedAt) return;
+        setSettings((current) => current ?? normalizeSettings(stored));
+      },
+      (error: unknown) => console.error('The settings could not be read.', error),
+    );
+    const stop = onStorageChange((key) => {
+      if (key !== KEYS.settings) return;
+      // Our own writes echo back, possibly late; always re-read what is actually stored.
+      if (writing.current) return;
+      revision.current += 1;
+      resync();
     });
+    return () => {
+      alive.current = false;
+      stop();
+    };
   }, []);
 
   const change = useCallback<ChangeSettings>((apply) => {
+    revision.current += 1;
     setSettings((current) => current && apply(current));
-    unsaved.current.push(apply);
-    // A write that is still waiting for its turn takes this change along, so dragging a slider
-    // does not build up a queue that closing the tab would cut off.
-    if (unsaved.current.length > 1) return;
-    pendingWrites.current += 1;
-    void update(KEYS.settings, (stored) =>
-      unsaved.current.splice(0).reduce((next, each) => each(next), normalizeSettings(stored)),
-    ).finally(() => {
-      pendingWrites.current -= 1;
+    return new Promise<boolean>((resolve) => {
+      unsaved.current.push({ apply, resolve });
+      // A write that is still waiting for its turn takes this change along, so dragging a slider
+      // does not build up a queue that closing the tab would cut off.
+      if (writing.current) return;
+      writing.current = true;
+      void (async () => {
+        let batch: PendingChange[] = [];
+        try {
+          while (unsaved.current.length) {
+            batch = unsaved.current.splice(0);
+            await update(KEYS.settings, (stored) =>
+              batch.reduce((next, item) => item.apply(next), normalizeSettings(stored)),
+            );
+            for (const item of batch) item.resolve(true);
+            batch = [];
+          }
+        } catch (error) {
+          for (const item of batch) item.resolve(false);
+          for (const item of unsaved.current.splice(0)) item.resolve(false);
+          console.error('The settings could not be saved.', error);
+        } finally {
+          writing.current = false;
+          if (alive.current) resync();
+        }
+      })();
     });
   }, []);
 

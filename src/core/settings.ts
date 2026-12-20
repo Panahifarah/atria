@@ -41,7 +41,7 @@ export const DEFAULT_SETTINGS: Settings = {
   search: { engine: 'browser', customUrl: '', newTab: false },
   background: {
     kind: 'default',
-    color: '#5b7c99',
+    color: '#2e4a66',
     imageId: null,
     imageLuminance: 0.5,
     fit: 'cover',

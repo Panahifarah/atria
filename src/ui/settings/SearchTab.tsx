@@ -1,4 +1,4 @@
-import { useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { ENGINE_IDS, ENGINES, isSearchTemplate, type EngineId } from '../../core/engines.ts';
 import { t } from '../../core/i18n.ts';
 import type { Settings } from '../../core/settings.ts';
@@ -13,6 +13,19 @@ export function SearchTab(props: { search: Settings['search']; onChange: ChangeS
   // "Custom" is only saved once its address works, so the choice is kept here until then.
   const [engine, setEngine] = useState<EngineId>(search.engine);
   const [customUrl, setCustomUrl] = useState(search.customUrl);
+  // Follow stored values from other tabs, but only when they actually change after mount. A mount
+  // effect would replay the initial props and could wipe a fast choice made before it flushed.
+  const synced = useRef({ engine: search.engine, customUrl: search.customUrl });
+  useEffect(() => {
+    if (synced.current.engine !== search.engine) {
+      synced.current.engine = search.engine;
+      setEngine(search.engine);
+    }
+    if (synced.current.customUrl !== search.customUrl) {
+      synced.current.customUrl = search.customUrl;
+      setCustomUrl(search.customUrl);
+    }
+  }, [search.engine, search.customUrl]);
   const [showError, setShowError] = useState(false);
   const isValid = isSearchTemplate(customUrl);
 

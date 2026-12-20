@@ -1,11 +1,11 @@
-import { useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { LANGUAGE_SETTINGS, nativeName, t } from '../../core/i18n.ts';
-import { saveImage } from '../../core/image.ts';
+import { pruneImages, removeImage, saveImage } from '../../core/image.ts';
 import { MAX_VEIL, type BackgroundSettings, type Settings } from '../../core/settings.ts';
 import type { ChangeSettings } from '../hooks.ts';
 import { Choice, Section, Select, Toggle } from './fields.tsx';
 
-const SWATCHES = ['#e8e4ee', '#a9c3d9', '#5b7c99', '#3f6b5f', '#7a3b4a', '#2a2540', '#000000'];
+const SWATCHES = ['#e8e4ee', '#a9c3d9', '#2e4a66', '#2a5448', '#7a3b4a', '#2a2540', '#000000'];
 const STOPS = [0, 50, 100] as const;
 const COLUMNS = { 0: 'left', 50: 'center', 100: 'right' } as const;
 const ROWS = { 0: 'top', 50: 'middle', 100: 'bottom' } as const;
@@ -17,8 +17,17 @@ interface Props {
 
 export function AppearanceTab({ settings, onChange }: Props) {
   const { background } = settings;
-  // "Image" only takes effect once there is one, so the choice is kept here until then.
-  const [kind, setKind] = useState(background.kind);
+  // "Image" only takes effect once there is one, so that choice is kept as a draft until then.
+  // A kind stored by another tab clears the draft.
+  const [imageDraft, setImageDraft] = useState(false);
+  const kind = imageDraft ? 'image' : background.kind;
+  // Only a kind stored after mount clears the draft; replaying the initial kind would do it too.
+  const syncedKind = useRef(background.kind);
+  useEffect(() => {
+    if (syncedKind.current === background.kind) return;
+    syncedKind.current = background.kind;
+    setImageDraft(false);
+  }, [background.kind]);
   const setBackground = (values: Partial<BackgroundSettings>) =>
     onChange((current) => ({ ...current, background: { ...current.background, ...values } }));
 
@@ -49,7 +58,7 @@ export function AppearanceTab({ settings, onChange }: Props) {
             { value: 'image', label: t('background.image') },
           ]}
           onChange={(next) => {
-            setKind(next);
+            setImageDraft(next === 'image' && !background.imageId);
             if (next !== 'image' || background.imageId) setBackground({ kind: next });
           }}
         />
@@ -113,23 +122,47 @@ function ColorField({ color, onChange }: { color: string; onChange: (color: stri
 
 function ImageFields(props: {
   background: BackgroundSettings;
-  onChange: (values: Partial<BackgroundSettings>) => void;
+  onChange: (values: Partial<BackgroundSettings>) => Promise<boolean>;
 }) {
   const { background, onChange } = props;
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const request = useRef(0);
+  const alive = useRef(true);
+
+  useEffect(() => {
+    alive.current = true;
+    return () => {
+      alive.current = false;
+      // An upload still in flight belongs to a closed panel or another background now.
+      request.current += 1;
+    };
+  }, []);
 
   const upload = async (file: File | undefined) => {
     if (!file) return;
+    const token = ++request.current;
+    const current = () => alive.current && token === request.current;
     setBusy(true);
     setError('');
     try {
       const { id, luminance } = await saveImage(file);
-      onChange({ kind: 'image', imageId: id, imageLuminance: luminance });
+      if (!current()) {
+        await removeImage(id).catch((cause: unknown) => console.error(cause));
+        return;
+      }
+      const saved = await onChange({ kind: 'image', imageId: id, imageLuminance: luminance });
+      if (saved) {
+        // The setting is committed; remove the old image and any upload left behind by a tab.
+        await pruneImages(id).catch((cause: unknown) => console.error(cause));
+      } else {
+        await removeImage(id).catch((cause: unknown) => console.error(cause));
+        if (current()) setError(t('image.notSaved'));
+      }
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : t('image.notSaved'));
+      if (current()) setError(cause instanceof Error ? cause.message : t('image.notSaved'));
     } finally {
-      setBusy(false);
+      if (current()) setBusy(false);
     }
   };
 
