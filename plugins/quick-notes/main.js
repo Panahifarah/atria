@@ -11,13 +11,12 @@ const STYLE = `
   textarea::placeholder { color: var(--atria-ink-soft); opacity: 1; }
   p { margin: 6px 14px 0; }
 `;
-const SAVE_DELAY = 250;
 const TEXTS = {
   en: { label: 'Quick note', placeholder: 'Write a note', failed: 'Not saved.' },
   fa: { label: 'یادداشت سریع', placeholder: 'یادداشتی بنویسید', failed: 'ذخیره نشد.' },
 };
 
-/** Writes the pending text right away. */
+/** Writes any unsaved text right away. */
 let flush = async () => {};
 
 /** @type {AtriaPlugin} */
@@ -41,27 +40,45 @@ export default {
     problem.setAttribute('role', 'alert');
     root.append(field);
 
-    /** @type {number | undefined} */
-    let timer;
-    flush = async () => {
-      if (timer === undefined) return;
-      clearTimeout(timer);
-      timer = undefined;
-      try {
-        await atria.storage.set('note', field.value);
-        problem.remove();
-      } catch (error) {
-        problem.textContent = `${texts.failed} ${error instanceof Error ? error.message : error}`;
-        root.append(problem);
-      }
+    let queued = false;
+    let unsaved = false;
+    /** @type {Promise<void> | undefined} */
+    let writing;
+    const save = () => {
+      unsaved = true;
+      queued = true;
+      writing ??= (async () => {
+        try {
+          while (queued) {
+            queued = false;
+            const value = field.value;
+            try {
+              await atria.storage.set('note', value);
+              problem.remove();
+              if (field.value === value) unsaved = false;
+            } catch (error) {
+              problem.textContent = `${texts.failed} ${error instanceof Error ? error.message : error}`;
+              root.append(problem);
+            }
+          }
+        } finally {
+          writing = undefined;
+        }
+      })();
+      return writing;
+    };
+    flush = () => {
+      if (writing) return writing;
+      if (unsaved) return save();
+      return Promise.resolve();
     };
     field.addEventListener('input', () => {
       follow();
-      clearTimeout(timer);
-      timer = window.setTimeout(flush, SAVE_DELAY);
+      void save();
     });
     field.addEventListener('blur', flush);
     document.addEventListener('visibilitychange', flush);
+    window.addEventListener('pagehide', flush);
 
     // Follow edits from other tabs, but never replace text while it is being written.
     atria.on('storage', ({ key, value }) => {

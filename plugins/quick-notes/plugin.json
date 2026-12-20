@@ -1,7 +1,7 @@
 {
   "id": "quick-notes",
   "name": "Quick Notes",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "apiVersion": 1,
   "description": "A place to jot things down. Saved on this device.",
   "author": "Atria",
