@@ -12,6 +12,9 @@ support it yet, improving the API is usually the better change.
 - Changes to `src/plugin-api/types.ts` must work with existing plugins. Update `docs/plugin-api.md`.
 - Explain new dependencies. There is one at runtime, and that is deliberate.
 
+Please report security problems privately, as [SECURITY.md](SECURITY.md) describes, and not in an
+issue.
+
 ## Translations
 
 No programming needed, see [docs/translating.md](docs/translating.md). New texts in the interface go into

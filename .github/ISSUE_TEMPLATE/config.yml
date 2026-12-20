@@ -1,0 +1,11 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Question
+    url: https://github.com/Panahifarah/atria/discussions
+    about: Ask how something works, or talk an idea through before it becomes an issue.
+  - name: Security problem
+    url: https://github.com/Panahifarah/atria/security/policy
+    about: Please report it privately, as the security policy describes, and not in an issue.
+  - name: Roadmap
+    url: https://github.com/users/Panahifarah/projects/9
+    about: What is planned, and what is being worked on.

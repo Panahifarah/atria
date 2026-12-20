@@ -1,0 +1,30 @@
+name: Idea
+description: Something Atria could do, or do better.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What would you like to do
+      description: Describe what you want to do, rather than how Atria should do it.
+    validations:
+      required: true
+  - type: dropdown
+    id: plugin
+    attributes:
+      label: Could it be a plugin?
+      description: >-
+        Atria keeps its core small, and most features are plugins. See the
+        [plugin API](https://github.com/Panahifarah/atria/blob/main/docs/plugin-api.md).
+      options:
+        - Yes, it could be a plugin
+        - It could be a plugin if the plugin API had something more
+        - No, it needs the core
+        - I don't know
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Details
+      description: How you picture it, other start pages that do it well, or what the plugin API would need.

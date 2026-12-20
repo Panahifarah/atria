@@ -1,0 +1,61 @@
+name: Bug report
+description: Something in Atria does not work as it should.
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open a new tab
+        2. …
+  - type: input
+    id: version
+    attributes:
+      label: Atria version
+      description: As shown in your browser's list of extensions.
+      placeholder: 0.3.0
+    validations:
+      required: true
+  - type: dropdown
+    id: source
+    attributes:
+      label: Where your Atria comes from
+      options:
+        - Release package from GitHub
+        - AUR package
+        - Built from source
+        - Built from source, store edition
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and version
+      placeholder: Firefox 162, Chrome 159, Edge 159 …
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: Operating system
+      placeholder: Windows 11, macOS 15, Arch Linux …
+  - type: textarea
+    id: plugins
+    attributes:
+      label: Plugins
+      description: The plugins you have added, where each one came from, and any that showed an error.
+  - type: textarea
+    id: more
+    attributes:
+      label: Anything else
+      description: >-
+        Screenshots, errors from the browser console, or your language if the problem only shows in
+        one. Please leave out anything private, such as backup files or notes.
