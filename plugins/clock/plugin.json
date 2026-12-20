@@ -1,7 +1,7 @@
 {
   "id": "clock",
   "name": "Clock",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "apiVersion": 1,
   "description": "The time and date in your language.",
   "author": "Atria",

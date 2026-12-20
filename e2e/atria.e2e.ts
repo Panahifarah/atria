@@ -328,6 +328,24 @@ test('the clock catches up as soon as the page is seen again', async () => {
     .filter({ hasText: /\d:\d\d/ })
     .waitFor();
 
+  // A page that stays visible while the computer sleeps is not told when it wakes up, so even
+  // right after a minute has turned, the clock looks again within a few seconds.
+  const wait = await clock.evaluate(() => {
+    const { now } = Date;
+    const schedule = window.setTimeout;
+    let requested = Infinity;
+    Date.now = () => new Date(2030, 0, 1, 12, 0, 0, 10).getTime();
+    window.setTimeout = ((handler: TimerHandler, timeout?: number) => {
+      requested = timeout ?? 0;
+      return schedule(handler, timeout);
+    }) as typeof setTimeout;
+    document.dispatchEvent(new Event('visibilitychange'));
+    Date.now = now;
+    window.setTimeout = schedule;
+    return requested;
+  });
+  assert.ok(wait <= 5000, `the clock waits ${wait} ms`);
+
   // Seven hours later and no timer has fired since, as after a night of sleep.
   const [before, after] = await clock.evaluate((offset) => {
     for (let id = 0; id < 1000; id++) clearTimeout(id);
