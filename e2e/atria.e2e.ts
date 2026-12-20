@@ -458,6 +458,30 @@ test('a number setting shows what is saved, also when typed out of range', async
   await page.close();
 });
 
+test('bookmarks can be shown as tiles', async () => {
+  const page = await openTab();
+  await openSettings(page, 'Plugins');
+  await page.getByLabel('Options for Bookmarks').click();
+  await page.getByLabel('Show as').selectOption('tiles');
+  await closeSettings(page);
+  const bookmarks = page.frameLocator('iframe[data-plugin=bookmarks]');
+  // Still links named after the page. The letter on the tile is left out for screen readers.
+  const mail = bookmarks.getByRole('link', { name: 'Mail', exact: true });
+  await mail.locator('.mark').waitFor();
+  assert.equal(await mail.locator('.mark').textContent(), 'M');
+  assert.equal(await mail.locator('.mark').getAttribute('aria-hidden'), 'true');
+  await mail.click();
+  await page.waitForURL('http://localhost:4399/Mail');
+  await page.close();
+
+  const fresh = await openTab();
+  await openSettings(fresh, 'Plugins');
+  await fresh.getByLabel('Options for Bookmarks').click();
+  await fresh.getByLabel('Show as').selectOption('links');
+  await waitForStored(fresh, 'plugin-config:bookmarks', (config) => config?.style === 'links');
+  await fresh.close();
+});
+
 test('a development plugin reloads with every tab and cannot widen its own access', async () => {
   const manifest = { id: 'dev', name: 'Dev', version: '0.0.1', apiVersion: 1, entry: 'main.js' };
   const widget = (text: string) =>

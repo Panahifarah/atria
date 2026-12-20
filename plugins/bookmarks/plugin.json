@@ -1,7 +1,7 @@
 {
   "id": "bookmarks",
   "name": "Bookmarks",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "apiVersion": 1,
   "description": "The pages on your bookmarks bar, one click away.",
   "author": "Atria",
@@ -10,6 +10,16 @@
   "permissions": ["bookmarks", "links"],
   "widget": { "placement": "below-search", "width": 560 },
   "settings": [
+    {
+      "key": "style",
+      "type": "select",
+      "label": "Show as",
+      "default": "links",
+      "options": [
+        { "value": "links", "label": "Links" },
+        { "value": "tiles", "label": "Tiles" }
+      ]
+    },
     {
       "key": "limit",
       "type": "number",
@@ -25,6 +35,10 @@
       "name": "نشانک‌ها",
       "description": "صفحه‌های نوار نشانک‌ها، با یک کلیک.",
       "settings": {
+        "style": {
+          "label": "نمایش به شکل",
+          "options": { "links": "پیوند", "tiles": "کاشی" }
+        },
         "limit": {
           "label": "حداکثر تعداد"
         },
