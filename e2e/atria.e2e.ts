@@ -272,6 +272,44 @@ test('bundled plugins run, keep data and can be removed', async () => {
   await page.close();
 });
 
+test('the clock catches up as soon as the page is seen again', async () => {
+  const page = await openTab();
+  await openSettings(page, 'Plugins');
+  await page.getByRole('switch', { name: 'Turn on Clock' }).check();
+  await closeSettings(page);
+  const frame = await page.locator('iframe[data-plugin=clock].is-visible').elementHandle();
+  const clock = (await frame!.contentFrame())!;
+  await clock
+    .locator('.time')
+    .filter({ hasText: /\d:\d\d/ })
+    .waitFor();
+
+  // Seven hours later and no timer has fired since, as after a night of sleep.
+  const [before, after] = await clock.evaluate((offset) => {
+    for (let id = 0; id < 1000; id++) clearTimeout(id);
+    window.setTimeout = (() => 0) as unknown as typeof setTimeout;
+    const now = Date.now;
+    globalThis.Date = class extends Date {
+      constructor() {
+        super(now() + offset);
+      }
+      static now() {
+        return now() + offset;
+      }
+    } as unknown as DateConstructor;
+    const time = () => document.querySelector('.time')!.textContent;
+    const shown = time();
+    document.dispatchEvent(new Event('visibilitychange'));
+    return [shown, time()];
+  }, 7 * 3_600_000);
+  assert.notEqual(after, before);
+
+  await openSettings(page, 'Plugins');
+  await page.getByRole('switch', { name: 'Turn on Clock' }).uncheck();
+  await page.locator('iframe[data-plugin=clock]').waitFor({ state: 'detached' });
+  await page.close();
+});
+
 test('a hostile plugin stays inside its sandbox', async () => {
   const page = await openTab();
   await openSettings(page, 'Plugins');
