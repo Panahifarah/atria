@@ -1,5 +1,5 @@
 import { t } from './core/i18n.ts';
-import { loadImage, prepareImage, putImage, replaceImages } from './core/image.ts';
+import { loadImage, prepareImage, putImage, removeImage, replaceImages } from './core/image.ts';
 import { normalizeSettings, type Settings } from './core/settings.ts';
 import { KEYS, read, replaceAll, update, write } from './core/storage.ts';
 import { PLACEMENTS, type Placement, type PluginManifest } from './plugin-api/types.ts';
@@ -216,7 +216,15 @@ export async function restoreBackup({ settings, image, plugins }: Backup): Promi
     if (prepared && imageId) await putImage(imageId, prepared.blob);
     await replaceAll(values);
   } catch (error) {
-    await write(KEYS.plugins, previous);
+    try {
+      await write(KEYS.plugins, previous);
+    } finally {
+      if (imageId) {
+        await removeImage(imageId).catch((cleanupError: unknown) =>
+          console.warn('The new background image could not be removed.', cleanupError),
+        );
+      }
+    }
     throw error;
   }
   await replaceImages(prepared && imageId ? { id: imageId, blob: prepared.blob } : null);
