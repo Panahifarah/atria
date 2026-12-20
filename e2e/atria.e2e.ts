@@ -653,6 +653,20 @@ test('widgets are reordered by dragging and with the keyboard', async () => {
   assert.deepEqual(await names(), ['Clock', 'Bookmarks', 'Quick Notes']);
   await page.keyboard.press('ArrowUp');
   await page.getByText('Quick Notes is now 2 of 3.').waitFor();
+  // With a modifier held, the arrows are left to the browser.
+  for (const modifier of ['altKey', 'ctrlKey', 'metaKey', 'shiftKey'] as const) {
+    const prevented = await handle('Quick Notes').evaluate((button, key) => {
+      const event = new KeyboardEvent('keydown', {
+        key: 'ArrowUp',
+        [key]: true,
+        bubbles: true,
+        cancelable: true,
+      });
+      button.dispatchEvent(event);
+      return event.defaultPrevented;
+    }, modifier);
+    assert.equal(prevented, false, modifier);
+  }
   await page.waitForTimeout(300);
   assert.deepEqual(await names(), ['Clock', 'Quick Notes', 'Bookmarks']);
   assert.equal(await page.evaluate(() => document.body.dataset.reloaded), undefined);

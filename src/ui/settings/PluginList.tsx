@@ -73,7 +73,8 @@ export function PluginList({ plugins, status, onReview }: Props) {
 
   const onKeyDown = (event: KeyboardEvent, index: number) => {
     const step = event.key === 'ArrowUp' ? -1 : event.key === 'ArrowDown' ? 1 : 0;
-    if (!step) return;
+    // With a modifier held the keys belong to the browser, as in the tab list.
+    if (!step || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     event.preventDefault();
     if (moveTo(index, index + step)) movedByKey.current = shown[index]!.id;
   };
