@@ -163,6 +163,44 @@ for (const edition of ['firefox', 'firefox-store']) {
       });
     }));
 }
+test('firefox: settings tabs follow the arrow keys and Escape returns to search', () =>
+  withAtria('firefox', async (firefox) => {
+    await firefox.click('Settings');
+    await firefox.run(`document.getElementById('settings-tab-appearance').focus();`);
+    const selected = () =>
+      firefox.run<{ selected: string; active: string }>(
+        `const tab = document.querySelector('[role="tab"][aria-selected="true"]');
+         return { selected: tab?.id ?? '', active: document.activeElement?.id ?? '' };`,
+      );
+    const press = async (key: string) => {
+      const id = await firefox.find('[role="tab"][aria-selected="true"]');
+      await firefox.send('WebDriver:ElementSendKeys', { id, text: key });
+    };
+    await retry(async () => {
+      assert.deepEqual(await selected(), {
+        selected: 'settings-tab-appearance',
+        active: 'settings-tab-appearance',
+      });
+    });
+    for (const [key, expected] of [
+      ['\uE014', 'settings-tab-search'],
+      ['\uE010', 'settings-tab-backup'],
+      ['\uE014', 'settings-tab-appearance'],
+      ['\uE012', 'settings-tab-backup'],
+    ] as const) {
+      await press(key);
+      await retry(async () => {
+        assert.deepEqual(await selected(), { selected: expected, active: expected });
+      });
+    }
+    await press('\uE00C');
+    await retry(async () => {
+      const state = await firefox.run<{ open: boolean; focused: boolean }>(
+        `return { open: !!document.querySelector('dialog.panel'), focused: document.activeElement === document.querySelector('.search-input') };`,
+      );
+      assert.deepEqual(state, { open: false, focused: true });
+    });
+  }));
 
 test('a hostile plugin stays inside its sandbox', () =>
   withAtria('firefox', async (firefox) => {
