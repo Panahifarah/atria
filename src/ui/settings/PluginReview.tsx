@@ -1,4 +1,4 @@
-import { useState } from 'preact/hooks';
+import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { t } from '../../core/i18n.ts';
 import { localizeManifest } from '../../plugins/manifest.ts';
 import { describePermissions, requestBrowserPermissions } from '../../plugins/permissions.ts';
@@ -18,6 +18,8 @@ export function PluginReview({ candidate, replaces, onDone }: Props) {
   const { manifest } = pkg;
   const { name, description } = localizeManifest(manifest);
   const [error, setError] = useState('');
+  const heading = useRef<HTMLHeadingElement>(null);
+  useLayoutEffect(() => heading.current?.focus(), []);
   const permissions = describePermissions(manifest);
 
   const add = async () => {
@@ -38,7 +40,9 @@ export function PluginReview({ candidate, replaces, onDone }: Props) {
       <div class="plugin-summary">
         <PluginIcon name={name} icon={pkg.icon} />
         <div>
-          <h3>{name}</h3>
+          <h3 ref={heading} tabIndex={-1}>
+            {name}
+          </h3>
           <p>{versionOf(manifest)}</p>
         </div>
       </div>

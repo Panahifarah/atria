@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { t } from '../../core/i18n.ts';
 import { localizeManifest } from '../../plugins/manifest.ts';
 import { requestDevelopmentAccess } from '../../plugins/permissions.ts';
@@ -27,12 +27,22 @@ interface Props {
   plugins: InstalledPlugin[];
   status: Record<string, PluginStatus>;
   onArrange: () => void;
+  onRestoreFocus: () => void;
 }
 
-export function PluginsTab({ plugins, status, onArrange }: Props) {
+export function PluginsTab({ plugins, status, onArrange, onRestoreFocus }: Props) {
   const bundled = useBundledPlugins();
   const [candidate, setCandidate] = useState<Candidate | null>(null);
   const [error, setError] = useState('');
+  const wasReviewing = useRef(false);
+  useLayoutEffect(() => {
+    if (candidate) {
+      wasReviewing.current = true;
+    } else if (wasReviewing.current) {
+      wasReviewing.current = false;
+      onRestoreFocus();
+    }
+  }, [candidate, onRestoreFocus]);
 
   const review = async (source: PluginSource, read: () => Promise<PluginPackage>) => {
     setError('');

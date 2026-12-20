@@ -1,5 +1,5 @@
 import type { ComponentChildren } from 'preact';
-import { useState } from 'preact/hooks';
+import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import {
   BACKUP_LIMIT,
   BackupError,
@@ -16,11 +16,20 @@ import { Section } from './fields.tsx';
 
 const nameOf = ({ manifest }: { manifest: PluginManifest }) => localizeManifest(manifest).name;
 
-export function BackupTab() {
+export function BackupTab({ onRestoreFocus }: { onRestoreFocus: () => void }) {
   const [backup, setBackup] = useState<Backup | null>(null);
   const [restored, setRestored] = useState<Backup | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const wasReviewing = useRef(false);
+  useLayoutEffect(() => {
+    if (backup) {
+      wasReviewing.current = true;
+    } else if (wasReviewing.current) {
+      wasReviewing.current = false;
+      onRestoreFocus();
+    }
+  }, [backup, onRestoreFocus]);
 
   const run = async (action: () => Promise<void>) => {
     setBusy(true);
@@ -56,55 +65,57 @@ export function BackupTab() {
     </p>
   );
 
-  if (backup) {
-    return (
-      <BackupReview
-        backup={backup}
-        busy={busy}
-        onRestore={() =>
-          run(async () => {
-            await restoreBackup(backup);
-            setRestored(backup);
-            setBackup(null);
-          })
-        }
-        onCancel={() => {
-          setError('');
-          setBackup(null);
-        }}
-      >
-        {problem}
-      </BackupReview>
-    );
-  }
-
   return (
     <>
-      <Section title={t('backup.save')}>
-        <p>{t('backup.saveHint')}</p>
-        <button type="button" class="button" disabled={busy} onClick={() => run(download)}>
-          {t('backup.download')}
-        </button>
-      </Section>
-      <Section title={t('backup.restore')}>
-        <p>{t('backup.restoreHint')}</p>
-        <label class="button">
-          {t('backup.choose')}
-          <input
-            type="file"
-            accept=".json,application/json"
-            class="visually-hidden"
-            disabled={busy}
-            onChange={(event) => {
-              const file = event.currentTarget.files?.[0];
-              event.currentTarget.value = '';
-              if (file) void run(() => open(file));
-            }}
-          />
-        </label>
-        {problem}
+      {backup ? (
+        <BackupReview
+          backup={backup}
+          busy={busy}
+          onRestore={() =>
+            run(async () => {
+              await restoreBackup(backup);
+              setRestored(backup);
+              setBackup(null);
+            })
+          }
+          onCancel={() => {
+            setError('');
+            setBackup(null);
+          }}
+        >
+          {problem}
+        </BackupReview>
+      ) : (
+        <>
+          <Section title={t('backup.save')}>
+            <p>{t('backup.saveHint')}</p>
+            <button type="button" class="button" disabled={busy} onClick={() => run(download)}>
+              {t('backup.download')}
+            </button>
+          </Section>
+          <Section title={t('backup.restore')}>
+            <p>{t('backup.restoreHint')}</p>
+            <label class="button">
+              {t('backup.choose')}
+              <input
+                type="file"
+                accept=".json,application/json"
+                class="visually-hidden"
+                disabled={busy}
+                onChange={(event) => {
+                  const file = event.currentTarget.files?.[0];
+                  event.currentTarget.value = '';
+                  if (file) void run(() => open(file));
+                }}
+              />
+            </label>
+            {problem}
+          </Section>
+        </>
+      )}
+      <div key="backup-status" role="status">
         {restored && <RestoreResult backup={restored} />}
-      </Section>
+      </div>
     </>
   );
 }
@@ -117,10 +128,15 @@ function BackupReview(props: {
   children: ComponentChildren;
 }) {
   const { backup, busy } = props;
+  const heading = useRef<HTMLHeadingElement>(null);
+  useLayoutEffect(() => heading.current?.focus(), []);
   const names = backup.plugins.map(nameOf);
   const unchecked = backup.plugins.filter(({ code }) => code !== null);
   return (
-    <Section title={t('backup.confirm')}>
+    <section class="section review">
+      <h3 ref={heading} tabIndex={-1}>
+        {t('backup.confirm')}
+      </h3>
       {backup.created && (
         <p>
           {t('backup.date', {
@@ -154,7 +170,7 @@ function BackupReview(props: {
           {t('cancel')}
         </button>
       </div>
-    </Section>
+    </section>
   );
 }
 
@@ -163,10 +179,10 @@ function RestoreResult({ backup }: { backup: Backup }) {
     .filter(({ enabled, manifest }) => enabled && manifest.permissions.length)
     .map(nameOf);
   return (
-    <div role="status">
+    <>
       <p>{t('backup.restored')}</p>
       {waiting.length > 0 && <p>{t('backup.waiting', { names: listNames(waiting) })}</p>}
-    </div>
+    </>
   );
 }
 

@@ -1,5 +1,5 @@
 import type { TargetedKeyboardEvent } from 'preact';
-import { useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { useCallback, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { t } from '../../core/i18n.ts';
 import type { Settings } from '../../core/settings.ts';
 import type { InstalledPlugin } from '../../plugins/registry.ts';
@@ -85,6 +85,7 @@ export function SettingsPanel(props: Props) {
   /** Whether the button of the current click went down beside the panel. */
   const pressedBeside = useRef(false);
   useLayoutEffect(() => dialog.current?.showModal(), []);
+  const restoreFocus = useCallback(() => document.getElementById(tabId(tab))?.focus(), [tab]);
 
   return (
     <dialog
@@ -113,9 +114,14 @@ export function SettingsPanel(props: Props) {
           {tab === 'appearance' && <AppearanceTab settings={settings} onChange={onChange} />}
           {tab === 'search' && <SearchTab search={settings.search} onChange={onChange} />}
           {tab === 'plugins' && (
-            <PluginsTab plugins={plugins} status={pluginStatus} onArrange={onArrange} />
+            <PluginsTab
+              plugins={plugins}
+              status={pluginStatus}
+              onArrange={onArrange}
+              onRestoreFocus={restoreFocus}
+            />
           )}
-          {tab === 'backup' && <BackupTab />}
+          {tab === 'backup' && <BackupTab onRestoreFocus={restoreFocus} />}
         </div>
       </div>
     </dialog>

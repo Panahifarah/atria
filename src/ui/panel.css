@@ -41,7 +41,9 @@
 }
 .tabs {
   display: flex;
+  flex-wrap: wrap;
   gap: 4px;
+  min-width: 0;
 }
 .tabs button {
   position: relative;
@@ -54,6 +56,7 @@
   background: none;
   color: var(--ink-soft);
   font-size: 17px;
+  white-space: nowrap;
   text-align: center;
 }
 /* Every tab is as wide as its label in bold, so selecting one moves none of the others. */
@@ -88,6 +91,7 @@
 }
 .icon-button {
   display: grid;
+  flex: none;
   place-items: center;
   width: 40px;
   height: 40px;
@@ -312,8 +316,14 @@ small {
   border-radius: 3px;
 }
 .swatch[aria-pressed='true'] {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
+  /* The pressed cue stays visible inside the swatch while focus draws its own outer ring. */
+  box-shadow:
+    inset 0 0 0 2px var(--surface),
+    inset 0 0 0 4px var(--accent);
+}
+.swatch:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 4px;
 }
 .position-grid {
   display: grid;
@@ -461,4 +471,22 @@ small {
 }
 .permissions {
   padding-inline-start: 20px;
+}
+
+/* Narrow windows: the tabs wrap and the close button stays whole inside the panel. */
+@media (max-width: 440px) {
+  .panel-body {
+    padding-inline: 16px;
+  }
+  .panel-header {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px 8px;
+    margin-inline: 0;
+    padding-block: 12px;
+  }
+  .tabs button {
+    padding-inline: 8px;
+    font-size: 15px;
+  }
 }
