@@ -28,8 +28,9 @@ export function resolveInput(input: string): SearchIntent | null {
 }
 
 function toUrl(text: string): string | null {
-  if (/\s/.test(text)) return null;
+  // A scheme leaves no doubt. Spaces after it are encoded, as in the browser's address bar.
   if (/^https?:\/\//i.test(text)) return URL.parse(text)?.href ?? null;
+  if (/\s/.test(text)) return null;
 
   const match = /^(\[[0-9a-f:.]+\]|[^/?#:@[\]]+)(:\d{1,5})?([/?#].*)?$/i.exec(text);
   if (!match) return null;

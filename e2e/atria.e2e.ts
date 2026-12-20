@@ -132,6 +132,26 @@ test('searches with the chosen engine', async () => {
   await page.close();
 });
 
+test('an input method keeps its keys, and an address keeps its spaces', async () => {
+  const page = await openTab();
+  const field = page.getByRole('textbox');
+  // Enter and Escape that end a composition belong to the input method.
+  await field.fill('東京');
+  const pages = context.pages().length;
+  await field.dispatchEvent('keydown', { key: 'Enter', ctrlKey: true, isComposing: true });
+  await field.dispatchEvent('keydown', { key: 'Escape', isComposing: true });
+  await page.waitForTimeout(300);
+  assert.equal(await field.inputValue(), '東京');
+  assert.equal(context.pages().length, pages, 'nothing was opened');
+  await field.press('Escape');
+  assert.equal(await field.inputValue(), '');
+
+  await field.fill('http://localhost:4399/two words');
+  await field.press('Enter');
+  await page.waitForURL('http://localhost:4399/two%20words');
+  await page.close();
+});
+
 test('theme and background persist and reach other tabs', async () => {
   const [page, other] = [await openTab(), await openTab()];
   await page.bringToFront();
