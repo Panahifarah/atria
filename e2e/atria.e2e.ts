@@ -421,6 +421,57 @@ test('the clock catches up as soon as the page is seen again', async () => {
   await page.close();
 });
 
+test('the calendar shows this month and today in either calendar', async () => {
+  const page = await openTab();
+  await openSettings(page, 'Plugins');
+  await addBundled(page, 'Calendar');
+  await closeSettings(page);
+  const frame = await page.locator('iframe[data-plugin=calendar].is-visible').elementHandle();
+  const calendar = (await frame!.contentFrame())!;
+  const heading = calendar.getByRole('heading');
+  await calendar.getByRole('table').waitFor();
+  // What the plugin should show, worked out with Intl in its own frame.
+  const expect = (system: string) =>
+    calendar.evaluate((name) => {
+      const lang = document.documentElement.lang;
+      const options = { calendar: name, month: 'long', year: 'numeric' } as const;
+      return {
+        title: new Date().toLocaleDateString(lang, options),
+        day: new Date().toLocaleDateString(lang, { calendar: name, day: 'numeric' }),
+      };
+    }, system);
+  const today = () => calendar.locator('td[aria-current=date]').textContent();
+
+  const gregorian = await expect('gregory');
+  assert.equal(await heading.textContent(), gregorian.title);
+  assert.equal(await calendar.locator('td').count(), 42, 'six whole weeks');
+  assert.equal(await today(), gregorian.day);
+  assert.ok(await calendar.locator('td[aria-current=date]').getAttribute('title'));
+  await calendar.getByRole('button', { name: 'Next month' }).click();
+  assert.notEqual(await heading.textContent(), gregorian.title);
+  assert.equal(await calendar.locator('td[aria-current=date]').count(), 0);
+  await calendar.getByRole('button', { name: 'Today' }).click();
+  assert.equal(await heading.textContent(), gregorian.title);
+
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  // The panel opens over the calendar. Chrome can pass a click on a panel that is still sliding in
+  // to the calendar under it.
+  await page.locator('dialog.panel').evaluate(async (panel) => {
+    await Promise.all(panel.getAnimations().map(({ finished }) => finished));
+  });
+  await page.getByRole('tab', { name: 'Plugins', exact: true }).click();
+  await page.getByLabel('Options for Calendar').click();
+  await page.getByLabel('Calendar system').selectOption('persian');
+  const persian = await expect('persian');
+  await calendar.getByRole('heading', { name: persian.title }).waitFor();
+  assert.equal(await today(), persian.day);
+
+  await page.getByRole('button', { name: 'Remove Calendar' }).click();
+  await page.getByRole('button', { name: 'Remove and delete its data' }).click();
+  await page.locator('iframe[data-plugin=calendar]').waitFor({ state: 'detached' });
+  await page.close();
+});
+
 test('a hostile plugin stays inside its sandbox', async () => {
   const page = await openTab();
   await openSettings(page, 'Plugins');

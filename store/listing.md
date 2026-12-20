@@ -18,7 +18,7 @@ of a release, never the other ones: see [edition.d.ts](../src/edition.d.ts) for 
 > • Search or go. Type anywhere on the page. Addresses open directly and everything else is searched with your browser's default search engine.
 > • Your background. An open sky that changes with the time of day, a color, or your own image.
 > • Light, dark or system theme. Text stays readable on whatever background you pick.
-> • Only the plugins you want. Clock, Bookmarks and Quick Notes are included, and none is turned on until you add it.
+> • Only the plugins you want. Clock, Calendar, Bookmarks and Quick Notes are included, and none is turned on until you add it. The calendar shows the Gregorian or the Persian calendar.
 > • Your layout. Put widgets in six places and in any order, or drag them anywhere on the page.
 > • Your language. English and Persian, with right-to-left layout.
 > • Backup. Save your settings, image, plugins and notes to one file, and restore it whenever you need.
@@ -58,7 +58,7 @@ the browser. Then tick all three certifications.
 
 **Test instructions**
 
-> No account is needed. Open a new tab. The settings button is at the bottom right. Under Plugins, add Clock, Bookmarks or Quick Notes. Each one is part of sandbox.js and runs in its own sandboxed iframe without network access.
+> No account is needed. Open a new tab. The settings button is at the bottom right. Under Plugins, add Clock, Calendar, Bookmarks or Quick Notes. Each one is part of sandbox.js and runs in its own sandboxed iframe without network access.
 
 ## addons.mozilla.org
 
@@ -69,7 +69,7 @@ Upload `atria-<version>-firefox-store.zip`. Choose **On this site**, and Firefox
 
 **Notes for reviewers**
 
-> No account is needed. Open a new tab. The settings button is at the bottom right. Under Plugins, add Clock, Bookmarks or Quick Notes.
+> No account is needed. Open a new tab. The settings button is at the bottom right. Under Plugins, add Clock, Calendar, Bookmarks or Quick Notes.
 >
 > Build (Linux, Node.js 24, npm 11): `npm ci && npm run build:store`. The result is in dist/firefox-store and matches the package.
 >

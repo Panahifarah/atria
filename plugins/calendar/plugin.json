@@ -1,0 +1,52 @@
+{
+  "id": "calendar",
+  "name": "Calendar",
+  "version": "1.0.0",
+  "apiVersion": 1,
+  "description": "Browse the months of the Gregorian or Persian calendar.",
+  "author": "Atria",
+  "icon": "icon.svg",
+  "entry": "main.js",
+  "widget": { "placement": "top-right", "width": 308 },
+  "settings": [
+    {
+      "key": "calendar",
+      "type": "select",
+      "label": "Calendar system",
+      "default": "auto",
+      "options": [
+        { "value": "auto", "label": "Automatic" },
+        { "value": "gregory", "label": "Gregorian" },
+        { "value": "persian", "label": "Persian" }
+      ]
+    },
+    {
+      "key": "weekStart",
+      "type": "select",
+      "label": "First day of the week",
+      "default": "auto",
+      "options": [
+        { "value": "auto", "label": "Automatic" },
+        { "value": "6", "label": "Saturday" },
+        { "value": "0", "label": "Sunday" },
+        { "value": "1", "label": "Monday" }
+      ]
+    }
+  ],
+  "locales": {
+    "fa": {
+      "name": "تقویم",
+      "description": "مرور ماه‌های تقویم شمسی یا میلادی.",
+      "settings": {
+        "calendar": {
+          "label": "نوع تقویم",
+          "options": { "auto": "خودکار", "gregory": "میلادی", "persian": "هجری شمسی" }
+        },
+        "weekStart": {
+          "label": "آغاز هفته",
+          "options": { "auto": "خودکار", "6": "شنبه", "0": "یکشنبه", "1": "دوشنبه" }
+        }
+      }
+    }
+  }
+}
