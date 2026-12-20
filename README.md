@@ -55,7 +55,7 @@ the included plugins and always searches with your browser's default engine.
 ```sh
 npm run dev         # rebuild dist/chromium on every change, then reload the tab
 npm run check       # formatting, types and unit tests
-npm run test:e2e    # drives the built extension in Chromium (CHROMIUM_PATH to choose which)
+npm run test:e2e    # drives the built extension in Chromium, Chrome or Edge (CHROMIUM_PATH to choose which)
 npm run test:firefox # drives both editions in Firefox (FIREFOX_PATH to choose which)
 ```
 

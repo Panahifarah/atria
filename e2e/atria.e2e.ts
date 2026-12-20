@@ -1,6 +1,6 @@
 /**
- * Drives the built extension in a real Chromium. Set CHROMIUM_PATH if it is not /usr/bin/chromium,
- * and SCREENSHOTS to a folder to keep pictures of each state.
+ * Drives the built extension in a real Chromium, Chrome or Edge. Set CHROMIUM_PATH if it is not
+ * /usr/bin/chromium, and SCREENSHOTS to a folder to keep pictures of each state.
  */
 import assert from 'node:assert/strict';
 import { mkdtemp, rm } from 'node:fs/promises';
@@ -8,10 +8,11 @@ import { createServer, type Server } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { after, before, test } from 'node:test';
-import { chromium, type BrowserContext, type Page } from 'playwright-core';
+import type { BrowserContext, Page } from 'playwright-core';
+import { launchWithExtension } from './chromium.ts';
 
 const EXTENSION = resolve('dist/e2e');
-const { CHROMIUM_PATH = '/usr/bin/chromium', SCREENSHOTS } = process.env;
+const { SCREENSHOTS } = process.env;
 const PORT = 4399;
 
 let context: BrowserContext;
@@ -23,16 +24,9 @@ const developed: Record<string, string> = {};
 
 before(async () => {
   profile = await mkdtemp(join(tmpdir(), 'atria-e2e-'));
-  context = await chromium.launchPersistentContext(profile, {
-    executablePath: CHROMIUM_PATH,
-    headless: false,
+  context = await launchWithExtension(profile, EXTENSION, {
     viewport: { width: 1440, height: 900 },
     colorScheme: 'light',
-    args: [
-      '--headless=new',
-      `--disable-extensions-except=${EXTENSION}`,
-      `--load-extension=${EXTENSION}`,
-    ],
   });
   server = createServer((request, response) => {
     const file = developed[request.url ?? ''];
