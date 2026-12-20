@@ -122,9 +122,8 @@ export function usePlugins(
     });
   }, []);
 
-  // Plugins learn their language when they start, so this restarts those that run in another one.
   useEffect(() => {
-    if (language) void listInstalled().then((plugins) => runtime.current?.sync(plugins));
+    if (language) void runtime.current?.relocalize();
   }, [language]);
 
   const repaint = useCallback(() => runtime.current?.broadcastTheme(), []);

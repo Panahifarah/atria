@@ -81,6 +81,19 @@ export function folderReader(files: Iterable<File>): FileReader {
 export const bundledReader = (id: string): FileReader =>
   urlReader(chrome.runtime.getURL(`plugins/${id}/`));
 
+const bundledPackages = new Map<string, Promise<PluginPackage>>();
+
+/** A plugin that comes with Atria only changes together with Atria, so a page reads it once. */
+export function readBundledPackage(id: string): Promise<PluginPackage> {
+  const cached = bundledPackages.get(id);
+  if (cached) return cached;
+  const pkg = readPackage(bundledReader(id));
+  bundledPackages.set(id, pkg);
+  // A failed read is not kept, so the next one tries again.
+  pkg.catch(() => bundledPackages.delete(id));
+  return pkg;
+}
+
 export function urlReader(base: string): FileReader {
   return async (path) => {
     const response = await fetch(new URL(path, base), { cache: 'no-store', credentials: 'omit' });
@@ -105,5 +118,5 @@ async function listBundledIds(): Promise<string[]> {
 
 /** All plugins that come with Atria. */
 export async function readBundled(): Promise<PluginPackage[]> {
-  return Promise.all((await listBundledIds()).map((id) => readPackage(bundledReader(id))));
+  return Promise.all((await listBundledIds()).map((id) => readBundledPackage(id)));
 }

@@ -40,6 +40,9 @@ export class PluginRuntime {
   readonly #options: Options;
   readonly #running = new Map<string, Running>();
   #queue: Promise<void> = Promise.resolve();
+  /** The list and the language of the latest sync. */
+  #plugins: InstalledPlugin[] = [];
+  #locale = '';
 
   constructor(options: Options) {
     this.#options = options;
@@ -57,8 +60,19 @@ export class PluginRuntime {
 
   /** Starts, restarts and stops plugins until they match the list. Calls run one at a time. */
   sync(plugins: InstalledPlugin[]): Promise<void> {
+    this.#plugins = plugins;
+    this.#locale = canonicalJson(locale());
     this.#queue = this.#queue.then(() => this.#sync(plugins));
     return this.#queue;
+  }
+
+  /**
+   * Plugins learn their language when they start, so this restarts those that started in another
+   * one. Before the first sync, or in the language of the last one, there is nothing to do.
+   */
+  relocalize(): Promise<void> {
+    if (!this.#locale || this.#locale === canonicalJson(locale())) return this.#queue;
+    return this.sync(this.#plugins);
   }
 
   broadcastTheme(): void {

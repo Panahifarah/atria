@@ -4,7 +4,7 @@ import { KEYS, read, remove, update, write } from '../core/storage.ts';
 import type { Placement, PluginManifest, SettingValue } from '../plugin-api/types.ts';
 import { grantFor, isCovered, releaseBrowserPermissions, type Grant } from './permissions.ts';
 import {
-  bundledReader,
+  readBundledPackage,
   readPackage,
   urlReader,
   type PluginPackage,
@@ -122,7 +122,7 @@ export async function load(plugin: InstalledPlugin): Promise<LoadedPlugin> {
 
 async function loadPackage(plugin: InstalledPlugin): Promise<PluginPackage> {
   const { id, source, manifest, icon } = plugin;
-  if (source.type === 'bundled') return readPackage(bundledReader(id));
+  if (source.type === 'bundled') return readBundledPackage(id);
   if (globalThis.STORE_EDITION) throw new Error(t('failure.edition'));
 
   const stored = await read(KEYS.pluginCode(id));
