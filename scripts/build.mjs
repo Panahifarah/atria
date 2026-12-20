@@ -4,6 +4,7 @@
 import { cp, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { parseArgs } from 'node:util';
 import * as esbuild from 'esbuild';
+import { localeFolder } from './locale-folder.mjs';
 
 const { values } = parseArgs({
   options: {
@@ -82,7 +83,7 @@ async function writeBrowserTexts() {
     if (!file.endsWith('.json')) continue;
     const message = (await readJson(`src/locales/${file}`))['extension.description'];
     if (!message) continue;
-    const folder = `${out}/_locales/${file.replace('.json', '').replace('-', '_')}`;
+    const folder = `${out}/_locales/${localeFolder(file)}`;
     await mkdir(folder, { recursive: true });
     await writeFile(`${folder}/messages.json`, JSON.stringify({ description: { message } }));
   }
