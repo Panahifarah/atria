@@ -1,0 +1,27 @@
+# Proposes updates once a month: one pull request for npm and one for the actions, which stay
+# pinned to a commit. Only releases that are a week old are proposed, so that a bad one has time to
+# be noticed. CI checks every update like any other change, and nothing merges by itself.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    groups:
+      npm:
+        patterns: ['*']
+    commit-message:
+      prefix: chore
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns: ['*']
+    commit-message:
+      prefix: ci
