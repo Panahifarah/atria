@@ -1,5 +1,5 @@
 // Builds the extension into dist/<target>.
-//   node scripts/build.mjs [--target=chromium|firefox|e2e] [--store] [--watch]
+//   node scripts/build.mjs [--target=chromium|firefox|e2e] [--store] [--out=dist] [--watch]
 // --store builds the edition for the extension stores, see src/edition.d.ts.
 import { cp, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { parseArgs } from 'node:util';
@@ -9,13 +9,14 @@ const { values } = parseArgs({
   options: {
     target: { type: 'string', default: 'chromium' },
     store: { type: 'boolean', default: false },
+    out: { type: 'string', default: 'dist' },
     watch: { type: 'boolean' },
   },
 });
-const { target, store, watch } = values;
+const { target, store, watch, out: outRoot } = values;
 if (!['chromium', 'firefox', 'e2e'].includes(target)) throw new Error(`Unknown target ${target}`);
 
-const out = `dist/${target}${store ? '-store' : ''}`;
+const out = `${outRoot}/${target}${store ? '-store' : ''}`;
 const readJson = async (path) => JSON.parse(await readFile(path, 'utf8'));
 
 // Bundled plugins are whatever folders exist, so the core never names one of them.

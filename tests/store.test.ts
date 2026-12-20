@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { test } from 'node:test';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { after, test } from 'node:test';
 
 const TARGETS = ['chromium', 'firefox'] as const;
 type Target = (typeof TARGETS)[number];
@@ -13,13 +16,16 @@ const pluginFolders = readdirSync('plugins', { withFileTypes: true })
   .sort();
 const localeFiles = readdirSync('src/locales').filter((file) => file.endsWith('.json'));
 
+const outRoot = await mkdtemp(join(tmpdir(), 'atria-store-test-'));
+after(() => rm(outRoot, { recursive: true, force: true }));
+
 function build(target: Target, store: boolean): string {
   execFileSync(
     process.execPath,
-    ['scripts/build.mjs', `--target=${target}`, ...(store ? ['--store'] : [])],
+    ['scripts/build.mjs', `--target=${target}`, ...(store ? ['--store'] : []), `--out=${outRoot}`],
     { stdio: 'ignore' },
   );
-  return `dist/${target}${store ? '-store' : ''}`;
+  return join(outRoot, `${target}${store ? '-store' : ''}`);
 }
 
 // Build every edition once up front so the assertions below stay fast.
