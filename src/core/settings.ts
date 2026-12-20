@@ -16,7 +16,7 @@ export interface BackgroundSettings {
   color: string;
   /** Key of the stored image. It changes on every upload so other tabs notice. */
   imageId: string | null;
-  /** Average brightness of the image, 0 to 1. Decides between light and dark ink. */
+  /** Average brightness over the background color, 0 to 1. Decides between light and dark ink. */
   imageLuminance: number;
   fit: BackgroundFit;
   /** Focal point in percent, as in CSS `background-position`. */

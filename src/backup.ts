@@ -188,7 +188,7 @@ function parsePlugin(raw: Values, id: string, bundled: PluginPackage[]): Restore
 
 /** Replaces everything with the backup. If it cannot be stored, the old setup stays. */
 export async function restoreBackup({ settings, image, plugins }: Backup): Promise<void> {
-  const prepared = image && (await prepareImage(image));
+  const prepared = image && (await prepareImage(image, settings.background.color));
   const imageId = prepared ? crypto.randomUUID() : null;
   const background = {
     ...settings.background,

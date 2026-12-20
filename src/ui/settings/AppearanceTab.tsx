@@ -146,7 +146,7 @@ function ImageFields(props: {
     setBusy(true);
     setError('');
     try {
-      const { id, luminance } = await saveImage(file);
+      const { id, luminance } = await saveImage(file, background.color);
       if (!current()) {
         await removeImage(id).catch((cause: unknown) => console.error(cause));
         return;
