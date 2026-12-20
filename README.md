@@ -55,12 +55,20 @@ the included plugins and always searches with your browser's default engine.
 
 ## Develop
 
+Node.js 24 or later is required; run `npm ci` first.
+
 ```sh
 npm run dev         # rebuild dist/chromium on every change, then reload the tab
 npm run check       # formatting, types and unit tests
 npm run test:e2e    # drives the built extension in Chromium, Chrome or Edge (CHROMIUM_PATH to choose which)
 npm run test:firefox # drives both editions in Firefox (FIREFOX_PATH to choose which)
 ```
+
+Browser tests need Chromium, Google Chrome or Microsoft Edge 126 or later, and Firefox 154 or later. Install Playwright's Chromium with
+`npx playwright-core install chromium`, or set `CHROMIUM_PATH` to another Chromium executable (the
+default is `/usr/bin/chromium`). Set `FIREFOX_PATH` if `firefox` on your `PATH` is not the right
+binary. Both test commands rebuild their `dist/` folders before testing. The suites use port 4399 on
+localhost, so do not run them at the same time.
 
 | Folder           | Contents                                                                  |
 | ---------------- | ------------------------------------------------------------------------- |
@@ -94,4 +102,4 @@ Ideas and bug reports are welcome in the [issues](https://github.com/Panahifarah
 
 ## License
 
-[MIT](LICENSE). The Jost typeface is licensed under the SIL Open Font License 1.1.
+[MIT](LICENSE). The Jost and Vazirmatn typefaces are licensed under the SIL Open Font License 1.1.

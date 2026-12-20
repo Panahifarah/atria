@@ -24,17 +24,19 @@ the permission back.
 ## When something leaves your browser
 
 - **Searching.** When you submit a search, your browser sends the text to its default search engine,
-  as it does from the address bar. The engine's own privacy policy applies.
+  as it does from the address bar, unless you selected another engine or custom search address in
+  Settings in the edition from GitHub. The engine's own privacy policy applies.
 - **Opening a page.** An address you enter or a bookmark you click opens like any other page.
 
 Nothing is sent while you type.
 
 ## The edition from GitHub
 
-The edition in the Chrome Web Store and on addons.mozilla.org runs only the plugins that come with it.
-The edition from GitHub also lets you choose another search engine and add plugins by other authors.
-Atria shows what such a plugin asks for, including every site it can exchange data with, before you
-add it. What the plugin does with that data is up to its author.
+The edition in the Chrome Web Store and on addons.mozilla.org runs only the plugins that come with it
+and always searches with your browser's default search engine. The edition from GitHub also lets you
+choose another search engine or a custom search address, which receive your search text, and add
+plugins by other authors. Atria shows what such a plugin asks for, including every site it can
+exchange data with, before you add it. What the plugin does with that data is up to its author.
 
 ## Changes
 

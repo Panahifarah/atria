@@ -1,8 +1,15 @@
 # Contributing
 
+You need Node.js 24 or later, Chromium, Google Chrome or Microsoft Edge 126 or later, and Firefox 154
+or later. For the browser tests, install Playwright's Chromium with `npx playwright-core install
+chromium`, or set `CHROMIUM_PATH` to another compatible executable (the default is
+`/usr/bin/chromium`). Set `FIREFOX_PATH` if `firefox` on your `PATH` is not the right binary.
+
 1. Run `npm ci`, then `npm run dev`, and load `dist/chromium` as an unpacked extension.
 2. Add a test for a change in behavior: `tests` for logic, `e2e` for anything that needs a browser.
 3. Run `npm run check`, `npm run test:e2e` and `npm run test:firefox` before you open a pull request.
+   The browser suites rebuild their `dist/` folders and both use port 4399, so run only one at a
+   time.
 
 Before you add a feature to the core, ask whether it could be a plugin. If the plugin API cannot
 support it yet, improving the API is usually the better change.
