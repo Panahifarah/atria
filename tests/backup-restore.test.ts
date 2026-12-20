@@ -100,3 +100,17 @@ test('a failed restore removes the image it already stored', async () => {
   assert.equal(stored.get('settings'), undefined);
   assert.equal(images.size, 0, 'the new image should not be left behind');
 });
+
+test('a cleanup failure after a committed restore is logged but not thrown', async () => {
+  failClear = true;
+  const warn = mock.method(console, 'warn', () => {});
+  await restoreBackup({
+    created: null,
+    settings: normalizeSettings({ theme: 'dark' }),
+    image: null,
+    plugins: [],
+    skipped: [],
+  });
+  assert.equal(warn.mock.callCount(), 1);
+  assert.equal((stored.get('settings') as { theme?: string }).theme, 'dark');
+});

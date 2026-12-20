@@ -227,8 +227,12 @@ export async function restoreBackup({ settings, image, plugins }: Backup): Promi
     }
     throw error;
   }
-  await replaceImages(prepared && imageId ? { id: imageId, blob: prepared.blob } : null);
-  // Everything is in place by now, so this must not look like a failed restore.
+  // Everything is in place by now, so cleanup failures must not look like a failed restore.
+  try {
+    await replaceImages(prepared && imageId ? { id: imageId, blob: prepared.blob } : null);
+  } catch (error) {
+    console.warn('The old background images could not be cleaned up.', error);
+  }
   await releaseAll(previous).catch((error: unknown) => console.warn(error));
 }
 
