@@ -73,24 +73,41 @@ export function usePaint(settings: Settings | null, onPainted: () => void): void
 export function useBackgroundImage({ kind, imageId }: BackgroundSettings): string | null {
   const [url, setUrl] = useState<string | null>(null);
   useEffect(() => {
-    if (kind !== 'image' || !imageId) return;
-    let objectUrl: string | undefined;
+    if (kind !== 'image' || !imageId) {
+      setUrl(null);
+      return;
+    }
     let cancelled = false;
-    loadImage(imageId).then(
-      (blob) => {
-        if (!blob || cancelled) return;
-        objectUrl = URL.createObjectURL(blob);
-        setUrl(objectUrl);
-      },
-      (error: unknown) => console.error('The background image could not be loaded.', error),
-    );
+    loadImage(imageId)
+      .then(async (blob) => {
+        if (cancelled) return;
+        if (!blob) return setUrl(null);
+        const next = URL.createObjectURL(blob);
+        // Shown once it can be drawn, so the image it replaces stays until then.
+        await decoded(next);
+        if (cancelled) URL.revokeObjectURL(next);
+        else setUrl(next);
+      })
+      .catch((error: unknown) => console.error('The background image could not be loaded.', error));
     return () => {
       cancelled = true;
-      if (objectUrl) URL.revokeObjectURL(objectUrl);
-      setUrl(null);
     };
   }, [kind, imageId]);
+  // An address is given back once another one has taken its place.
+  useEffect(
+    () => () => {
+      if (url) URL.revokeObjectURL(url);
+    },
+    [url],
+  );
   return url;
+}
+
+/** Resolves when the image is ready to be drawn, or when it never will be. */
+async function decoded(url: string): Promise<void> {
+  const image = new Image();
+  image.src = url;
+  await image.decode().catch(() => undefined);
 }
 
 export interface Plugins {

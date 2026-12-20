@@ -247,6 +247,55 @@ test('the open sky fades to a new theme or time of day, unless motion is reduced
   await page.close();
 });
 
+test('a new background image takes the place of the old one without a gap', async () => {
+  const page = await openTab();
+  const upload = async (color: string) => {
+    const bytes = await page.evaluate(async (fill) => {
+      const canvas = new OffscreenCanvas(1600, 1000);
+      const context = canvas.getContext('2d')!;
+      context.fillStyle = fill;
+      context.fillRect(0, 0, 1600, 1000);
+      const blob = await canvas.convertToBlob({ type: 'image/png' });
+      return [...new Uint8Array(await blob.arrayBuffer())];
+    }, color);
+    await page
+      .locator('input[type=file]')
+      .setInputFiles({ name: 'a.png', mimeType: 'image/png', buffer: Buffer.from(bytes) });
+  };
+  await openSettings(page, 'Appearance');
+  await page.getByRole('radio', { name: 'Image', exact: true }).check();
+  await upload('#c03030');
+  const image = page.locator('.background-image');
+  await image.waitFor();
+  const before = await image.getAttribute('style');
+
+  // Until the new image can be drawn, the old one stays. Taking it away would show the color.
+  await page.evaluate(() => {
+    const gaps = { count: 0 };
+    Object.assign(window, { gaps });
+    new MutationObserver((records) => {
+      for (const { removedNodes } of records) {
+        for (const node of removedNodes) {
+          if ((node as Element).classList?.contains('background-image')) gaps.count += 1;
+        }
+      }
+    }).observe(document.body, { childList: true, subtree: true });
+  });
+  await upload('#3060c0');
+  await page.waitForFunction(
+    (old) => document.querySelector('.background-image')?.getAttribute('style') !== old,
+    before,
+  );
+  assert.equal(
+    await page.evaluate(() => (window as unknown as { gaps: { count: number } }).gaps.count),
+    0,
+  );
+
+  await page.getByRole('radio', { name: 'Open sky', exact: true }).check();
+  await waitForStored(page, 'settings', ({ background }) => background.kind === 'default');
+  await page.close();
+});
+
 test('bundled plugins run, keep data and can be removed', async () => {
   const page = await openTab();
   await page.evaluate(async () => {
