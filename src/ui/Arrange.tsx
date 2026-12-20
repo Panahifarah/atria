@@ -4,7 +4,15 @@ import { t } from '../core/i18n.ts';
 import { sameJson } from '../core/json.ts';
 import { localizeManifest } from '../plugins/manifest.ts';
 import { setPosition, type InstalledPlugin } from '../plugins/registry.ts';
-import { keepClear, pageSize, positionOf, type Rect, type Size } from './free-layout.ts';
+import {
+  keepClear,
+  pageSize,
+  positionOf,
+  snapTo,
+  type Guides,
+  type Rect,
+  type Size,
+} from './free-layout.ts';
 
 interface Props {
   plugins: InstalledPlugin[];
@@ -26,6 +34,7 @@ const DIRECTIONS: Record<string, [x: number, y: number]> = {
 export function Arrange({ plugins, onClose }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [boxes, setBoxes] = useState<Record<string, Rect>>({});
+  const [guides, setGuides] = useState<Guides>({});
   /** Where the user moved widgets to. Storage and restarting plugins follow a moment later. */
   const moved = useRef(new Map<string, Rect>());
   const unsaved = useRef(new Map<string, number>());
@@ -98,11 +107,29 @@ export function Arrange({ plugins, onClose }: Props) {
     const handle = event.currentTarget;
     const { clientX, clientY, pointerId } = event;
     const before = moved.current.get(id);
-    const onMove = (move: PointerEvent) =>
-      moveTo(id, box, box.left + move.clientX - clientX, box.top + move.clientY - clientY);
+    const others = Object.entries(boxes).flatMap(([other, rect]) => (other === id ? [] : [rect]));
+    const onMove = (move: PointerEvent) => {
+      const left = box.left + move.clientX - clientX;
+      const top = box.top + move.clientY - clientY;
+      // Ctrl places it freely. Alt+drag would move the whole window on some systems.
+      if (move.ctrlKey || move.metaKey) {
+        setGuides({});
+        return moveTo(id, box, left, top);
+      }
+      const search = document.querySelector('.search')!.getBoundingClientRect();
+      const snapped = snapTo({ ...sizeOf(id, box), left, top }, others, pageSize(), search);
+      moveTo(id, box, snapped.rect.left, snapped.rect.top);
+      // Kept clear of the search bar, the widget may have left a line again.
+      const now = moved.current.get(id)!;
+      setGuides({
+        ...(Math.abs(now.left - snapped.rect.left) < 0.5 && { x: snapped.guides.x }),
+        ...(Math.abs(now.top - snapped.rect.top) < 0.5 && { y: snapped.guides.y }),
+      });
+    };
     const onEnd = ({ type }: Event) => {
       handle.removeEventListener('pointermove', onMove);
       for (const name of ENDS) handle.removeEventListener(name, onEnd);
+      setGuides({});
       const now = moved.current.get(id);
       if (!now || now === before) return;
       if (type === 'pointerup') save(id);
@@ -138,6 +165,12 @@ export function Arrange({ plugins, onClose }: Props) {
           />
         );
       })}
+      {guides.x !== undefined && (
+        <div class="arrange-guide arrange-guide-x" style={{ left: `${guides.x}px` }} />
+      )}
+      {guides.y !== undefined && (
+        <div class="arrange-guide arrange-guide-y" style={{ top: `${guides.y}px` }} />
+      )}
       <div class="arrange-bar">
         <p id="arrange-hint">{t('arrange.hint')}</p>
         <button type="button" class="button button-primary" onClick={() => dialog.current?.close()}>

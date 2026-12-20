@@ -34,6 +34,22 @@
 .arrange-box:active {
   cursor: grabbing;
 }
+/* A line that a dragged widget lines up with. Positions come from the pointer, so not logical. */
+.arrange-guide {
+  position: absolute;
+  pointer-events: none;
+  border: 0 dashed var(--ground-accent);
+}
+.arrange-guide-x {
+  inset-block: 0;
+  border-left-width: 1px;
+  translate: -0.5px 0;
+}
+.arrange-guide-y {
+  inset-inline: 0;
+  border-top-width: 1px;
+  translate: 0 -0.5px;
+}
 .arrange-bar {
   position: absolute;
   inset-inline: 0;

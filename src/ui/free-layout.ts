@@ -11,6 +11,10 @@ export interface Rect extends Size {
 
 /** Space that stays free around the search bar. */
 const MARGIN = 16;
+/** How far the fixed places are from the edges of the page, see page.css. */
+const EDGE = 24;
+/** How close to a line a dragged widget has to come to snap to it, in pixels. */
+const SNAP = 6;
 const clamp = (value: number, max: number) => Math.min(Math.max(value, 0), Math.max(max, 0));
 
 /**
@@ -37,6 +41,48 @@ export function keepClear(rect: Rect, page: Size, search: Rect): Rect {
   if (row !== undefined) return { ...free, top: row };
   const column = nearest([before, after], page.width - width, left);
   return column === undefined ? free : { ...free, left: column };
+}
+
+/** Lines that a widget lines up with, where to draw them while it is dragged. */
+export interface Guides {
+  x?: number;
+  y?: number;
+}
+
+/**
+ * Moves a widget onto a line it comes close to: the middle of the page, the margins of the fixed
+ * places, the sides of the search bar, or an edge or the middle of another widget.
+ */
+export function snapTo(rect: Rect, others: Rect[], page: Size, search: Rect) {
+  const nearest = (lines: number[], start: number, size: number) => {
+    let best: { line: number; by: number } | undefined;
+    for (const line of lines) {
+      for (const edge of [start, start + size / 2, start + size]) {
+        const by = line - edge;
+        if (Math.abs(by) <= SNAP && (!best || Math.abs(by) < Math.abs(best.by))) {
+          best = { line, by };
+        }
+      }
+    }
+    return best;
+  };
+  const across = (each: Rect) => [each.left, each.left + each.width / 2, each.left + each.width];
+  const down = (each: Rect) => [each.top, each.top + each.height / 2, each.top + each.height];
+  const x = nearest(
+    [EDGE, page.width / 2, page.width - EDGE, search.left, search.left + search.width].concat(
+      others.flatMap(across),
+    ),
+    rect.left,
+    rect.width,
+  );
+  const y = nearest([EDGE, page.height - EDGE].concat(others.flatMap(down)), rect.top, rect.height);
+  const guides: Guides = {};
+  if (x) guides.x = x.line;
+  if (y) guides.y = y.line;
+  return {
+    rect: { ...rect, left: rect.left + (x?.by ?? 0), top: rect.top + (y?.by ?? 0) },
+    guides,
+  };
 }
 
 /** Shares of the space that is left over, so that a widget stays inside a page of any size. */

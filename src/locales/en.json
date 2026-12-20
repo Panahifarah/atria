@@ -69,7 +69,7 @@
   "place.free": "Where you put it",
 
   "arrange": "Arrange widgets",
-  "arrange.hint": "Drag a widget anywhere, or select it and use the arrow keys.",
+  "arrange.hint": "Drag a widget anywhere, or select it and use the arrow keys. It lines up with what is close by, unless you hold Ctrl.",
   "arrange.done": "Done",
 
   "plugins.installed": "Installed",

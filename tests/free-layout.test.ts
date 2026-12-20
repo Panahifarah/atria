@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { keepClear, positionOf, rectAt } from '../src/ui/free-layout.ts';
+import { keepClear, positionOf, rectAt, snapTo } from '../src/ui/free-layout.ts';
 
 const page = { width: 1400, height: 900 };
 const search = { left: 420, top: 420, width: 560, height: 60 };
@@ -38,4 +38,18 @@ test('a widget never covers the search bar', () => {
   assert.deepEqual(place(widget(500, 300, 300, 450)), [104, 300], 'too tall, so beside it');
   assert.deepEqual(place(widget(-90, 2000)), [0, 800], 'inside the page');
   assert.deepEqual(place(widget(0, 0, 1400, 900)), [0, 0], 'fits nowhere');
+});
+
+test('a dragged widget snaps to lines close by, and only to those', () => {
+  const others = [widget(100, 100)];
+  const place = (rect: ReturnType<typeof widget>) => {
+    const { rect: snapped, guides } = snapTo(rect, others, page, search);
+    return [snapped.left, snapped.top, guides];
+  };
+  assert.deepEqual(place(widget(547, 600)), [550, 600, { x: 700 }], 'the middle of the page');
+  assert.deepEqual(place(widget(800, 103)), [800, 100, { y: 100 }], 'the top of another widget');
+  assert.deepEqual(place(widget(28, 873, 300, 0)), [24, 876, { x: 24, y: 876 }], 'the margins');
+  assert.deepEqual(place(widget(1080, 640)), [1076, 640, { x: 1376 }], 'the right margin');
+  assert.deepEqual(place(widget(985, 640)), [980, 640, { x: 980 }], 'the side of the search bar');
+  assert.deepEqual(place(widget(812, 640)), [812, 640, {}], 'too far from every line');
 });

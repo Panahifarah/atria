@@ -861,6 +861,42 @@ test('widgets can be put anywhere and stay clear of the search bar', async () =>
   await fresh.close();
 });
 
+test('a dragged widget lines up with the middle of the page, unless Ctrl is held', async () => {
+  const page = await openTab();
+  await page.evaluate(() => chrome.storage.local.clear());
+  await openSettings(page, 'Plugins');
+  await addBundled(page, 'Quick Notes');
+  await page.getByRole('button', { name: 'Arrange widgets' }).click();
+  const handle = page.getByRole('button', { name: 'Move Quick Notes', exact: true });
+  await handle.waitFor();
+  await page.frameLocator('iframe[data-plugin=quick-notes]').getByRole('textbox').waitFor();
+  const near = (a: number, b: number, what: string) =>
+    assert.ok(Math.abs(a - b) < 1, `${what}: ${a} instead of ${b}`);
+
+  // Dropped 4 pixels to the right of the middle of the page, which is at 720.
+  const from = (await handle.boundingBox())!;
+  const left = 720 - from.width / 2 + 4;
+  await page.mouse.move(from.x + 20, from.y + 20);
+  await page.mouse.down();
+  await page.mouse.move(left + 20, 140, { steps: 8 });
+  const guide = page.locator('.arrange-guide-x');
+  await guide.waitFor();
+  assert.equal(await guide.evaluate((line) => line.style.left), '720px');
+  const snapped = (await handle.boundingBox())!;
+  near(snapped.x + snapped.width / 2, 720, 'centered');
+
+  await page.keyboard.down('Control');
+  await page.mouse.move(left + 21, 140, { steps: 2 });
+  await guide.waitFor({ state: 'detached' });
+  near((await handle.boundingBox())!.x, left + 1, 'placed freely');
+  await page.mouse.up();
+  await page.keyboard.up('Control');
+  await page.getByRole('button', { name: 'Done' }).click();
+  await page.locator('dialog.arrange').waitFor({ state: 'detached' });
+  await page.evaluate(() => chrome.storage.local.clear());
+  await page.close();
+});
+
 test('the language can be changed and turns the interface around', async () => {
   const page = await openTab();
   await page.evaluate(() => chrome.storage.local.clear());
