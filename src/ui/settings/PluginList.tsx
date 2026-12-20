@@ -26,14 +26,22 @@ export function PluginList({ plugins, status, onReview }: Props) {
   /** The order the user just chose, until storage has caught up with it. */
   const [chosen, setChosen] = useState<string[] | null>(null);
   const pendingMoves = useRef(0);
+  /** Orders that storage passes through on its way to the chosen one. */
+  const passing = useRef(new Set<string>());
   const shown = chosen ? plugins.toSorted(byPlaceIn(chosen)) : plugins;
   const [drag, setDrag] = useState<Drag | null>(null);
   const [message, setMessage] = useState('');
   const list = useRef<HTMLUListElement>(null);
   const movedByKey = useRef<string | null>(null);
   useEffect(() => {
-    // While moves are being saved, this may still be the order between two of them.
-    if (!pendingMoves.current) setChosen(null);
+    if (!chosen) return;
+    const order = plugins.map(({ id }) => id).join();
+    const caughtUp = order === chosen.join() && !pendingMoves.current;
+    // A list from before or between quick moves can still arrive after the last one was saved.
+    // Showing it would move the plugins back for a moment. Any other order is someone else's.
+    if (!caughtUp && (order === chosen.join() || passing.current.has(order))) return;
+    passing.current.clear();
+    setChosen(null);
   }, [plugins]);
 
   // The browser drops the focus when an element changes its place in the document.
@@ -47,12 +55,14 @@ export function PluginList({ plugins, status, onReview }: Props) {
     const plugin = shown[from];
     if (!plugin || from === to || to < 0 || to >= shown.length) return false;
     const ids = shown.map(({ id }) => id);
+    passing.current.add(ids.join());
     setChosen(ids.toSpliced(from, 1).toSpliced(to, 0, plugin.id));
     setMessage(t('plugin.moved', { name: nameOf(plugin), place: to + 1, count: shown.length }));
     pendingMoves.current += 1;
     move(plugin.id, to)
       .catch((error: unknown) => {
         console.error(error);
+        passing.current.clear();
         setChosen(null);
       })
       .finally(() => {
