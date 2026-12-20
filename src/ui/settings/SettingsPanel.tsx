@@ -24,6 +24,8 @@ interface Props {
 export function SettingsPanel({ settings, onChange, plugins, pluginStatus, onClose }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [tab, setTab] = useState<(typeof TABS)[number]>('appearance');
+  /** Whether the button of the current click went down beside the panel. */
+  const pressedBeside = useRef(false);
   useLayoutEffect(() => dialog.current?.showModal(), []);
 
   return (
@@ -32,8 +34,9 @@ export function SettingsPanel({ settings, onChange, plugins, pluginStatus, onClo
       class="panel"
       aria-label={t('settings')}
       onClose={onClose}
+      onPointerDown={(event) => (pressedBeside.current = isBeside(event))}
       onClick={(event) => {
-        if (event.target === dialog.current) dialog.current?.close();
+        if (pressedBeside.current && isBeside(event)) dialog.current?.close();
       }}
     >
       <div class="panel-body">
@@ -66,4 +69,15 @@ export function SettingsPanel({ settings, onChange, plugins, pluginStatus, onClo
       </div>
     </dialog>
   );
+}
+
+/**
+ * True for a pointer on the page beside the panel, where the invisible backdrop is. The dialog is
+ * also the target of a click on the empty end of a short section, and of a click that began in a
+ * field and ended beside the panel, as when selecting text. Neither of those closes it.
+ */
+function isBeside({ target, currentTarget, clientX, clientY }: MouseEvent): boolean {
+  if (target !== currentTarget || !(currentTarget instanceof HTMLElement)) return false;
+  const { left, right, top, bottom } = currentTarget.getBoundingClientRect();
+  return clientX < left || clientX >= right || clientY < top || clientY >= bottom;
 }

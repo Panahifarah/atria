@@ -351,6 +351,33 @@ test('small windows use one column', async () => {
   await page.close();
 });
 
+test('settings close for a click beside the panel and for nothing else', async () => {
+  const page = await openTab();
+  const panel = page.locator('dialog.panel');
+  await openSettings(page, 'Search');
+  // A short section leaves the end of the panel empty, but that is still the panel.
+  const box = (await panel.boundingBox())!;
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height - 20);
+  assert.ok(await panel.isVisible(), 'a click on the empty end of the panel');
+  await closeSettings(page);
+
+  // Selecting text in a field often ends beside the panel.
+  await openSettings(page, 'Plugins');
+  await page.getByText('Load a plugin you are developing').click();
+  const field = page.getByLabel('Plugin address');
+  await field.fill('http://localhost:4399/selected');
+  const { x, y, width, height } = (await field.boundingBox())!;
+  await page.mouse.move(x + width - 4, y + height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x - 120, y + height / 2, { steps: 6 });
+  await page.mouse.up();
+  assert.ok(await panel.isVisible(), 'a selection that ends beside the panel');
+
+  await page.mouse.click(box.x / 2, box.height / 2);
+  await panel.waitFor({ state: 'detached' });
+  await page.close();
+});
+
 test('widgets are reordered by dragging and with the keyboard', async () => {
   const page = await openTab();
   await page.evaluate(() => chrome.storage.local.clear());
