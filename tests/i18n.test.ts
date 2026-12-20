@@ -73,6 +73,21 @@ test('placeholders are filled in once and as plain text', () => {
   assert.equal(t('plugin.moved', { name: 'A', place: 1, count: 2 }), 'A is now 1 of 2.');
 });
 
+test('the custom search address error matches the accepted schemes', () => {
+  for (const [language, messages] of Object.entries(LOCALES)) {
+    const message = messages['search.addressInvalid'] ?? '';
+    assert.ok(
+      message.includes('http://'),
+      `${language}: search.addressInvalid should mention http://`,
+    );
+    assert.ok(
+      message.includes('https://'),
+      `${language}: search.addressInvalid should mention https://`,
+    );
+    assert.deepEqual(placeholders(message), ['%s'], `${language}: search.addressInvalid`);
+  }
+});
+
 test('plugins can translate their manifest', () => {
   const base = {
     id: 'a',

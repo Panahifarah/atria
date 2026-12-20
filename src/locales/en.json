@@ -20,7 +20,7 @@
   "search.usesDefault": "Atria searches with your browser’s default search engine.",
   "search.address": "Search address",
   "search.addressHint": "Put %s where the search text goes.",
-  "search.addressInvalid": "Enter an address that starts with https:// and contains %s.",
+  "search.addressInvalid": "Enter an address that starts with http:// or https:// and contains %s.",
   "search.newTab": "Open in a new tab",
   "search.newTabHint": "Ctrl+Enter always opens a new tab.",
 

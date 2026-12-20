@@ -20,7 +20,7 @@
   "search.usesDefault": "آتریا با موتور جستجوی پیش‌فرض مرورگر شما جستجو می‌کند.",
   "search.address": "نشانی جستجو",
   "search.addressHint": "به‌جای متن جستجو %s بگذارید.",
-  "search.addressInvalid": "نشانی باید با https:// شروع شود و %s داشته باشد.",
+  "search.addressInvalid": "نشانی باید با http:// یا https:// شروع شود و %s داشته باشد.",
   "search.newTab": "باز کردن در برگهٔ جدید",
   "search.newTabHint": "Ctrl+Enter همیشه برگهٔ جدید باز می‌کند.",
 
