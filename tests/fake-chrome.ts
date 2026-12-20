@@ -18,6 +18,7 @@ const fake = {
       },
       remove: async (keys: string[]) => keys.forEach((key) => stored.delete(key)),
     },
+    onChanged: { addListener: () => {}, removeListener: () => {} },
   },
   permissions: { remove: async (value: unknown) => removedPermissions.push(value) },
 };

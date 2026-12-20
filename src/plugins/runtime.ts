@@ -68,7 +68,9 @@ export class PluginRuntime {
   sync(plugins: InstalledPlugin[]): Promise<void> {
     this.#plugins = plugins;
     this.#locale = canonicalJson(locale());
-    this.#queue = this.#queue.then(() => this.#sync(plugins));
+    this.#queue = this.#queue
+      .then(() => this.#sync(plugins))
+      .catch((error: unknown) => console.error('The plugins could not be synced.', error));
     return this.#queue;
   }
 
