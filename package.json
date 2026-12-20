@@ -16,7 +16,7 @@
     "plugin:serve": "node scripts/serve-plugin.mjs",
     "typecheck": "tsc",
     "test": "node --test \"tests/*.test.ts\"",
-    "test:e2e": "node scripts/build.mjs --target=e2e && node scripts/build.mjs --store && node --test --test-concurrency=1 e2e/atria.e2e.ts e2e/store.e2e.ts",
+    "test:e2e": "node scripts/build.mjs --target=e2e && node scripts/build.mjs --store && node --test --test-concurrency=1 e2e/atria.e2e.ts e2e/store.e2e.ts e2e/*-*.e2e.ts",
     "test:firefox": "npm run build:firefox && node scripts/build.mjs --target=firefox --store && node --test e2e/firefox.e2e.ts",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
