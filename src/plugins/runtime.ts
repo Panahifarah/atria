@@ -65,13 +65,14 @@ export class PluginRuntime {
     });
   }
 
-  /** Starts, restarts and stops plugins until they match the list. Calls run one at a time. */
+  /** Passes a status on, and remembers who has one so that removing the plugin can clear it. */
   #report(id: string, status: PluginStatus | null): void {
     if (status) this.#statuses.add(id);
     else this.#statuses.delete(id);
     this.#options.onStatus(id, status);
   }
 
+  /** Starts, restarts and stops plugins until they match the list. Calls run one at a time. */
   sync(plugins: InstalledPlugin[]): Promise<void> {
     this.#plugins = plugins;
     this.#locale = canonicalJson(locale());
