@@ -3,11 +3,32 @@ import { execFile } from 'node:child_process';
 import { createHmac } from 'node:crypto';
 import { once } from 'node:events';
 import { readFileSync } from 'node:fs';
-import { createServer } from 'node:http';
+import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { test } from 'node:test';
 
 const { version } = JSON.parse(readFileSync('package.json', 'utf8'));
+
+/**
+ * The ports above 1023 that fetch refuses, see https://fetch.spec.whatwg.org/#bad-port. A system
+ * whose free ports start low, at 1024 for example, can give one of them to listen(0).
+ */
+const BAD_PORTS = new Set([
+  1719, 1720, 1723, 2049, 3659, 4045, 4190, 5060, 5061, 6000, 6566, 6665, 6666, 6667, 6668, 6669,
+  6679, 6697, 10080,
+]);
+
+/** Listens on a free port that the script's fetch can reach. */
+async function listen(server: Server): Promise<number> {
+  for (;;) {
+    server.listen(0, '127.0.0.1');
+    await once(server, 'listening');
+    const { port } = server.address() as AddressInfo;
+    if (!BAD_PORTS.has(port)) return port;
+    server.close();
+    await once(server, 'close');
+  }
+}
 
 /** Runs the script against a stand-in for addons.mozilla.org. */
 async function publish({
@@ -79,9 +100,7 @@ async function publish({
     if (request.method === 'PATCH' && patchFails) return answer(500, { detail: 'patch failed' });
     return answer(request.method === 'POST' ? 201 : 200, { id: 7 });
   });
-  server.listen(0, '127.0.0.1');
-  await once(server, 'listening');
-  const { port } = server.address() as AddressInfo;
+  const port = await listen(server);
 
   const result = await new Promise<{ failed: boolean; output: string }>((done) =>
     execFile(
