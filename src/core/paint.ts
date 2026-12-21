@@ -16,9 +16,11 @@ export interface Paint {
 const CACHE_KEY = 'atria:paint';
 
 export function paintFrom({ theme, background }: Settings): Paint {
-  const { kind, color } = background;
+  const { kind, color, imageLuminance, imageOpacity } = background;
+  // The color shows through where the image is transparent, so a new color changes the ink too.
+  const behind = (1 - imageOpacity) * hexLuminance(color);
   const luminance =
-    kind === 'image' ? background.imageLuminance : kind === 'color' ? hexLuminance(color) : null;
+    kind === 'image' ? imageLuminance + behind : kind === 'color' ? hexLuminance(color) : null;
   return { theme, kind, color, luminance, veil: kind === 'image' ? background.veil / 100 : 0 };
 }
 

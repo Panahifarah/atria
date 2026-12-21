@@ -16,8 +16,10 @@ export interface BackgroundSettings {
   color: string;
   /** Key of the stored image. It changes on every upload so other tabs notice. */
   imageId: string | null;
-  /** Average brightness over the background color, 0 to 1. Decides between light and dark ink. */
+  /** Average brightness of the image as if it lay on black, 0 to 1. See `measureBrightness`. */
   imageLuminance: number;
+  /** How much of the image is opaque, 0 to 1. The color shows through the rest. */
+  imageOpacity: number;
   fit: BackgroundFit;
   /** Focal point in percent, as in CSS `background-position`. */
   position: { x: number; y: number };
@@ -44,6 +46,7 @@ export const DEFAULT_SETTINGS: Settings = {
     color: '#2e4a66',
     imageId: null,
     imageLuminance: 0.5,
+    imageOpacity: 1,
     fit: 'cover',
     position: { x: 50, y: 50 },
     veil: 20,
@@ -101,6 +104,8 @@ export function normalizeSettings(stored: unknown): Settings {
       color: isHexColor(background.color) ? background.color : d.background.color,
       imageId,
       imageLuminance: inRange(background.imageLuminance, 0, 1, d.background.imageLuminance),
+      // Images from before this was measured count as opaque, as they did then.
+      imageOpacity: inRange(background.imageOpacity, 0, 1, d.background.imageOpacity),
       fit: oneOf(BACKGROUND_FITS, background.fit, d.background.fit),
       position: {
         x: inRange(position.x, 0, 100, d.background.position.x),

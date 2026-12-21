@@ -146,12 +146,17 @@ function ImageFields(props: {
     setBusy(true);
     setError('');
     try {
-      const { id, luminance } = await saveImage(file, background.color);
+      const { id, luminance, opacity } = await saveImage(file);
       if (!current()) {
         await removeImage(id).catch((cause: unknown) => console.error(cause));
         return;
       }
-      const saved = await onChange({ kind: 'image', imageId: id, imageLuminance: luminance });
+      const saved = await onChange({
+        kind: 'image',
+        imageId: id,
+        imageLuminance: luminance,
+        imageOpacity: opacity,
+      });
       if (saved) {
         // The setting is committed; remove the old image and any upload left behind by a tab.
         await pruneImages(id).catch((cause: unknown) => console.error(cause));

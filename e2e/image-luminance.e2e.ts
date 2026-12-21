@@ -66,6 +66,12 @@ test('a transparent image takes its ground ink from the background color', async
       'light',
       'a transparent image over the light #e8e4ee color should keep dark ink',
     );
+
+    // The color can still be changed under the image, and the ink has to follow it.
+    await page.getByRole('radio', { name: 'Fit', exact: true }).check();
+    await page.locator('input[type=color]').fill('#101010');
+    await waitForStored(page, 'settings', (settings) => settings?.background?.color === '#101010');
+    await page.locator('html[data-ground="dark"]').waitFor();
   } finally {
     await context?.close();
     await rm(profile, { recursive: true, force: true });
