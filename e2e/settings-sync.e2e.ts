@@ -422,11 +422,24 @@ test('a rejected settings write is handled and returns the page to the stored se
   const page = await openTab();
   await openSettings(page, 'Appearance');
   await page.evaluate(() => {
-    const state = window as unknown as { unhandled?: string[] };
+    const state = window as unknown as {
+      unhandled?: string[];
+      rejected?: number;
+      left?: string[];
+    };
     state.unhandled = [];
+    state.rejected = 0;
+    state.left = [];
     window.addEventListener('unhandledrejection', (event) =>
       state.unhandled!.push(String(event.reason)),
     );
+    // Every scheme the page leaves, also one that it shows only for a moment.
+    new MutationObserver((records) => {
+      for (const { oldValue } of records) state.left!.push(oldValue ?? '');
+    }).observe(document.documentElement, {
+      attributeFilter: ['data-scheme'],
+      attributeOldValue: true,
+    });
     const local = chrome.storage.local;
     const original = (local.set as (...args: unknown[]) => Promise<void>).bind(local);
     const patched = local as unknown as {
@@ -434,22 +447,32 @@ test('a rejected settings write is handled and returns the page to the stored se
     };
     patched.set = (items, ...rest) => {
       if (typeof items === 'object' && items !== null && 'settings' in items) {
+        state.rejected! += 1;
         return Promise.reject(new Error('Simulated settings write failure'));
       }
       return original(items, ...rest);
     };
   });
+  const seen = () =>
+    page.evaluate(() => {
+      const { rejected, left } = window as unknown as { rejected: number; left: string[] };
+      return { rejected, left };
+    });
 
-  await page.getByRole('radio', { name: 'Dark', exact: true }).check();
+  // Not check(): the page goes back to System when the write fails, sometimes before check() has
+  // looked at the radio, and check() then fails.
+  await page.getByRole('radio', { name: 'Dark', exact: true }).click();
   assert.ok(
     await waitUntil(
       async () =>
+        (await seen()).rejected > 0 &&
         (await page.getByRole('radio', { name: 'System', exact: true }).isChecked()) &&
         (await page.locator('html').getAttribute('data-scheme')) === 'light',
       2000,
     ),
     `the optimistic theme reverted to stored; scheme is ${await page.locator('html').getAttribute('data-scheme')}`,
   );
+  assert.ok((await seen()).left.includes('dark'), 'the page was dark before it went back');
   assert.notEqual((await storedSettings(page))?.theme, 'dark');
   const unhandled = await page.evaluate(
     () => (window as unknown as { unhandled?: string[] }).unhandled ?? [],
