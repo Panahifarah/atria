@@ -31,6 +31,7 @@ test('a missing or damaged look is not used', () => {
     '[]',
     JSON.stringify({ ...valid, theme: 'neon' }),
     JSON.stringify({ ...valid, kind: 'video' }),
+    JSON.stringify({ ...valid, palette: 'summer' }),
     JSON.stringify({ ...valid, accent: 'red; }' }),
     JSON.stringify({ ...valid, color: 'red; }' }),
     JSON.stringify({ ...valid, luminance: 2 }),
@@ -50,4 +51,6 @@ test('a look cached before accents could be chosen is still used, with the first
   assert.deepEqual(cachedPaint(), older);
   cache(JSON.stringify({ ...older, accent: 'teal' }));
   assert.equal(cachedPaint()?.accent, 'teal');
+  cache(JSON.stringify({ ...older, palette: 'winter' }));
+  assert.equal(cachedPaint()?.palette, 'winter');
 });

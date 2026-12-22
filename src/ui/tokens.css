@@ -172,3 +172,71 @@
   --sky-high: #121a42;
   --sky-low: #33427a;
 }
+
+/* Winter ice palette: cool glacial blues and frost, in both light and dark themes. */
+:root[data-palette='winter'] {
+  --ink: #16293d;
+  --ink-soft: #465f78;
+  --surface: #f5faff;
+  --surface-sunk: #e5f0f8;
+  --line: #c4d9ea;
+  --on-accent: #ffffff;
+  --ground-ink: #16293d;
+  --ground-ink-soft: #2e4a63;
+  --ground-surface: rgb(245 251 255 / 0.62);
+  --ground-line: rgb(22 41 61 / 0.22);
+  --ground-on-accent: #ffffff;
+  --wall-top: #bfd7ea;
+  --wall-right: #cfe3f2;
+  --wall-bottom: #e1eff8;
+  --wall-left: #b4cfe4;
+  --spill: 48%;
+  --sky-high: #9cc8eb;
+  --sky-low: #d8eefc;
+}
+:root[data-palette='winter'][data-phase='dawn'] {
+  --sky-high: #a8c9ea;
+  --sky-low: #d9eaf7;
+}
+:root[data-palette='winter'][data-phase='dusk'] {
+  --sky-high: #9bbfe3;
+  --sky-low: #cce2f4;
+}
+:root[data-palette='winter'][data-phase='night'] {
+  --sky-high: #9ebcdd;
+  --sky-low: #c8ddf0;
+}
+:root[data-palette='winter'][data-scheme='dark'] {
+  --ink: #e7f3fc;
+  --ink-soft: #9dbad1;
+  --surface: #132336;
+  --surface-sunk: #1c324a;
+  --line: #314e6b;
+  --on-accent: #0f2033;
+  --wall-top: #0e1d2e;
+  --wall-right: #14273d;
+  --wall-bottom: #1b334d;
+  --wall-left: #112236;
+  --spill: 24%;
+  --sky-high: #224c75;
+  --sky-low: #2d5b82;
+}
+:root[data-palette='winter'][data-ground='dark'] {
+  --ground-ink: #eef7fe;
+  --ground-ink-soft: #cce0f0;
+  --ground-surface: rgb(12 28 46 / 0.5);
+  --ground-line: rgb(238 247 254 / 0.24);
+  --ground-on-accent: #0f2033;
+}
+:root[data-palette='winter'][data-scheme='dark'][data-phase='dawn'] {
+  --sky-high: #21456e;
+  --sky-low: #376182;
+}
+:root[data-palette='winter'][data-scheme='dark'][data-phase='dusk'] {
+  --sky-high: #1c3e68;
+  --sky-low: #325a7e;
+}
+:root[data-palette='winter'][data-scheme='dark'][data-phase='night'] {
+  --sky-high: #0c1f3d;
+  --sky-low: #1e3d66;
+}

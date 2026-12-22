@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { ACCENTS } from '../src/core/settings.ts';
+import { ACCENTS, PALETTES } from '../src/core/settings.ts';
 
 const css = ['src/sandbox/sandbox.css']
   .concat(
@@ -60,13 +60,13 @@ test('every plugin color that the page passes on is defined for both grounds', (
   const hooks = readFileSync('src/ui/hooks.ts', 'utf8');
   const values = (name: string) =>
     [...tokens.matchAll(new RegExp(`${name}:\\s*([^;]+);`, 'g'))].map(([, value]) => value!);
-  // Defined once for each ground, or chosen from colors that are, as the accent is.
+  // Defined once for each ground (or once per palette for each ground), or chosen from colors that are.
   const definedForBoth = (name: string): boolean => {
     const found = values(name);
     const chosen = found.flatMap((value) => value.match(/^var\((--[\w-]+)\)$/)?.[1] ?? []);
     return chosen.length === found.length
       ? chosen.every(definedForBoth)
-      : chosen.length === 0 && found.length === 2;
+      : chosen.length === 0 && (found.length === 2 || found.length === 2 * PALETTES.length);
   };
   for (const [, name] of hooks.matchAll(/color\('(--ground-[\w-]+)'\)/g)) {
     assert.ok(definedForBoth(name!), `${name} in the light and the dark ground`);
@@ -110,52 +110,86 @@ test('ground ink, soft ink and every accent are readable on every color of the d
 
   // In the settings panel and the search bar: the accent marks selection and focus, and fills the
   // main button. 4.5 so that it can be used for text as well.
-  for (const scheme of ['light', 'dark'] as const) {
-    const panel = {
-      ...valuesOf(':root'),
-      ...(scheme === 'dark' ? valuesOf(":root[data-scheme='dark']") : {}),
-    };
-    for (const accent of ACCENTS) {
-      const color = panel[`accent-${accent}`]!;
-      for (const [other, name] of [
-        [panel.surface!, 'surface'],
-        [panel['surface-sunk']!, 'surface-sunk'],
-        [panel['on-accent']!, 'on-accent'],
-      ] as const) {
-        const measured = contrast(color, other);
-        assert.ok(
-          measured >= 4.5,
-          `${scheme} ${accent} ${color} with ${name}: ${measured.toFixed(2)}`,
-        );
+  for (const palette of PALETTES) {
+    const prefix = palette === 'default' ? '' : `[data-palette='${palette}']`;
+    for (const scheme of ['light', 'dark'] as const) {
+      const panel = {
+        ...valuesOf(':root'),
+        ...(prefix ? valuesOf(`:root${prefix}`) : {}),
+        ...(scheme === 'dark' ? valuesOf(":root[data-scheme='dark']") : {}),
+        ...(scheme === 'dark' && prefix ? valuesOf(`:root${prefix}[data-scheme='dark']`) : {}),
+      };
+      for (const accent of ACCENTS) {
+        const color = panel[`accent-${accent}`]!;
+        for (const [other, name] of [
+          [panel.surface!, 'surface'],
+          [panel['surface-sunk']!, 'surface-sunk'],
+          [panel['on-accent']!, 'on-accent'],
+        ] as const) {
+          const measured = contrast(color, other);
+          assert.ok(
+            measured >= 4.5,
+            `${palette} ${scheme} ${accent} ${color} with ${name}: ${measured.toFixed(2)}`,
+          );
+        }
+      }
+      for (const ink of ['ink', 'ink-soft'] as const) {
+        for (const surface of ['surface', 'surface-sunk'] as const) {
+          const measured = contrast(panel[ink]!, panel[surface]!);
+          assert.ok(
+            measured >= 4.5,
+            `${palette} ${scheme} ${ink} on ${surface}: ${measured.toFixed(2)}`,
+          );
+        }
       }
     }
   }
   let checked = 0;
-  for (const scheme of ['light', 'dark'] as const) {
-    // The default background has no luminance of its own, so the ground follows the theme.
-    const ground = valuesOf(scheme === 'light' ? ':root' : ":root[data-ground='dark']");
-    const accents = Object.keys(ground).filter((name) => name.startsWith('ground-accent-'));
-    assert.equal(accents.length, ACCENTS.length, `a ground accent for each accent, ${scheme}`);
-    const skies = rules.filter((rule) =>
-      scheme === 'light'
-        ? !rule.selector.includes('dark')
-        : rule.selector.includes("data-scheme='dark'"),
-    );
-    for (const { selector, values } of skies)
-      for (const [name, color] of Object.entries(values)) {
-        if (!SKY.test(`--${name}`)) continue;
-        const at = `${selector} --${name} ${color}`;
-        for (const [token, needed] of [
-          ['ground-ink', 4.5],
-          ['ground-ink-soft', 4.5],
-          ...accents.map((accent) => [accent, 3] as const),
-        ] as const) {
-          const measured = contrast(ground[token]!, color);
-          assert.ok(measured >= needed, `${token} on ${at}: ${measured.toFixed(2)} < ${needed}`);
+  for (const palette of PALETTES) {
+    const prefix = palette === 'default' ? '' : `[data-palette='${palette}']`;
+    for (const scheme of ['light', 'dark'] as const) {
+      // The default background has no luminance of its own, so the ground follows the theme.
+      const ground = {
+        ...valuesOf(':root'),
+        ...(prefix ? valuesOf(`:root${prefix}`) : {}),
+        ...(scheme === 'dark' ? valuesOf(":root[data-ground='dark']") : {}),
+        ...(scheme === 'dark' && prefix ? valuesOf(`:root${prefix}[data-ground='dark']`) : {}),
+      };
+      const accents = Object.keys(ground).filter((name) => name.startsWith('ground-accent-'));
+      assert.equal(
+        accents.length,
+        ACCENTS.length,
+        `a ground accent for each accent, ${palette} ${scheme}`,
+      );
+      const skies = rules.filter((rule) => {
+        const inPalette = prefix
+          ? rule.selector.includes(prefix)
+          : !rule.selector.includes('data-palette=');
+        const inScheme =
+          scheme === 'light'
+            ? !rule.selector.includes('dark')
+            : rule.selector.includes("data-scheme='dark'");
+        return inPalette && inScheme;
+      });
+      for (const { selector, values } of skies)
+        for (const [name, color] of Object.entries(values)) {
+          if (!SKY.test(`--${name}`)) continue;
+          const at = `${selector} --${name} ${color}`;
+          for (const [token, needed] of [
+            ['ground-ink', 4.5],
+            ['ground-ink-soft', 4.5],
+            ...accents.map((accent) => [accent, 3] as const),
+          ] as const) {
+            const measured = contrast(ground[token]!, color);
+            assert.ok(
+              measured >= needed,
+              `${palette} ${token} on ${at}: ${measured.toFixed(2)} < ${needed}`,
+            );
+          }
+          checked++;
         }
-        checked++;
-      }
+    }
   }
-  // Four walls and two sky colors in each theme, and two more for each other time of day.
-  assert.equal(checked, 24);
+  // Four walls and two sky colors in each theme, and two more for each other time of day, per palette.
+  assert.equal(checked, 24 * PALETTES.length);
 });

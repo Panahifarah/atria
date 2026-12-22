@@ -3,6 +3,8 @@ import { ENGINE_IDS, isSearchTemplate, type EngineId } from './engines.ts';
 
 export const THEMES = ['system', 'light', 'dark'] as const;
 /** Defined in src/ui/tokens.css, where each is tested for contrast. The first is the default. */
+export const PALETTES = ['default', 'winter'] as const;
+/** Defined in src/ui/tokens.css, where each is tested for contrast. The first is the default. */
 export const ACCENTS = ['indigo', 'teal', 'green', 'amber', 'violet'] as const;
 export const BACKGROUND_KINDS = ['default', 'color', 'image'] as const;
 export const BACKGROUND_FITS = ['cover', 'contain', 'tile'] as const;
@@ -13,6 +15,7 @@ export const MAX_IMAGES = 5;
 export const ROTATIONS = ['off', 'daily', 'tab'] as const;
 
 export type Theme = (typeof THEMES)[number];
+export type Palette = (typeof PALETTES)[number];
 export type Accent = (typeof ACCENTS)[number];
 export type BackgroundKind = (typeof BACKGROUND_KINDS)[number];
 export type BackgroundFit = (typeof BACKGROUND_FITS)[number];
@@ -54,6 +57,7 @@ export interface Settings {
   version: 1;
   language: LanguageSetting;
   theme: Theme;
+  palette: Palette;
   accent: Accent;
   search: { engine: EngineId; customUrl: string; newTab: boolean };
   background: BackgroundSettings;
@@ -71,6 +75,7 @@ export const DEFAULT_SETTINGS: Settings = {
   version: 1,
   language: 'auto',
   theme: 'system',
+  palette: 'default',
   accent: 'indigo',
   search: { engine: 'browser', customUrl: '', newTab: false },
   background: {
@@ -130,6 +135,7 @@ export function normalizeSettings(stored: unknown): Settings {
     version: 1,
     language: oneOf(LANGUAGE_SETTINGS, raw.language, d.language),
     theme: oneOf(THEMES, raw.theme, d.theme),
+    palette: oneOf(PALETTES, raw.palette, d.palette),
     accent: oneOf(ACCENTS, raw.accent, d.accent),
     search: {
       engine: engine === 'custom' && !customUrl ? d.search.engine : engine,

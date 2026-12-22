@@ -60,3 +60,11 @@ test('the accent is one of those tested, and is part of the look', () => {
     assert.equal(normalizeSettings({ accent }).accent, 'indigo', String(accent));
   assert.equal(paintFrom(normalizeSettings({ accent: 'amber' })).accent, 'amber');
 });
+
+test('the palette is one of those tested, and is part of the look', () => {
+  assert.equal(DEFAULT_SETTINGS.palette, 'default');
+  assert.equal(normalizeSettings({ palette: 'winter' }).palette, 'winter');
+  for (const palette of ['summer', 'blue', 3, null])
+    assert.equal(normalizeSettings({ palette }).palette, 'default', String(palette));
+  assert.equal(paintFrom(normalizeSettings({ palette: 'winter' })).palette, 'winter');
+});

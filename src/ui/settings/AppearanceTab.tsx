@@ -6,6 +6,7 @@ import {
   ACCENTS,
   MAX_IMAGES,
   MAX_VEIL,
+  PALETTES,
   type BackgroundImage,
   type BackgroundSettings,
   type Settings,
@@ -66,6 +67,12 @@ export function AppearanceTab({ settings, onChange }: Props) {
             { value: 'dark', label: t('theme.dark') },
           ]}
           onChange={(theme) => onChange((current) => ({ ...current, theme }))}
+        />
+        <Choice
+          label={t('palette')}
+          value={settings.palette}
+          options={PALETTES.map((value) => ({ value, label: t(`palette.${value}`) }))}
+          onChange={(palette) => onChange((current) => ({ ...current, palette }))}
         />
         <fieldset class="field">
           <legend>{t('accent')}</legend>

@@ -4,6 +4,7 @@ import {
   BACKGROUND_KINDS,
   isHexColor,
   MAX_IMAGES,
+  PALETTES,
   ROTATIONS,
   THEMES,
   type Settings,
@@ -15,6 +16,8 @@ export type Phase = 'dawn' | 'day' | 'dusk' | 'night';
 /** The few facts that decide how the page looks, small enough to apply before the first paint. */
 export interface Paint {
   theme: Settings['theme'];
+  /** Missing in what an older version cached, which means the first palette. */
+  palette?: Settings['palette'];
   /** Missing in what an older version cached, which means the first accent. */
   accent?: Settings['accent'];
   kind: Settings['background']['kind'];
@@ -32,7 +35,7 @@ export interface Paint {
 
 const CACHE_KEY = 'atria:paint';
 
-export function paintFrom({ theme, accent, background }: Settings): Paint {
+export function paintFrom({ theme, palette, accent, background }: Settings): Paint {
   const { kind, color } = background;
   // The color shows through where an image is transparent, so a new color changes the ink too.
   const images = imagesOf(background).map(
@@ -42,6 +45,7 @@ export function paintFrom({ theme, accent, background }: Settings): Paint {
     kind === 'image' ? (images[0] ?? null) : kind === 'color' ? hexLuminance(color) : null;
   return {
     theme,
+    palette,
     accent,
     kind,
     color,
@@ -80,6 +84,7 @@ export function applyPaint(paint: Paint): void {
   const root = document.documentElement;
   const scheme = resolveScheme(paint.theme, matchMedia('(prefers-color-scheme: dark)').matches);
   root.dataset.scheme = scheme;
+  root.dataset.palette = paint.palette ?? PALETTES[0];
   root.dataset.ground = resolveGround({ ...paint, luminance: shownLuminance(paint) }, scheme);
   root.dataset.background = paint.kind;
   root.dataset.accent = paint.accent ?? ACCENTS[0];
@@ -117,6 +122,7 @@ function isPaint(value: unknown): value is Paint {
   const paint = value as Record<string, unknown>;
   return (
     THEMES.includes(paint.theme as Paint['theme']) &&
+    (paint.palette === undefined || PALETTES.includes(paint.palette as Settings['palette'])) &&
     (paint.accent === undefined || ACCENTS.includes(paint.accent as Settings['accent'])) &&
     BACKGROUND_KINDS.includes(paint.kind as Paint['kind']) &&
     isHexColor(paint.color) &&
