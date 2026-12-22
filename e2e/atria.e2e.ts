@@ -1137,6 +1137,14 @@ test('the language can be changed and turns the interface around', async () => {
   };
   const PLACES = ['.search', '.settings-button', 'iframe[data-plugin=quick-notes].is-visible'];
   await page.locator(PLACES[2]!).waitFor();
+  // The widget announces itself before its async storage read appends the textarea. Waiting for
+  // its content and height keeps the snapshot below from catching the empty frame.
+  await page.frameLocator('iframe[data-plugin=quick-notes]').locator('textarea').waitFor();
+  await page.waitForFunction(
+    () =>
+      (document.querySelector<HTMLElement>('iframe[data-plugin=quick-notes]')?.offsetHeight ?? 0) >
+      50,
+  );
   const before = await Promise.all(PLACES.map(place));
 
   await page.getByRole('tab', { name: 'Appearance', exact: true }).click();
