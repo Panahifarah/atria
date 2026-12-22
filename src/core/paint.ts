@@ -1,5 +1,11 @@
 import { imagesOf, shownIndex, tabSeed } from './backgrounds.ts';
 import {
+  CUSTOM_PALETTE_PROPS,
+  hexAlpha,
+  normalizeCustomPalette,
+  type CustomPalette,
+} from './palettes.ts';
+import {
   ACCENTS,
   BACKGROUND_KINDS,
   isHexColor,
@@ -18,6 +24,8 @@ export interface Paint {
   theme: Settings['theme'];
   /** Missing in what an older version cached, which means the first palette. */
   palette?: Settings['palette'];
+  /** Present only when `palette` is a user-imported custom palette, for first-paint rendering. */
+  customPalette?: CustomPalette;
   /** Missing in what an older version cached, which means the first accent. */
   accent?: Settings['accent'];
   kind: Settings['background']['kind'];
@@ -35,7 +43,7 @@ export interface Paint {
 
 const CACHE_KEY = 'atria:paint';
 
-export function paintFrom({ theme, palette, accent, background }: Settings): Paint {
+export function paintFrom({ theme, palette, customPalettes, accent, background }: Settings): Paint {
   const { kind, color } = background;
   // The color shows through where an image is transparent, so a new color changes the ink too.
   const images = imagesOf(background).map(
@@ -43,9 +51,11 @@ export function paintFrom({ theme, palette, accent, background }: Settings): Pai
   );
   const luminance =
     kind === 'image' ? (images[0] ?? null) : kind === 'color' ? hexLuminance(color) : null;
+  const customPalette = customPalettes.find(({ id }) => id === palette);
   return {
     theme,
     palette,
+    ...(customPalette && { customPalette }),
     accent,
     kind,
     color,
@@ -83,13 +93,53 @@ export function phaseAt(hour: number): Phase {
 export function applyPaint(paint: Paint): void {
   const root = document.documentElement;
   const scheme = resolveScheme(paint.theme, matchMedia('(prefers-color-scheme: dark)').matches);
+  const ground = resolveGround({ ...paint, luminance: shownLuminance(paint) }, scheme);
+  const phase = phaseAt(new Date().getHours());
   root.dataset.scheme = scheme;
-  root.dataset.palette = paint.palette ?? PALETTES[0];
-  root.dataset.ground = resolveGround({ ...paint, luminance: shownLuminance(paint) }, scheme);
+  root.dataset.ground = ground;
   root.dataset.background = paint.kind;
   root.dataset.accent = paint.accent ?? ACCENTS[0];
-  root.dataset.phase = phaseAt(new Date().getHours());
+  root.dataset.phase = phase;
   root.style.setProperty('--background-color', paint.color);
+
+  if (paint.customPalette && paint.customPalette.id === paint.palette) {
+    root.dataset.palette = paint.palette;
+    applyCustomPalette(root.style, paint.customPalette, scheme, ground, phase);
+  } else {
+    for (const prop of CUSTOM_PALETTE_PROPS) root.style.removeProperty(prop);
+    root.dataset.palette = (PALETTES as readonly string[]).includes(paint.palette ?? '')
+      ? paint.palette!
+      : PALETTES[0];
+  }
+}
+
+function applyCustomPalette(
+  style: CSSStyleDeclaration,
+  palette: CustomPalette,
+  scheme: Scheme,
+  ground: Scheme,
+  phase: Phase,
+): void {
+  const s = palette[scheme];
+  const g = palette[ground];
+  const [skyHigh, skyLow] = s.sky[phase];
+  style.setProperty('--ink', s.ink);
+  style.setProperty('--ink-soft', s.inkSoft);
+  style.setProperty('--surface', s.surface);
+  style.setProperty('--surface-sunk', s.surfaceSunk);
+  style.setProperty('--line', s.line);
+  style.setProperty('--on-accent', s.onAccent);
+  style.setProperty('--wall-top', s.walls.top);
+  style.setProperty('--wall-right', s.walls.right);
+  style.setProperty('--wall-bottom', s.walls.bottom);
+  style.setProperty('--wall-left', s.walls.left);
+  style.setProperty('--sky-high', skyHigh);
+  style.setProperty('--sky-low', skyLow);
+  style.setProperty('--ground-ink', g.groundInk);
+  style.setProperty('--ground-ink-soft', g.groundInkSoft);
+  style.setProperty('--ground-surface', hexAlpha(g.surface, ground === 'dark' ? 0.5 : 0.62));
+  style.setProperty('--ground-line', hexAlpha(g.groundInk, ground === 'dark' ? 0.24 : 0.22));
+  style.setProperty('--ground-on-accent', g.groundOnAccent);
 }
 
 /** The brightness of the image this tab shows, which may change at midnight. */
@@ -116,13 +166,23 @@ export function cachedPaint(): Paint | null {
 
 const isShare = (value: unknown) => typeof value === 'number' && value >= 0 && value <= 1;
 
+function isValidPalettePaint(paint: Record<string, unknown>): boolean {
+  if (paint.palette === undefined) return paint.customPalette === undefined;
+  if (typeof paint.palette !== 'string') return false;
+  if ((PALETTES as readonly string[]).includes(paint.palette)) {
+    return paint.customPalette === undefined;
+  }
+  const custom = normalizeCustomPalette(paint.customPalette);
+  return custom !== null && custom.id === paint.palette;
+}
+
 /** Anyone can write to localStorage, an older version or a broken one included, so it is checked. */
 function isPaint(value: unknown): value is Paint {
   if (typeof value !== 'object' || value === null) return false;
   const paint = value as Record<string, unknown>;
   return (
     THEMES.includes(paint.theme as Paint['theme']) &&
-    (paint.palette === undefined || PALETTES.includes(paint.palette as Settings['palette'])) &&
+    isValidPalettePaint(paint) &&
     (paint.accent === undefined || ACCENTS.includes(paint.accent as Settings['accent'])) &&
     BACKGROUND_KINDS.includes(paint.kind as Paint['kind']) &&
     isHexColor(paint.color) &&

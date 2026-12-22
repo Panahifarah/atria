@@ -1,9 +1,15 @@
 import { LANGUAGE_SETTINGS, type LanguageSetting } from './i18n.ts';
 import { ENGINE_IDS, isSearchTemplate, type EngineId } from './engines.ts';
+import {
+  BUILTIN_PALETTES,
+  normalizeCustomPalettes,
+  type BuiltinPalette,
+  type CustomPalette,
+} from './palettes.ts';
 
 export const THEMES = ['system', 'light', 'dark'] as const;
 /** Defined in src/ui/tokens.css, where each is tested for contrast. The first is the default. */
-export const PALETTES = ['default', 'winter', 'spring', 'summer'] as const;
+export const PALETTES = BUILTIN_PALETTES;
 /** Defined in src/ui/tokens.css, where each is tested for contrast. The first is the default. */
 export const ACCENTS = ['indigo', 'teal', 'green', 'amber', 'violet'] as const;
 export const BACKGROUND_KINDS = ['default', 'color', 'image'] as const;
@@ -15,7 +21,7 @@ export const MAX_IMAGES = 5;
 export const ROTATIONS = ['off', 'daily', 'tab'] as const;
 
 export type Theme = (typeof THEMES)[number];
-export type Palette = (typeof PALETTES)[number];
+export type Palette = BuiltinPalette | (string & {});
 export type Accent = (typeof ACCENTS)[number];
 export type BackgroundKind = (typeof BACKGROUND_KINDS)[number];
 export type BackgroundFit = (typeof BACKGROUND_FITS)[number];
@@ -58,6 +64,7 @@ export interface Settings {
   language: LanguageSetting;
   theme: Theme;
   palette: Palette;
+  customPalettes: CustomPalette[];
   accent: Accent;
   search: { engine: EngineId; customUrl: string; newTab: boolean };
   background: BackgroundSettings;
@@ -76,6 +83,7 @@ export const DEFAULT_SETTINGS: Settings = {
   language: 'auto',
   theme: 'system',
   palette: 'default',
+  customPalettes: [],
   accent: 'indigo',
   search: { engine: 'browser', customUrl: '', newTab: false },
   background: {
@@ -131,11 +139,20 @@ export function normalizeSettings(stored: unknown): Settings {
   const imageId = typeof background.imageId === 'string' ? background.imageId : null;
   const kind = oneOf(BACKGROUND_KINDS, background.kind, d.background.kind);
 
+  const customPalettes = normalizeCustomPalettes(raw.customPalettes);
+  const rawPalette = typeof raw.palette === 'string' ? raw.palette : d.palette;
+  const palette =
+    (PALETTES as readonly string[]).includes(rawPalette) ||
+    customPalettes.some(({ id }) => id === rawPalette)
+      ? rawPalette
+      : d.palette;
+
   return {
     version: 1,
     language: oneOf(LANGUAGE_SETTINGS, raw.language, d.language),
     theme: oneOf(THEMES, raw.theme, d.theme),
-    palette: oneOf(PALETTES, raw.palette, d.palette),
+    palette,
+    customPalettes,
     accent: oneOf(ACCENTS, raw.accent, d.accent),
     search: {
       engine: engine === 'custom' && !customUrl ? d.search.engine : engine,

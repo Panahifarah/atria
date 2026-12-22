@@ -3,6 +3,16 @@ import { LANGUAGE_SETTINGS, nativeName, t } from '../../core/i18n.ts';
 import { pruneImages, removeImage, saveImage } from '../../core/image.ts';
 import { imagesOf, withImages } from '../../core/backgrounds.ts';
 import {
+  createPaletteFile,
+  MAX_CUSTOM_PALETTES,
+  PALETTE_FILE_LIMIT,
+  PaletteError,
+  parsePaletteFile,
+  type BuiltinPalette,
+  type CustomPalette,
+  type PaletteColors,
+} from '../../core/palettes.ts';
+import {
   ACCENTS,
   MAX_IMAGES,
   MAX_VEIL,
@@ -68,12 +78,7 @@ export function AppearanceTab({ settings, onChange }: Props) {
           ]}
           onChange={(theme) => onChange((current) => ({ ...current, theme }))}
         />
-        <Select
-          label={t('palette')}
-          value={settings.palette}
-          options={PALETTES.map((value) => ({ value, label: t(`palette.${value}`) }))}
-          onChange={(palette) => onChange((current) => ({ ...current, palette }))}
-        />
+        <PaletteField settings={settings} onChange={onChange} />
         <fieldset class="field">
           <legend>{t('accent')}</legend>
           <div class="accents">
@@ -141,6 +146,223 @@ export function AppearanceTab({ settings, onChange }: Props) {
       </Section>
     </>
   );
+}
+
+function PaletteField({ settings, onChange }: Props) {
+  const [error, setError] = useState('');
+  const activeCustom = settings.customPalettes.find(({ id }) => id === settings.palette);
+  const options = [
+    ...PALETTES.map((value) => ({ value, label: t(`palette.${value}`) })),
+    ...settings.customPalettes.map(({ id, name }) => ({ value: id, label: name })),
+  ];
+
+  const importFile = async (file: File) => {
+    setError('');
+    try {
+      if (file.size > PALETTE_FILE_LIMIT) throw new PaletteError(t('palette.tooLarge'));
+      const imported = parsePaletteFile(await file.text());
+      const exists = settings.customPalettes.some(({ id }) => id === imported.id);
+      if (!exists && settings.customPalettes.length >= MAX_CUSTOM_PALETTES) {
+        throw new PaletteError(t('palette.limit', { max: MAX_CUSTOM_PALETTES }));
+      }
+      await onChange((current) => {
+        const already = current.customPalettes.some(({ id }) => id === imported.id);
+        const customPalettes = already
+          ? current.customPalettes.map((item) => (item.id === imported.id ? imported : item))
+          : [...current.customPalettes, imported];
+        return { ...current, customPalettes, palette: imported.id };
+      });
+    } catch (cause) {
+      if (!(cause instanceof PaletteError)) console.error(cause);
+      setError(cause instanceof Error ? cause.message : String(cause));
+    }
+  };
+
+  const exportActive = () => {
+    setError('');
+    const palette =
+      activeCustom ??
+      readBuiltinPalette(
+        settings.palette as BuiltinPalette,
+        t(`palette.${settings.palette as BuiltinPalette}`),
+      );
+    if (!palette) {
+      setError(t('palette.exportFailed'));
+      return;
+    }
+    const url = URL.createObjectURL(createPaletteFile(palette));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `${palette.id}.atria-palette.json`;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  };
+
+  const removeActive = () => {
+    if (!activeCustom) return;
+    setError('');
+    void onChange((current) => ({
+      ...current,
+      palette: 'default',
+      customPalettes: current.customPalettes.filter(({ id }) => id !== activeCustom.id),
+    }));
+  };
+
+  return (
+    <>
+      <Select
+        label={t('palette')}
+        value={settings.palette}
+        options={options}
+        onChange={(palette) => {
+          setError('');
+          void onChange((current) => ({ ...current, palette }));
+        }}
+      />
+      <div class="actions">
+        <label class="button">
+          {t('palette.import')}
+          <input
+            type="file"
+            accept=".json,application/json"
+            class="visually-hidden"
+            onChange={(event) => {
+              const file = event.currentTarget.files?.[0];
+              event.currentTarget.value = '';
+              if (file) void importFile(file);
+            }}
+          />
+        </label>
+        <button type="button" class="button" onClick={exportActive}>
+          {t('palette.export')}
+        </button>
+        {activeCustom && (
+          <button type="button" class="button button-danger" onClick={removeActive}>
+            {t('palette.remove')}
+          </button>
+        )}
+      </div>
+      {error && (
+        <p class="error" role="alert">
+          {error}
+        </p>
+      )}
+    </>
+  );
+}
+
+/** Reads a built-in palette's tokens from the loaded stylesheet so Export has no duplicate colors. */
+function readBuiltinPalette(id: BuiltinPalette, name: string): CustomPalette | null {
+  type Rule = {
+    palette: string | null;
+    scheme: string | null;
+    ground: string | null;
+    phase: string | null;
+    vars: Record<string, string>;
+  };
+  const rules: Rule[] = [];
+  const attr = (selector: string, key: string) =>
+    new RegExp(`\\[data-${key}=['"]?([\\w-]+)['"]?\\]`).exec(selector)?.[1] ?? null;
+  for (const sheet of document.styleSheets) {
+    let list: CSSRuleList;
+    try {
+      list = sheet.cssRules;
+    } catch {
+      continue;
+    }
+    for (const rule of list) {
+      if (!(rule instanceof CSSStyleRule) || !rule.selectorText.startsWith(':root')) continue;
+      const vars: Record<string, string> = {};
+      for (const prop of rule.style) {
+        if (!prop.startsWith('--')) continue;
+        const val = rule.style.getPropertyValue(prop).trim().toLowerCase();
+        if (/^#[0-9a-f]{6}$/.test(val)) vars[prop] = val;
+      }
+      if (!Object.keys(vars).length) continue;
+      rules.push({
+        palette: attr(rule.selectorText, 'palette'),
+        scheme: attr(rule.selectorText, 'scheme'),
+        ground: attr(rule.selectorText, 'ground'),
+        phase: attr(rule.selectorText, 'phase'),
+        vars,
+      });
+    }
+  }
+  const collect = (scheme: 'light' | 'dark'): PaletteColors | null => {
+    const merge = (phase: string | null, forGround = false) => {
+      const out: Record<string, string> = {};
+      const palettes = id === 'default' ? [null] : [null, id];
+      for (const targetPalette of palettes) {
+        for (const rule of rules) {
+          if (rule.palette !== targetPalette) continue;
+          if (forGround) {
+            if (rule.scheme || rule.phase) continue;
+            if (scheme === 'light' && rule.ground) continue;
+            if (scheme === 'dark' && rule.ground !== null && rule.ground !== 'dark') continue;
+          } else {
+            if (rule.ground) continue;
+            if (scheme === 'light' && rule.scheme) continue;
+            if (scheme === 'dark' && rule.scheme !== null && rule.scheme !== 'dark') continue;
+            if (rule.phase !== null && rule.phase !== phase) continue;
+          }
+          Object.assign(out, rule.vars);
+        }
+      }
+      return out;
+    };
+    const base = merge(null);
+    const ground = merge(null, true);
+    const sky = (phase: 'day' | 'dawn' | 'dusk' | 'night'): [string, string] | null => {
+      const m = merge(phase === 'day' ? null : phase);
+      return m['--sky-high'] && m['--sky-low'] ? [m['--sky-high'], m['--sky-low']] : null;
+    };
+    const day = sky('day');
+    const dawn = sky('dawn');
+    const dusk = sky('dusk');
+    const night = sky('night');
+    if (
+      !base['--ink'] ||
+      !base['--ink-soft'] ||
+      !base['--surface'] ||
+      !base['--surface-sunk'] ||
+      !base['--line'] ||
+      !base['--on-accent'] ||
+      !ground['--ground-ink'] ||
+      !ground['--ground-ink-soft'] ||
+      !ground['--ground-on-accent'] ||
+      !base['--wall-top'] ||
+      !base['--wall-right'] ||
+      !base['--wall-bottom'] ||
+      !base['--wall-left'] ||
+      !day ||
+      !dawn ||
+      !dusk ||
+      !night
+    ) {
+      return null;
+    }
+    return {
+      ink: base['--ink'],
+      inkSoft: base['--ink-soft'],
+      surface: base['--surface'],
+      surfaceSunk: base['--surface-sunk'],
+      line: base['--line'],
+      onAccent: base['--on-accent'],
+      groundInk: ground['--ground-ink'],
+      groundInkSoft: ground['--ground-ink-soft'],
+      groundOnAccent: ground['--ground-on-accent'],
+      walls: {
+        top: base['--wall-top'],
+        right: base['--wall-right'],
+        bottom: base['--wall-bottom'],
+        left: base['--wall-left'],
+      },
+      sky: { day, dawn, dusk, night },
+    };
+  };
+  const light = collect('light');
+  const dark = collect('dark');
+  return light && dark ? { id: `${id}-custom`, name, light, dark } : null;
 }
 
 function ColorField({ color, onChange }: { color: string; onChange: (color: string) => void }) {
