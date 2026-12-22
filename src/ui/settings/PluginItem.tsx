@@ -19,6 +19,7 @@ import {
 } from '../../plugins/manifest.ts';
 import {
   load,
+  setCompact,
   setConfigValue,
   setEnabled,
   setPlacement,
@@ -120,6 +121,13 @@ export function PluginItem({ plugin, status, onReview, handle, style, dragged, o
             value={sizeOf(manifest, plugin.size)!.name}
             options={manifest.widget.sizes.map(({ name, label }) => ({ value: name, label }))}
             onChange={(size) => void setSize(id, size).catch(console.error)}
+          />
+        )}
+        {manifest.widget?.compact && (
+          <Toggle
+            label={t('plugin.compact')}
+            checked={Boolean(plugin.compact)}
+            onChange={(compact) => void setCompact(id, compact).catch(console.error)}
           />
         )}
         <PluginConfig id={id} fields={manifest.settings} source={plugin.manifest} />

@@ -48,6 +48,10 @@ const STYLE = `
     position: absolute; top: 0; width: 1px; height: 1px; margin: 0; overflow: hidden;
     clip-path: inset(50%);
   }
+  .summary { margin: 6px 14px 2px; color: var(--atria-ink-soft); font-size: 13px; }
+  :root[data-compact='true'] ul,
+  :root[data-compact='true'] .clear { display: none; }
+  :root[data-compact='false'] .summary { display: none; }
 `;
 
 const GRIP =
@@ -68,6 +72,8 @@ const TEXTS = {
     moved: '{task}: {place} of {count}.',
     remove: 'Remove {task}',
     clear: 'Clear done tasks ({count})',
+    open: (/** @type {number} */ count) =>
+      count === 0 ? 'No open tasks' : count === 1 ? '1 open task' : `${count} open tasks`,
     failed: 'Not saved.',
   },
   fa: {
@@ -79,6 +85,8 @@ const TEXTS = {
     moved: '{task}: {place} از {count}.',
     remove: 'حذف {task}',
     clear: 'پاک کردن کارهای انجام‌شده ({count})',
+    open: (/** @type {number} */ count) =>
+      count === 0 ? 'کار بازی نمانده' : `${count.toLocaleString('fa')} کار باز`,
     failed: 'ذخیره نشد.',
   },
 };
@@ -179,12 +187,14 @@ export default {
     const clear = document.createElement('button');
     clear.type = 'button';
     clear.className = 'clear';
+    const summary = document.createElement('p');
+    summary.className = 'summary';
     const status = document.createElement('p');
     status.className = 'visually-hidden';
     status.setAttribute('role', 'status');
     const problem = document.createElement('p');
     problem.setAttribute('role', 'alert');
-    root.append(form, list, clear, status);
+    root.append(form, summary, list, clear, status);
 
     // Saving: one write at a time, always of the latest list.
     let queued = false;
@@ -240,6 +250,8 @@ export default {
       list.replaceChildren(...shown.map(item));
       list.hidden = shown.length === 0;
       const done = tasks.filter((task) => task.done).length;
+      const open = tasks.length - done;
+      summary.textContent = texts.open(open);
       clear.hidden = done === 0;
       clear.textContent = fill(texts.clear, { count: number.format(done) });
       if (focusId && focusPart) {

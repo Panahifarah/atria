@@ -7,7 +7,7 @@
   "author": "Atria",
   "icon": "icon.svg",
   "entry": "main.js",
-  "widget": { "placement": "bottom-left", "width": 280 },
+  "widget": { "placement": "bottom-left", "width": 280, "compact": true },
   "settings": [
     {
       "key": "work",

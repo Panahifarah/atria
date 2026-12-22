@@ -23,6 +23,8 @@ interface Running {
   widget: HTMLElement;
   /** The size the plugin was told about. Changing it needs no restart. */
   size: string | null;
+  /** Whether the plugin was told to show its compact view. Changing it needs no restart. */
+  compact: boolean;
   port: MessagePort;
   stop(): Promise<void>;
 }
@@ -36,6 +38,10 @@ interface Options {
   /** The user pressed the menu button of a widget. */
   onMenu(id: string, button: HTMLElement): void;
 }
+
+/** Whether a plugin's compact view is active (only when its manifest offers one). */
+const isCompact = (installed: InstalledPlugin, manifest: InstalledPlugin['manifest']) =>
+  Boolean(installed.compact && manifest.widget?.compact);
 
 /** The width of the widget in the size it has now. */
 const widthOf = ({ manifest, size }: InstalledPlugin) =>
@@ -196,6 +202,11 @@ export class PluginRuntime {
           current.size = size;
           send(current.port, { type: 'event', name: 'size', data: size });
         }
+        const compact = isCompact(installed, plugin.manifest);
+        if (compact !== current.compact) {
+          current.compact = compact;
+          send(current.port, { type: 'event', name: 'compact', data: compact });
+        }
         if (installed.position) this.#options.place(current.widget, installed.position);
         return;
       }
@@ -259,6 +270,7 @@ export class PluginRuntime {
     widget.dataset.widget = id;
     widget.style.width = `${widthOf(installed)}px`;
     const size = sizeOf(manifest, installed.size)?.name ?? null;
+    const compact = isCompact(installed, manifest);
     widget.style.order = String(order);
     widget.append(menu, frame);
 
@@ -294,6 +306,7 @@ export class PluginRuntime {
         settings,
         locale: locale(),
         size,
+        compact,
       };
       // A sandboxed frame has an opaque origin, which only "*" can address.
       frame.contentWindow?.postMessage(init, '*', [remote]);
@@ -339,6 +352,7 @@ export class PluginRuntime {
       frame,
       widget,
       size,
+      compact,
       port,
       stop: async () => {
         send(port, { type: 'deactivate' });

@@ -31,6 +31,8 @@ export interface InstalledPlugin {
   position?: FreePosition;
   /** The name of the size the user chose, among those the manifest offers. */
   size?: string;
+  /** Whether the user turned on the widget's compact view. */
+  compact?: boolean;
 }
 
 /** From 0 to 1, as shares of the space the widget leaves free. 1 is all the way right or down. */
@@ -72,6 +74,7 @@ export async function install(pkg: PluginPackage, source: PluginSource): Promise
         ...(previous?.placement && { placement: previous.placement }),
         ...(previous?.position && { position: previous.position }),
         ...(previous?.size && { size: previous.size }),
+        ...(previous?.compact && { compact: true }),
       };
       return previous
         ? current.map((plugin) => (plugin === previous ? next : plugin))
@@ -113,6 +116,17 @@ export const setPosition = (id: string, position: FreePosition) => patch(id, { p
 
 /** Chooses one of the sizes that the widget offers. */
 export const setSize = (id: string, size: string) => patch(id, { size });
+
+/** Turns a widget's compact view on or off. */
+export const setCompact = (id: string, compact: boolean) =>
+  updateList((plugins) =>
+    plugins.map((plugin) => {
+      if (plugin.id !== id) return plugin;
+      if (compact) return { ...plugin, compact: true };
+      const { compact: _cleared, ...rest } = plugin;
+      return rest;
+    }),
+  );
 
 /** Changes a plugin's place in the list, which is also the order of the widgets. */
 export const move = (id: string, index: number) =>

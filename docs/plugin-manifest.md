@@ -64,6 +64,7 @@ possible for `http://localhost` and `http://127.0.0.1`, with an optional port.
 | ----------- | -------------- | -------------------------------------------------------------------------------------- |
 | `placement` | `above-search` | `above-search`, `below-search`, `top-left`, `top-right`, `bottom-left`, `bottom-right` |
 | `width`     | `320`          | 120 to 640 pixels. Less when the window is narrow.                                     |
+| `compact`   | `false`        | `true` if the widget offers a compact summary view toggled from its menu and options.  |
 
 The user can move the widget to any of these or anywhere else. Its height follows the content, up to 480 pixels.
 

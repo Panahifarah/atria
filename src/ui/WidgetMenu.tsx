@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { t } from '../core/i18n.ts';
 import { localizeManifest, sizeOf } from '../plugins/manifest.ts';
-import { setSize, uninstall, type InstalledPlugin } from '../plugins/registry.ts';
+import { setCompact, setSize, uninstall, type InstalledPlugin } from '../plugins/registry.ts';
 
 interface Props {
   plugin: InstalledPlugin;
@@ -157,6 +157,15 @@ export function WidgetMenu({ plugin, button, onOptions, onMove, onClose }: Props
         </>
       ) : (
         <>
+          {manifest.widget?.compact && (
+            <button
+              type="button"
+              class="widget-menu-item"
+              onClick={() => void setCompact(plugin.id, !plugin.compact).catch(console.error)}
+            >
+              {t(plugin.compact ? 'widget.expand' : 'widget.compact')}
+            </button>
+          )}
           <button type="button" class="widget-menu-item" onClick={onOptions}>
             {t('plugin.options')}
           </button>

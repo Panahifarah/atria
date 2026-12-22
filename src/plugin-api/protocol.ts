@@ -12,6 +12,8 @@ export interface InitMessage {
   locale: { language: string; format: string; direction: 'ltr' | 'rtl' };
   /** The name of the widget's size, or null if it offers none. */
   size: string | null;
+  /** Whether the widget's compact view is on. */
+  compact: boolean;
 }
 
 export type HostMessage =

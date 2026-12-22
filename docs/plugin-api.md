@@ -98,12 +98,17 @@ property, which is why the example uses `?.`. Names and settings are translated 
 Shows the plugin on the page and returns the element to render into. A plugin has one widget. Without
 this call it runs invisibly. Atria follows the height of the element.
 
-### `atria.widget.size`
+### `atria.widget.size` and `atria.widget.compact`
 
-The name of the size the user chose for the widget, from `widget.sizes` in the
-[manifest](plugin-manifest.md#sizes), or `null` if the widget offers none. A `size` event follows each
-change, and the plugin keeps running. Atria before 0.4 does not have it, so read it as
-`atria.widget?.size`.
+`atria.widget.size` is the name of the size the user chose for the widget, from `widget.sizes` in
+the [manifest](plugin-manifest.md#sizes), or `null` if the widget offers none. A `size` event
+follows each change, and the plugin keeps running.
+
+`atria.widget.compact` is `true` when the user turned on the widget's compact view (for widgets that
+declare `"compact": true` in `widget`). Atria also sets `data-compact="true"` or `"false"` on the
+frame's `:root` element and sends a `compact` event on every toggle, without restarting the plugin.
+Older versions of Atria may not have these properties, so read them with `atria.widget?.size` and
+`atria.widget?.compact`.
 
 ### `atria.settings.get()`
 
@@ -177,6 +182,7 @@ Returns a function that removes the listener.
 | `theme`    | The theme        | The theme or background changed                                         |
 | `storage`  | `{ key, value }` | A stored value changed in any tab, including by this plugin in this one |
 | `size`     | The size's name  | The user chose another size for the widget                              |
+| `compact`  | `boolean`        | The user toggled the widget's compact view                              |
 
 ## Compatibility
 

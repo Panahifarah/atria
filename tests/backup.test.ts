@@ -6,6 +6,7 @@ import { replaceAll } from '../src/core/storage.ts';
 import { parseManifest } from '../src/plugins/manifest.ts';
 import {
   install,
+  setCompact,
   setConfigValue,
   setPlacement,
   setPosition,
@@ -210,4 +211,16 @@ test('images after the first come back with their size and focus; older files ha
   for (const images of ['no', [{ image: 'data:text/html;base64,PGI+' }], [null]]) {
     assert.throws(() => parse({ ...content, images }), /image/i);
   }
+});
+
+test('compact view is backed up only for plugins that offer it', async () => {
+  const compactable = pkg('compactable', { widget: { compact: true } });
+  await install(compactable, { type: 'development', url: 'http://localhost:1/' });
+  await install(clock, { type: 'bundled' });
+  await setCompact('compactable', true);
+  await setCompact('clock', true);
+  const content = JSON.parse(await (await createBackup()).text());
+  const parsed = parseBackup(JSON.stringify(content), [clock]);
+  assert.equal(parsed.plugins.find(({ manifest }) => manifest.id === 'compactable')?.compact, true);
+  assert.equal(parsed.plugins.find(({ manifest }) => manifest.id === 'clock')?.compact, undefined);
 });

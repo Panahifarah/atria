@@ -139,6 +139,15 @@ const STYLE = `
     position: absolute; top: 0; width: 1px; height: 1px; margin: 0; overflow: hidden;
     clip-path: inset(50%);
   }
+  :root[data-compact='true'] #root {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 8px 12px;
+  }
+  :root[data-compact='true'] .modes,
+  :root[data-compact='true'] .reset,
+  :root[data-compact='true'] .sessions { display: none; }
+  :root[data-compact='true'] .time { margin: 0; font-size: 26px; text-align: start; }
+  :root[data-compact='true'] .actions button { min-width: 72px; padding: 5px 12px; }
 `;
 
 const TEXTS = {
