@@ -240,3 +240,139 @@
   --sky-high: #0c1f3d;
   --sky-low: #1e3d66;
 }
+
+/* Spring green palette: fresh botanical greens, in both light and dark themes. */
+:root[data-palette='spring'] {
+  --ink: #183022;
+  --ink-soft: #466352;
+  --surface: #f6fcf8;
+  --surface-sunk: #e6f3ea;
+  --line: #c3dccb;
+  --on-accent: #ffffff;
+  --ground-ink: #183022;
+  --ground-ink-soft: #2e4d3a;
+  --ground-surface: rgb(246 252 248 / 0.62);
+  --ground-line: rgb(24 48 34 / 0.22);
+  --ground-on-accent: #ffffff;
+  --wall-top: #bfd9c6;
+  --wall-right: #cee4d4;
+  --wall-bottom: #e0f0e4;
+  --wall-left: #b4d1bc;
+  --spill: 46%;
+  --sky-high: #9fd2bc;
+  --sky-low: #daf2e5;
+}
+:root[data-palette='spring'][data-phase='dawn'] {
+  --sky-high: #aed3c3;
+  --sky-low: #e7f2df;
+}
+:root[data-palette='spring'][data-phase='dusk'] {
+  --sky-high: #a2ccb8;
+  --sky-low: #dcecd6;
+}
+:root[data-palette='spring'][data-phase='night'] {
+  --sky-high: #9ec4b5;
+  --sky-low: #c8e0d5;
+}
+:root[data-palette='spring'][data-scheme='dark'] {
+  --ink: #e7f6ec;
+  --ink-soft: #9cc2aa;
+  --surface: #13281c;
+  --surface-sunk: #1c3828;
+  --line: #315540;
+  --on-accent: #0e2217;
+  --wall-top: #0e2116;
+  --wall-right: #152e1f;
+  --wall-bottom: #1c3b29;
+  --wall-left: #11271a;
+  --spill: 24%;
+  --sky-high: #21543d;
+  --sky-low: #2c664a;
+}
+:root[data-palette='spring'][data-ground='dark'] {
+  --ground-ink: #eefaf2;
+  --ground-ink-soft: #c9e3d2;
+  --ground-surface: rgb(12 32 20 / 0.5);
+  --ground-line: rgb(238 250 242 / 0.24);
+  --ground-on-accent: #0e2217;
+}
+:root[data-palette='spring'][data-scheme='dark'][data-phase='dawn'] {
+  --sky-high: #23523e;
+  --sky-low: #3a6b4d;
+}
+:root[data-palette='spring'][data-scheme='dark'][data-phase='dusk'] {
+  --sky-high: #1e4a38;
+  --sky-low: #356146;
+}
+:root[data-palette='spring'][data-scheme='dark'][data-phase='night'] {
+  --sky-high: #0d291d;
+  --sky-low: #1f4a37;
+}
+
+/* Summer orange palette: warm sunlit amber and terracotta, in both light and dark themes. */
+:root[data-palette='summer'] {
+  --ink: #362012;
+  --ink-soft: #6e4e3a;
+  --surface: #fffaf5;
+  --surface-sunk: #f8ece1;
+  --line: #e4cbb6;
+  --on-accent: #ffffff;
+  --ground-ink: #362012;
+  --ground-ink-soft: #543624;
+  --ground-surface: rgb(255 250 245 / 0.62);
+  --ground-line: rgb(54 32 18 / 0.22);
+  --ground-on-accent: #ffffff;
+  --wall-top: #ebd0b7;
+  --wall-right: #f2dcc6;
+  --wall-bottom: #f8e9da;
+  --wall-left: #e4c5aa;
+  --spill: 46%;
+  --sky-high: #f0be8d;
+  --sky-low: #fce6cc;
+}
+:root[data-palette='summer'][data-phase='dawn'] {
+  --sky-high: #f0c4a0;
+  --sky-low: #fde7d4;
+}
+:root[data-palette='summer'][data-phase='dusk'] {
+  --sky-high: #ebb78f;
+  --sky-low: #fad9ba;
+}
+:root[data-palette='summer'][data-phase='night'] {
+  --sky-high: #dfba9b;
+  --sky-low: #f0d8c2;
+}
+:root[data-palette='summer'][data-scheme='dark'] {
+  --ink: #fcf0e6;
+  --ink-soft: #cfb19b;
+  --surface: #2c1b12;
+  --surface-sunk: #3c261a;
+  --line: #5c3d2c;
+  --on-accent: #26160d;
+  --wall-top: #24150d;
+  --wall-right: #301d12;
+  --wall-bottom: #3d2618;
+  --wall-left: #29180f;
+  --spill: 24%;
+  --sky-high: #6e3f1f;
+  --sky-low: #7d4d2a;
+}
+:root[data-palette='summer'][data-ground='dark'] {
+  --ground-ink: #fff5ec;
+  --ground-ink-soft: #ebd3c0;
+  --ground-surface: rgb(40 22 12 / 0.5);
+  --ground-line: rgb(255 245 236 / 0.24);
+  --ground-on-accent: #26160d;
+}
+:root[data-palette='summer'][data-scheme='dark'][data-phase='dawn'] {
+  --sky-high: #693c22;
+  --sky-low: #825132;
+}
+:root[data-palette='summer'][data-scheme='dark'][data-phase='dusk'] {
+  --sky-high: #66361c;
+  --sky-low: #804926;
+}
+:root[data-palette='summer'][data-scheme='dark'][data-phase='night'] {
+  --sky-high: #3b2011;
+  --sky-low: #5c341d;
+}

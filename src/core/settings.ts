@@ -3,7 +3,7 @@ import { ENGINE_IDS, isSearchTemplate, type EngineId } from './engines.ts';
 
 export const THEMES = ['system', 'light', 'dark'] as const;
 /** Defined in src/ui/tokens.css, where each is tested for contrast. The first is the default. */
-export const PALETTES = ['default', 'winter'] as const;
+export const PALETTES = ['default', 'winter', 'spring', 'summer'] as const;
 /** Defined in src/ui/tokens.css, where each is tested for contrast. The first is the default. */
 export const ACCENTS = ['indigo', 'teal', 'green', 'amber', 'violet'] as const;
 export const BACKGROUND_KINDS = ['default', 'color', 'image'] as const;

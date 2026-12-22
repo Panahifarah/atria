@@ -68,7 +68,7 @@ export function AppearanceTab({ settings, onChange }: Props) {
           ]}
           onChange={(theme) => onChange((current) => ({ ...current, theme }))}
         />
-        <Choice
+        <Select
           label={t('palette')}
           value={settings.palette}
           options={PALETTES.map((value) => ({ value, label: t(`palette.${value}`) }))}

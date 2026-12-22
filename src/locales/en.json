@@ -31,6 +31,8 @@
   "palette": "Palette",
   "palette.default": "Default",
   "palette.winter": "Winter ice",
+  "palette.spring": "Spring green",
+  "palette.summer": "Summer orange",
   "accent": "Accent color",
   "accent.indigo": "Indigo",
   "accent.teal": "Teal",
