@@ -7,6 +7,7 @@ import { parseManifest } from '../src/plugins/manifest.ts';
 import {
   install,
   setBackgroundOpacity,
+  setCompact,
   setConfigValue,
   setPlacement,
   setPosition,
@@ -223,4 +224,16 @@ test('a widget background opacity is backed up and validated on restore', async 
     content.plugins[0].backgroundOpacity = bad;
     assert.equal(parse(content).plugins[0]?.backgroundOpacity, undefined, String(bad));
   }
+});
+
+test('compact view is backed up only for plugins that offer it', async () => {
+  const compactable = pkg('compactable', { widget: { compact: true } });
+  await install(compactable, { type: 'development', url: 'http://localhost:1/' });
+  await install(clock, { type: 'bundled' });
+  await setCompact('compactable', true);
+  await setCompact('clock', true);
+  const content = JSON.parse(await (await createBackup()).text());
+  const parsed = parseBackup(JSON.stringify(content), [clock]);
+  assert.equal(parsed.plugins.find(({ manifest }) => manifest.id === 'compactable')?.compact, true);
+  assert.equal(parsed.plugins.find(({ manifest }) => manifest.id === 'clock')?.compact, undefined);
 });

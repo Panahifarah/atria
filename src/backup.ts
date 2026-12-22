@@ -41,6 +41,7 @@ interface RestoredPlugin {
   position?: FreePosition;
   size?: string;
   backgroundOpacity?: number;
+  compact?: boolean;
   config: Values;
   data: Values;
 }
@@ -81,6 +82,7 @@ export async function createBackup(): Promise<Blob> {
           position,
           size,
           backgroundOpacity,
+          compact,
         }) => ({
           id,
           bundled: source.type === 'bundled',
@@ -89,6 +91,7 @@ export async function createBackup(): Promise<Blob> {
           position,
           size,
           backgroundOpacity,
+          compact,
           config: await read(KEYS.pluginConfig(id)),
           data: await read(KEYS.pluginData(id)),
           // A plugin under development comes back as a copy of the code that ran last.
@@ -228,6 +231,7 @@ function parsePlugin(raw: Values, id: string, bundled: PluginPackage[]): Restore
       Number.isFinite(raw.backgroundOpacity) &&
       raw.backgroundOpacity >= 0 &&
       raw.backgroundOpacity <= 100 && { backgroundOpacity: Math.round(raw.backgroundOpacity) }),
+    ...(raw.compact === true && manifest.widget?.compact && { compact: true }),
   };
 }
 
@@ -313,6 +317,7 @@ const toInstalled = (plugin: RestoredPlugin): InstalledPlugin => ({
   ...(plugin.backgroundOpacity !== undefined && {
     backgroundOpacity: plugin.backgroundOpacity,
   }),
+  ...(plugin.compact && { compact: true }),
 });
 
 const ICON = /^data:image\/(?:svg\+xml|png|webp);base64,[A-Za-z0-9+/]+=*$/;

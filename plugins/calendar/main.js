@@ -6,6 +6,8 @@ const STYLE = `
     padding: 12px; border-radius: var(--atria-radius); background: var(--atria-surface);
     box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--atria-line) 50%, transparent);
   }
+  [hidden] { display: none !important; }
+  :root[data-compact='true'] #root { padding: 10px 12px; }
   header { display: flex; align-items: center; gap: 4px; padding-inline-start: 6px; }
   hgroup { margin-inline-end: auto; min-width: 0; }
   h2 { margin: 0; font-size: 17px; font-weight: 500; line-height: 1.25; }
@@ -339,28 +341,44 @@ export default {
       const month = monthOf(cursor ?? now, calendar);
       shown = month.first.getTime();
       const offset = (month.first.getDay() - start + 7) % 7;
-      title.textContent = month.first.toLocaleDateString(language, {
-        calendar,
-        month: 'long',
-        year: 'numeric',
-      });
+      const compact = atria.widget?.compact === true;
       const otherCalendar = calendar === 'persian' ? 'gregory' : 'persian';
-      subtitle.textContent = new Intl.DateTimeFormat(language, {
-        calendar: otherCalendar,
-        month: 'long',
-        year: 'numeric',
-      }).formatRange(month.first, shift(month.next, -1));
       const other = new Intl.DateTimeFormat(language, {
         calendar: otherCalendar,
         dateStyle: 'long',
       });
       const todayParts = [other.format(now), ...(iran ? [hijriText(now)] : [])].filter(Boolean);
+      const todayHolidays = iran ? holidaysOf(now).map(holidayName) : [];
+      today.hidden = compact;
+      previous.hidden = compact;
+      next.hidden = compact;
+      table.hidden = compact;
+      footer.hidden = compact;
+      if (compact) {
+        title.textContent = now.toLocaleDateString(language, {
+          calendar,
+          weekday: 'long',
+          day: 'numeric',
+          month: 'long',
+        });
+        subtitle.textContent = [...todayParts, ...todayHolidays].join(persian ? '، ' : ', ');
+      } else {
+        title.textContent = month.first.toLocaleDateString(language, {
+          calendar,
+          month: 'long',
+          year: 'numeric',
+        });
+        subtitle.textContent = new Intl.DateTimeFormat(language, {
+          calendar: otherCalendar,
+          month: 'long',
+          year: 'numeric',
+        }).formatRange(month.first, shift(month.next, -1));
+      }
       const todayLine = document.createElement('p');
       todayLine.textContent = texts.todayIs.replace(
         '{date}',
         todayParts.join(persian ? '، ' : ', '),
       );
-      const todayHolidays = iran ? holidaysOf(now).map(holidayName) : [];
       const holidayLine = document.createElement('p');
       holidayLine.textContent = todayHolidays.join(persian ? '، ' : ', ');
       footer.replaceChildren(todayLine, ...(todayHolidays.length ? [holidayLine] : []));
@@ -435,6 +453,7 @@ export default {
     };
     today.onclick = () => browse(null, true);
     atria.on('settings', () => browse(null));
+    atria.on('compact', render);
     const onVisible = () => {
       if (document.visibilityState === 'visible' && rendered !== new Date().toDateString())
         render();

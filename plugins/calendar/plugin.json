@@ -7,7 +7,7 @@
   "author": "Atria",
   "icon": "icon.svg",
   "entry": "main.js",
-  "widget": { "placement": "top-right", "width": 308 },
+  "widget": { "placement": "top-right", "width": 308, "compact": true },
   "settings": [
     {
       "key": "calendar",

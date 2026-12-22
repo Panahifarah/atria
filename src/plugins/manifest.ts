@@ -138,17 +138,21 @@ function parseWidget(value: unknown, errors: string[]): PluginManifest['widget']
     errors.push('"widget" must be an object.');
     return undefined;
   }
-  const { placement = 'above-search', width = WIDGET_WIDTH.default } = value;
+  const { placement = 'above-search', width = WIDGET_WIDTH.default, compact } = value;
   if (!PLACEMENTS.includes(placement as Placement)) {
     errors.push(`"widget.placement" must be one of ${PLACEMENTS.join(', ')}.`);
   }
+  if (compact !== undefined && typeof compact !== 'boolean') {
+    errors.push('"widget.compact" must be true or false.');
+  }
+  const compactField = compact === true ? { compact: true } : {};
   const { min, max } = WIDGET_WIDTH;
   const sized = parseSizes(value.sizes, errors);
-  if (sized) return { placement: placement as Placement, ...sized };
+  if (sized) return { placement: placement as Placement, ...sized, ...compactField };
   if (typeof width !== 'number' || !(width >= min && width <= max)) {
     errors.push(`"widget.width" must be a number from ${min} to ${max}.`);
   }
-  return { placement: placement as Placement, width: width as number };
+  return { placement: placement as Placement, width: width as number, ...compactField };
 }
 
 /** Two to four sizes with names, labels and widths, of which at most one says it is the default. */

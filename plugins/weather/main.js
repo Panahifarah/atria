@@ -18,8 +18,13 @@ const DAYS = 4;
 const STYLE = `
   #root { padding: 14px 16px 10px; border-radius: var(--atria-radius); background: var(--atria-surface); }
   [hidden] { display: none !important; }
-  .place { display: flex; align-items: baseline; gap: 8px; margin: 0; }
+  .place { display: flex; align-items: center; gap: 8px; margin: 0; }
   .place h2 { flex: 1; min-width: 0; margin: 0; overflow: hidden; font-size: 15px; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
+  .compact { display: inline-flex; align-items: center; gap: 6px; flex: none; font-variant-numeric: tabular-nums; }
+  .compact svg { width: 18px; height: 18px; }
+  .compact-temp { font-size: 16px; font-weight: 500; unicode-bidi: isolate; direction: ltr; }
+  .compact-cond { color: var(--atria-ink-soft); font-size: 13px; max-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  :root[data-compact='true'] #root:has(.weather:not([hidden])) { padding: 10px 14px; }
   .now { display: flex; align-items: center; gap: 12px; margin-top: 6px; }
   .now svg { flex: none; width: 40px; height: 40px; }
   .temperature { font-size: 40px; font-weight: 300; line-height: 1; font-variant-numeric: tabular-nums; }
@@ -350,18 +355,25 @@ export default {
     const root = atria.ui.registerWidget();
     root.innerHTML = `
       <section class="weather" hidden>
-        <div class="place"><h2></h2></div>
+        <div class="place">
+          <h2></h2>
+          <span class="compact" hidden>
+            <span class="compact-shape"></span>
+            <span class="compact-temp"></span>
+            <span class="compact-cond"></span>
+          </span>
+        </div>
         <div class="now">
           <span class="shape"></span>
           <span class="temperature"></span>
           <span class="condition"></span>
         </div>
         <ol aria-label="${text.forecast}"></ol>
-        <footer>
+        <footer class="meta">
           <p class="status" role="status"></p>
           <button type="button" class="change">${text.change}</button>
         </footer>
-        <footer><button type="button" class="source">${text.source}</button></footer>
+        <footer class="credit"><button type="button" class="source">${text.source}</button></footer>
       </section>
       <section class="search" hidden>
         <form role="search">
@@ -396,19 +408,27 @@ export default {
       if (searching || !city) return;
       $('h2').textContent = city.name;
       $('h2').title = [city.name, city.region].filter(Boolean).join(comma);
+      const compact = atria.widget?.compact === true;
       const current = cached?.key === key() ? cached : null;
       const now = $('.now');
-      now.hidden = !current;
-      $('ol').hidden = !current || !atria.settings.get().forecast;
+      now.hidden = !current || compact;
+      $('.compact').hidden = !current || !compact;
+      $('ol').hidden = !current || compact || !atria.settings.get().forecast;
+      $('.meta').hidden = compact && !!current;
+      $('.credit').hidden = compact;
       if (!current) {
         status.textContent = failed ? text.failed : text.loading;
         return;
       }
       const { weather } = current;
       const today = condition(weather.code, weather.day);
+      const formattedTemp = `${degrees.format(weather.temperature)}°`;
       $('.shape').innerHTML = icon(today.shape);
-      $('.temperature').textContent = `${degrees.format(weather.temperature)}°`;
+      $('.temperature').textContent = formattedTemp;
       $('.condition').textContent = today.label;
+      $('.compact-shape').innerHTML = icon(today.shape);
+      $('.compact-temp').textContent = formattedTemp;
+      $('.compact-cond').textContent = today.label;
       $('ol').innerHTML = '';
       for (const day of weather.days) {
         const { label, shape } = condition(day.code);
@@ -546,6 +566,7 @@ export default {
       render();
       void refresh();
     });
+    atria.on('compact', render);
 
     render();
     // Activation does not wait for the network; the stored weather is already on screen.

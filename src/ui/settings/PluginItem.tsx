@@ -19,6 +19,7 @@ import {
 import {
   load,
   setBackgroundOpacity,
+  setCompact,
   setConfigValue,
   setEnabled,
   setPlacement,
@@ -123,6 +124,13 @@ export function PluginItem({ plugin, status, onReview, handle, style, dragged, o
           />
         )}
         {manifest.widget && <BackgroundOpacityField id={id} value={plugin.backgroundOpacity} />}
+        {manifest.widget?.compact && (
+          <Toggle
+            label={t('plugin.compact')}
+            checked={Boolean(plugin.compact)}
+            onChange={(compact) => void setCompact(id, compact).catch(console.error)}
+          />
+        )}
         <PluginConfig id={id} fields={manifest.settings} source={plugin.manifest} />
         {plugin.manifest.permissions.includes('network') && <SitesContacted id={id} />}
         <PluginStorage id={id} name={name} />

@@ -67,6 +67,9 @@ test('invalid fields are reported', () => {
   rejects({ permissions: ['tabs'] }, /Unknown permission "tabs"/);
   rejects({ widget: { placement: 'middle' } }, /placement/);
   rejects({ widget: { width: 5000 } }, /width/);
+  rejects({ widget: { compact: 'yes' } }, /compact/);
+  assert.equal(parse({ widget: { compact: true } }).widget?.compact, true);
+  assert.equal(parse({ widget: { compact: false } }).widget?.compact, undefined);
   assert.ok(!parseManifest([]).ok);
 });
 

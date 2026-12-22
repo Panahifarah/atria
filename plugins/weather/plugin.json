@@ -9,7 +9,7 @@
   "entry": "main.js",
   "permissions": ["network", "links"],
   "hosts": ["https://api.open-meteo.com", "https://geocoding-api.open-meteo.com"],
-  "widget": { "placement": "top-left", "width": 300 },
+  "widget": { "placement": "top-left", "width": 300, "compact": true },
   "settings": [
     {
       "key": "unit",

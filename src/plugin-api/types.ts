@@ -55,6 +55,8 @@ export interface PluginManifest {
     sizes?: WidgetSize[];
     /** The name of the size a widget has until the user picks another. */
     defaultSize?: string;
+    /** Whether the widget offers a compact summary view that the user can toggle. */
+    compact?: boolean;
   };
   settings: SettingField[];
   /** Translations of the texts above, by language tag such as `fa` or `pt-BR`. */
@@ -120,6 +122,8 @@ export interface AtriaEvents {
   storage: { key: string; value: unknown };
   /** The user chose another of the widget's sizes. Carries its name. */
   size: string;
+  /** The user toggled the widget's compact view. */
+  compact: boolean;
 }
 
 export interface AtriaApi {
@@ -137,10 +141,10 @@ export interface AtriaApi {
   readonly settings: { get(): SettingValues };
   readonly theme: { get(): PluginTheme };
   /**
-   * The name of the widget's current size, from `widget.sizes` in the manifest, or null without
-   * sizes. Atria before 0.4 does not have it.
+   * The widget's current size (from `widget.sizes`, or null without sizes) and whether its compact
+   * view is on. Older versions of Atria may not have these properties.
    */
-  readonly widget: { readonly size: string | null };
+  readonly widget: { readonly size: string | null; readonly compact: boolean };
   /** Private to this plugin. Values must be JSON-serializable. */
   readonly storage: {
     get(key: string): Promise<unknown>;

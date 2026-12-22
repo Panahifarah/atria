@@ -33,6 +33,8 @@ export interface InstalledPlugin {
   size?: string;
   /** Opacity of the widget's surface background, 0 to 100. Absent uses the theme default. */
   backgroundOpacity?: number;
+  /** Whether the user turned on the widget's compact view. */
+  compact?: boolean;
 }
 
 /** From 0 to 1, as shares of the space the widget leaves free. 1 is all the way right or down. */
@@ -77,6 +79,7 @@ export async function install(pkg: PluginPackage, source: PluginSource): Promise
         ...(previous?.backgroundOpacity !== undefined && {
           backgroundOpacity: previous.backgroundOpacity,
         }),
+        ...(previous?.compact && { compact: true }),
       };
       return previous
         ? current.map((plugin) => (plugin === previous ? next : plugin))
@@ -129,6 +132,17 @@ export const setBackgroundOpacity = (id: string, opacity: number | undefined) =>
         return rest;
       }
       return { ...plugin, backgroundOpacity: Math.round(Math.min(100, Math.max(0, opacity))) };
+    }),
+  );
+
+/** Turns a widget's compact view on or off. */
+export const setCompact = (id: string, compact: boolean) =>
+  updateList((plugins) =>
+    plugins.map((plugin) => {
+      if (plugin.id !== id) return plugin;
+      if (compact) return { ...plugin, compact: true };
+      const { compact: _cleared, ...rest } = plugin;
+      return rest;
     }),
   );
 

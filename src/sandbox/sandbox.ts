@@ -53,8 +53,9 @@ async function start(port: MessagePort, init: InitMessage): Promise<void> {
     theme: new Set(),
     storage: new Set(),
     size: new Set(),
+    compact: new Set(),
   };
-  let { settings, theme, size } = init;
+  let { settings, theme, size, compact } = init;
   let nextId = 0;
   let plugin: AtriaPlugin | undefined;
 
@@ -89,6 +90,7 @@ async function start(port: MessagePort, init: InitMessage): Promise<void> {
         if (data.name === 'settings') settings = data.data;
         if (data.name === 'theme') applyTheme((theme = data.data));
         if (data.name === 'size') size = data.data;
+        if (data.name === 'compact') applyCompact((compact = data.data));
         emit(data.name, data.data as never);
         break;
       case 'deactivate':
@@ -120,6 +122,9 @@ async function start(port: MessagePort, init: InitMessage): Promise<void> {
       get size() {
         return size;
       },
+      get compact() {
+        return compact;
+      },
     },
     theme: { get: () => theme },
     storage: {
@@ -140,6 +145,7 @@ async function start(port: MessagePort, init: InitMessage): Promise<void> {
   document.documentElement.lang = init.locale.language;
   document.documentElement.dir = init.locale.direction;
   applyTheme(theme);
+  applyCompact(compact);
   try {
     const module: { default?: AtriaPlugin } = globalThis.STORE_EDITION
       ? await included[init.plugin.id]!()
@@ -174,4 +180,8 @@ function applyTheme({ scheme, colors }: PluginTheme): void {
   style.setProperty('--atria-line', colors.line);
   style.setProperty('--atria-accent', colors.accent);
   style.setProperty('--atria-on-accent', colors.onAccent);
+}
+
+function applyCompact(compact: boolean): void {
+  document.documentElement.dataset.compact = String(compact);
 }

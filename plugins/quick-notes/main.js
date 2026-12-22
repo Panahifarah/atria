@@ -9,6 +9,7 @@ const STYLE = `
     background: var(--atria-surface);
   }
   textarea::placeholder { color: var(--atria-ink-soft); opacity: 1; }
+  :root[data-compact='true'] textarea { min-height: 44px; max-height: 64px; padding: 10px 12px; }
   p { margin: 6px 14px 0; }
 `;
 const TEXTS = {

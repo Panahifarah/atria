@@ -15,6 +15,7 @@ import {
   load,
   move,
   setBackgroundOpacity,
+  setCompact,
   setConfigValue,
   setEnabled,
   setPlacement,
@@ -75,6 +76,7 @@ test('replacing a plugin keeps its settings, data and placement', async () => {
   await install(pkg('a'), FOLDER);
   await setPlacement('a', 'top-left');
   await setBackgroundOpacity('a', 30);
+  await setCompact('a', true);
   await setConfigValue('a', 'size', 3);
   await handleRequest(caller('a'), 'storage.set', ['note', 'hi']);
   await install(pkg('a', { version: '2.0.0' }, 'new code'), FOLDER);
@@ -86,6 +88,9 @@ test('replacing a plugin keeps its settings, data and placement', async () => {
   assert.equal(plugin.backgroundOpacity, 30);
   await setBackgroundOpacity('a', undefined);
   assert.equal((await listInstalled())[0]?.backgroundOpacity, undefined);
+  assert.equal(plugin.compact, true);
+  await setCompact('a', false);
+  assert.equal((await listInstalled())[0]?.compact, undefined);
   assert.deepEqual(stored.get('plugin-config:a'), { size: 3 });
   assert.equal(await handleRequest(caller('a'), 'storage.get', ['note']), 'hi');
   assert.equal((await load(plugin)).code, 'new code');
