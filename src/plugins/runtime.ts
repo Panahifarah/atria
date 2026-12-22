@@ -23,6 +23,8 @@ interface Running {
   widget: HTMLElement;
   /** The size the plugin was told about. Changing it needs no restart. */
   size: string | null;
+  /** The surface background opacity (0 to 100) the plugin was told about. */
+  backgroundOpacity: number | undefined;
   port: MessagePort;
   stop(): Promise<void>;
 }
@@ -45,6 +47,15 @@ export const placementOf = (plugin: InstalledPlugin): Placement | 'free' =>
   plugin.position
     ? 'free'
     : (plugin.placement ?? plugin.manifest.widget?.placement ?? 'above-search');
+
+/** Replaces the alpha channel of an `rgb(...)` / `rgba(...)` color with `opacity` (0 to 100). */
+export function withSurfaceOpacity(color: string, opacity: number | undefined): string {
+  if (opacity === undefined) return color;
+  const alpha = Math.round(Math.min(100, Math.max(0, opacity))) / 100;
+  const match = /^rgba?\(\s*(\d+(?:\.\d+)?)[,\s]+(\d+(?:\.\d+)?)[,\s]+(\d+(?:\.\d+)?)/.exec(color);
+  if (!match) return color;
+  return `rgb(${match[1]} ${match[2]} ${match[3]} / ${alpha})`;
+}
 
 /**
  * Runs each enabled plugin in its own sandboxed frame and keeps the frames in step with the list
@@ -103,13 +114,27 @@ export class PluginRuntime {
     return this.sync(this.#plugins);
   }
 
+  /** The theme as seen by one plugin, with its own surface opacity applied if chosen. */
+  #themeFor(opacity: number | undefined): PluginTheme {
+    const base = this.#options.theme();
+    if (opacity === undefined) return base;
+    return {
+      ...base,
+      colors: {
+        ...base.colors,
+        surface: withSurfaceOpacity(base.colors.surface, opacity),
+      },
+    };
+  }
+
   /** Tells the running plugins about a new look. The same one again would only cost them work. */
   broadcastTheme(): void {
-    const data = this.#options.theme();
-    const theme = canonicalJson(data);
+    const base = this.#options.theme();
+    const theme = canonicalJson(base);
     if (theme === this.#theme) return;
     this.#theme = theme;
-    for (const { port, frame } of this.#running.values()) {
+    for (const { port, frame, backgroundOpacity } of this.#running.values()) {
+      const data = this.#themeFor(backgroundOpacity);
       frame.style.colorScheme = data.scheme;
       send(port, { type: 'event', name: 'theme', data });
     }
@@ -196,6 +221,14 @@ export class PluginRuntime {
           current.size = size;
           send(current.port, { type: 'event', name: 'size', data: size });
         }
+        if (installed.backgroundOpacity !== current.backgroundOpacity) {
+          current.backgroundOpacity = installed.backgroundOpacity;
+          send(current.port, {
+            type: 'event',
+            name: 'theme',
+            data: this.#themeFor(current.backgroundOpacity),
+          });
+        }
         if (installed.position) this.#options.place(current.widget, installed.position);
         return;
       }
@@ -228,7 +261,7 @@ export class PluginRuntime {
     const { id } = installed;
     const { manifest, granted } = plugin;
     const settings = resolveConfig(manifest.settings, await read(KEYS.pluginConfig(id)));
-    const theme = this.#options.theme();
+    const theme = this.#themeFor(installed.backgroundOpacity);
     const { port1: port, port2: remote } = new MessageChannel();
     followPointer();
 
@@ -339,6 +372,7 @@ export class PluginRuntime {
       frame,
       widget,
       size,
+      backgroundOpacity: installed.backgroundOpacity,
       port,
       stop: async () => {
         send(port, { type: 'deactivate' });

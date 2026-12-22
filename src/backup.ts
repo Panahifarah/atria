@@ -40,6 +40,7 @@ interface RestoredPlugin {
   placement?: Placement;
   position?: FreePosition;
   size?: string;
+  backgroundOpacity?: number;
   config: Values;
   data: Values;
 }
@@ -70,13 +71,24 @@ export async function createBackup(): Promise<Blob> {
   const plugins = (
     await Promise.all(
       (await listInstalled()).map(
-        async ({ id, source, manifest, icon, enabled, placement, position, size }) => ({
+        async ({
+          id,
+          source,
+          manifest,
+          icon,
+          enabled,
+          placement,
+          position,
+          size,
+          backgroundOpacity,
+        }) => ({
           id,
           bundled: source.type === 'bundled',
           enabled,
           placement,
           position,
           size,
+          backgroundOpacity,
           config: await read(KEYS.pluginConfig(id)),
           data: await read(KEYS.pluginData(id)),
           // A plugin under development comes back as a copy of the code that ran last.
@@ -212,6 +224,10 @@ function parsePlugin(raw: Values, id: string, bundled: PluginPackage[]): Restore
     // Only a size that this version of the plugin still offers.
     ...(typeof raw.size === 'string' &&
       manifest.widget?.sizes?.some(({ name }) => name === raw.size) && { size: raw.size }),
+    ...(typeof raw.backgroundOpacity === 'number' &&
+      Number.isFinite(raw.backgroundOpacity) &&
+      raw.backgroundOpacity >= 0 &&
+      raw.backgroundOpacity <= 100 && { backgroundOpacity: Math.round(raw.backgroundOpacity) }),
   };
 }
 
@@ -294,6 +310,9 @@ const toInstalled = (plugin: RestoredPlugin): InstalledPlugin => ({
   ...(plugin.placement && { placement: plugin.placement }),
   ...(plugin.position && { position: plugin.position }),
   ...(plugin.size && { size: plugin.size }),
+  ...(plugin.backgroundOpacity !== undefined && {
+    backgroundOpacity: plugin.backgroundOpacity,
+  }),
 });
 
 const ICON = /^data:image\/(?:svg\+xml|png|webp);base64,[A-Za-z0-9+/]+=*$/;

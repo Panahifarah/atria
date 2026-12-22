@@ -146,6 +146,7 @@
   "plugin.sitesLast": "Last: {time}.",
   "plugin.sitesRefused": "Not allowed: {count}.",
   "plugin.size": "Size",
+  "plugin.backgroundOpacity": "Background opacity",
   "plugin.storage": "Saved data: {used} of {limit}.",
   "plugin.storageNearly": "Almost full. Once it is full, {name} cannot save more.",
   "plugin.storageFull": "Full. {name} cannot save more until something it saved is removed.",

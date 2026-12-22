@@ -31,6 +31,8 @@ export interface InstalledPlugin {
   position?: FreePosition;
   /** The name of the size the user chose, among those the manifest offers. */
   size?: string;
+  /** Opacity of the widget's surface background, 0 to 100. Absent uses the theme default. */
+  backgroundOpacity?: number;
 }
 
 /** From 0 to 1, as shares of the space the widget leaves free. 1 is all the way right or down. */
@@ -72,6 +74,9 @@ export async function install(pkg: PluginPackage, source: PluginSource): Promise
         ...(previous?.placement && { placement: previous.placement }),
         ...(previous?.position && { position: previous.position }),
         ...(previous?.size && { size: previous.size }),
+        ...(previous?.backgroundOpacity !== undefined && {
+          backgroundOpacity: previous.backgroundOpacity,
+        }),
       };
       return previous
         ? current.map((plugin) => (plugin === previous ? next : plugin))
@@ -113,6 +118,10 @@ export const setPosition = (id: string, position: FreePosition) => patch(id, { p
 
 /** Chooses one of the sizes that the widget offers. */
 export const setSize = (id: string, size: string) => patch(id, { size });
+
+/** Sets the opacity (0 to 100) of the widget's surface background. */
+export const setBackgroundOpacity = (id: string, opacity: number) =>
+  patch(id, { backgroundOpacity: Math.round(Math.min(100, Math.max(0, opacity))) });
 
 /** Changes a plugin's place in the list, which is also the order of the widgets. */
 export const move = (id: string, index: number) =>

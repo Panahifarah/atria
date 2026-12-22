@@ -19,6 +19,7 @@ import {
 } from '../../plugins/manifest.ts';
 import {
   load,
+  setBackgroundOpacity,
   setConfigValue,
   setEnabled,
   setPlacement,
@@ -121,6 +122,23 @@ export function PluginItem({ plugin, status, onReview, handle, style, dragged, o
             options={manifest.widget.sizes.map(({ name, label }) => ({ value: name, label }))}
             onChange={(size) => void setSize(id, size).catch(console.error)}
           />
+        )}
+        {manifest.widget && (
+          <label class="field field-row">
+            <span>{t('plugin.backgroundOpacity')}</span>
+            <input
+              type="range"
+              min="0"
+              max="100"
+              step="5"
+              value={plugin.backgroundOpacity ?? 55}
+              onInput={(event) =>
+                void setBackgroundOpacity(id, event.currentTarget.valueAsNumber).catch(
+                  console.error,
+                )
+              }
+            />
+          </label>
         )}
         <PluginConfig id={id} fields={manifest.settings} source={plugin.manifest} />
         {plugin.manifest.permissions.includes('network') && <SitesContacted id={id} />}

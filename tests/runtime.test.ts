@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { beforeEach, mock, test } from 'node:test';
 import { stored } from './fake-chrome.ts';
-import { PluginRuntime, type PluginStatus } from '../src/plugins/runtime.ts';
+import { PluginRuntime, withSurfaceOpacity, type PluginStatus } from '../src/plugins/runtime.ts';
 import { parseManifest } from '../src/plugins/manifest.ts';
 import type { InstalledPlugin } from '../src/plugins/registry.ts';
 
@@ -89,4 +89,16 @@ test('uninstalling a plugin clears its status', async () => {
   calls.length = 0;
   await runtime.sync([]);
   assert.deepEqual(calls, [['broken', null]]);
+});
+
+test('surface opacity adjusts the alpha channel of rgb and rgba colors', () => {
+  assert.equal(
+    withSurfaceOpacity('rgba(255, 255, 255, 0.55)', undefined),
+    'rgba(255, 255, 255, 0.55)',
+  );
+  assert.equal(withSurfaceOpacity('rgba(255, 255, 255, 0.55)', 0), 'rgb(255 255 255 / 0)');
+  assert.equal(withSurfaceOpacity('rgba(255, 255, 255, 0.55)', 80), 'rgb(255 255 255 / 0.8)');
+  assert.equal(withSurfaceOpacity('rgb(20 16 40 / 0.45)', 100), 'rgb(20 16 40 / 1)');
+  assert.equal(withSurfaceOpacity('rgb(20 16 40 / 0.45)', 150), 'rgb(20 16 40 / 1)');
+  assert.equal(withSurfaceOpacity('rgb(20 16 40 / 0.45)', -10), 'rgb(20 16 40 / 0)');
 });

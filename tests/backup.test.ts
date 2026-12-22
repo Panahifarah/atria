@@ -6,6 +6,7 @@ import { replaceAll } from '../src/core/storage.ts';
 import { parseManifest } from '../src/plugins/manifest.ts';
 import {
   install,
+  setBackgroundOpacity,
   setConfigValue,
   setPlacement,
   setPosition,
@@ -209,5 +210,17 @@ test('images after the first come back with their size and focus; older files ha
   assert.deepEqual(parse(older).more, []);
   for (const images of ['no', [{ image: 'data:text/html;base64,PGI+' }], [null]]) {
     assert.throws(() => parse({ ...content, images }), /image/i);
+  }
+});
+
+test('a widget background opacity is backed up and validated on restore', async () => {
+  await install(clock, { type: 'bundled' });
+  await setBackgroundOpacity('clock', 25);
+  const content = JSON.parse(await (await createBackup()).text());
+  assert.equal(parse(content).plugins[0]?.backgroundOpacity, 25);
+
+  for (const bad of [-5, 105, '50', null, NaN]) {
+    content.plugins[0].backgroundOpacity = bad;
+    assert.equal(parse(content).plugins[0]?.backgroundOpacity, undefined, String(bad));
   }
 });
