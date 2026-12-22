@@ -12,6 +12,8 @@ export interface InitMessage {
   locale: { language: string; format: string; direction: 'ltr' | 'rtl' };
   /** The name of the widget's size, or null if it offers none. */
   size: string | null;
+  /** The resolved `--atria-font` stack from the page. */
+  font?: string;
 }
 
 export type HostMessage =
@@ -20,6 +22,7 @@ export type HostMessage =
   | {
       [K in keyof AtriaEvents]: { type: 'event'; name: K; data: AtriaEvents[K] };
     }[keyof AtriaEvents]
+  | { type: 'font'; value: string }
   | { type: 'deactivate' };
 
 export type PluginMessage =

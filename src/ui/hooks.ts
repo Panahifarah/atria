@@ -191,6 +191,7 @@ export function usePlugins(
       slot,
       place: (frame, position) => layout.place(frame, position),
       theme: readPluginTheme,
+      font: readPluginFont,
       onStatus: (id, next) =>
         setStatus(({ [id]: _previous, ...rest }) => (next ? { ...rest, [id]: next } : rest)),
       onMenu: (id, button) => menu.current(id, button),
@@ -213,6 +214,10 @@ export function usePlugins(
 
   const repaint = useCallback(() => runtime.current?.broadcastTheme(), []);
   return { installed, status, repaint };
+}
+
+function readPluginFont(): string {
+  return document.documentElement.style.getPropertyValue('--atria-font').trim();
 }
 
 /** Plugins sit on the background, so they get the colors that are readable there. */

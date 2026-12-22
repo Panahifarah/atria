@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useId, useRef, useState } from 'preact/hooks';
 import { LANGUAGE_SETTINGS, nativeName, t } from '../../core/i18n.ts';
 import { pruneImages, removeImage, saveImage } from '../../core/image.ts';
 import { imagesOf, withImages } from '../../core/backgrounds.ts';
@@ -14,11 +14,14 @@ import {
 } from '../../core/palettes.ts';
 import {
   ACCENTS,
+  FONT_MODES,
+  isFontFamily,
   MAX_IMAGES,
   MAX_VEIL,
   PALETTES,
   type BackgroundImage,
   type BackgroundSettings,
+  type FontSettings,
   type Settings,
 } from '../../core/settings.ts';
 import { useBackgroundImage, type ChangeSettings } from '../hooks.ts';
@@ -132,6 +135,10 @@ export function AppearanceTab({ settings, onChange }: Props) {
           }))}
           onChange={(language) => onChange((current) => ({ ...current, language }))}
         />
+        <FontField
+          font={settings.font}
+          onChange={(font) => onChange((current) => ({ ...current, font }))}
+        />
         <Toggle
           label={t('page.hideButton')}
           hint={t('page.hideButtonHint')}
@@ -144,6 +151,133 @@ export function AppearanceTab({ settings, onChange }: Props) {
           }
         />
       </Section>
+    </>
+  );
+}
+
+interface LocalFontData {
+  family: string;
+}
+
+const queryLocalFonts = (): (() => Promise<LocalFontData[]>) | undefined =>
+  (window as Window & { queryLocalFonts?: () => Promise<LocalFontData[]> }).queryLocalFonts;
+
+function FontField(props: {
+  font: FontSettings;
+  onChange: (font: FontSettings) => Promise<boolean>;
+}) {
+  const { font, onChange } = props;
+  const listId = useId();
+  const [localDraft, setLocalDraft] = useState(false);
+  const [family, setFamily] = useState(font.family);
+  const [installed, setInstalled] = useState<string[] | null>(null);
+  const [error, setError] = useState('');
+  const mode = localDraft ? 'local' : font.mode;
+  const syncedMode = useRef(font.mode);
+  useEffect(() => {
+    setFamily(font.family);
+  }, [font.family]);
+  useEffect(() => {
+    if (syncedMode.current === font.mode) return;
+    syncedMode.current = font.mode;
+    setLocalDraft(false);
+  }, [font.mode]);
+
+  const applyFamily = (raw: string) => {
+    setFamily(raw);
+    setError('');
+    const trimmed = raw.trim();
+    if (!trimmed) return;
+    if (!isFontFamily(trimmed)) {
+      setError(t('font.invalid'));
+      return;
+    }
+    setLocalDraft(false);
+    void onChange({ mode: 'local', family: trimmed });
+  };
+
+  const loadLocalFonts = async () => {
+    const query = queryLocalFonts();
+    if (!query) return;
+    setError('');
+    try {
+      const fonts = await query();
+      const families = [...new Set(fonts.map((item) => item.family).filter(isFontFamily))].sort(
+        (a, b) => a.localeCompare(b),
+      );
+      setInstalled(families);
+    } catch {
+      setError(t('font.declined'));
+    }
+  };
+
+  return (
+    <>
+      <Choice
+        label={t('font')}
+        value={mode}
+        options={FONT_MODES.map((value) => ({ value, label: t(`font.${value}`) }))}
+        onChange={(next) => {
+          setError('');
+          if (next === 'local') {
+            if (isFontFamily(family)) {
+              setLocalDraft(false);
+              void onChange({ mode: 'local', family: family.trim() });
+            } else {
+              setLocalDraft(true);
+            }
+          } else {
+            setLocalDraft(false);
+            void onChange({ mode: next, family: font.family });
+          }
+        }}
+      />
+      {mode === 'local' && (
+        <>
+          <label class="field">
+            <span>{t('font.family')}</span>
+            <input
+              type="text"
+              list={installed?.length ? listId : undefined}
+              placeholder={t('font.placeholder')}
+              value={family}
+              aria-invalid={error ? 'true' : undefined}
+              onInput={(event) => applyFamily(event.currentTarget.value)}
+            />
+            <small>{t('font.hint')}</small>
+          </label>
+          {installed && installed.length > 0 && (
+            <>
+              <datalist id={listId}>
+                {installed.map((name) => (
+                  <option key={name} value={name} />
+                ))}
+              </datalist>
+              <Select
+                label={t('font.installed')}
+                value={installed.includes(family.trim()) ? family.trim() : ''}
+                options={[
+                  { value: '', label: t('font.choose') },
+                  ...installed.map((name) => ({ value: name, label: name })),
+                ]}
+                onChange={(selected) => {
+                  if (selected) applyFamily(selected);
+                }}
+              />
+            </>
+          )}
+          {queryLocalFonts() && !installed && (
+            <button type="button" class="button" onClick={() => void loadLocalFonts()}>
+              {t('font.loadLocal')}
+            </button>
+          )}
+          {error && (
+            <p class="error" role="alert">
+              {error}
+            </p>
+          )}
+        </>
+      )}
     </>
   );
 }

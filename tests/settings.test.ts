@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { canonicalJson, sameJson } from '../src/core/json.ts';
-import { paintFrom, phaseAt, resolveGround, resolveScheme } from '../src/core/paint.ts';
+import { fontStack, paintFrom, phaseAt, resolveGround, resolveScheme } from '../src/core/paint.ts';
 import { DEFAULT_SETTINGS, normalizeSettings } from '../src/core/settings.ts';
 
 test('missing or unusable settings become the defaults', () => {
@@ -69,4 +69,25 @@ test('the palette is one of those tested, and is part of the look', () => {
   }
   for (const palette of ['autumn', 'blue', 3, null])
     assert.equal(normalizeSettings({ palette }).palette, 'default', String(palette));
+});
+
+test('font choices are validated and turn into a safe CSS font stack', () => {
+  assert.deepEqual(DEFAULT_SETTINGS.font, { mode: 'default', family: '' });
+  assert.equal(fontStack(DEFAULT_SETTINGS.font), null);
+  assert.equal(fontStack({ mode: 'system', family: '' }), 'system-ui, sans-serif');
+  assert.equal(
+    fontStack({ mode: 'local', family: 'IRANSans' }),
+    `"IRANSans", 'Jost', 'Vazirmatn', system-ui, sans-serif`,
+  );
+
+  // Local mode without a valid font name falls back to default.
+  assert.equal(normalizeSettings({ font: { mode: 'local', family: '' } }).font.mode, 'default');
+  assert.equal(
+    normalizeSettings({ font: { mode: 'local', family: 'Arial; color: red' } }).font.mode,
+    'default',
+  );
+  assert.deepEqual(normalizeSettings({ font: { mode: 'local', family: '  Vazir  ' } }).font, {
+    mode: 'local',
+    family: 'Vazir',
+  });
 });

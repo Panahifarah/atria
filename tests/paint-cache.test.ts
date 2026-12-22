@@ -33,6 +33,9 @@ test('a missing or damaged look is not used', () => {
     JSON.stringify({ ...valid, kind: 'video' }),
     JSON.stringify({ ...valid, palette: 'autumn' }),
     JSON.stringify({ ...valid, accent: 'red; }' }),
+    JSON.stringify({ ...valid, font: { mode: 'local', family: '' } }),
+    JSON.stringify({ ...valid, font: { mode: 'local', family: 'Arial; }' } }),
+    JSON.stringify({ ...valid, font: { mode: 'web', family: 'Inter' } }),
     JSON.stringify({ ...valid, color: 'red; }' }),
     JSON.stringify({ ...valid, luminance: 2 }),
     JSON.stringify({ ...valid, veil: '20' }),
@@ -55,4 +58,6 @@ test('a look cached before accents could be chosen is still used, with the first
     cache(JSON.stringify({ ...older, palette }));
     assert.equal(cachedPaint()?.palette, palette);
   }
+  cache(JSON.stringify({ ...older, font: { mode: 'local', family: 'Inter' } }));
+  assert.deepEqual(cachedPaint()?.font, { mode: 'local', family: 'Inter' });
 });

@@ -8,6 +8,7 @@ import {
 } from './palettes.ts';
 
 export const THEMES = ['system', 'light', 'dark'] as const;
+export const FONT_MODES = ['default', 'system', 'local'] as const;
 /** Defined in src/ui/tokens.css, where each is tested for contrast. The first is the default. */
 export const PALETTES = BUILTIN_PALETTES;
 /** Defined in src/ui/tokens.css, where each is tested for contrast. The first is the default. */
@@ -21,6 +22,7 @@ export const MAX_IMAGES = 5;
 export const ROTATIONS = ['off', 'daily', 'tab'] as const;
 
 export type Theme = (typeof THEMES)[number];
+export type FontMode = (typeof FONT_MODES)[number];
 export type Palette = BuiltinPalette | (string & {});
 export type Accent = (typeof ACCENTS)[number];
 export type BackgroundKind = (typeof BACKGROUND_KINDS)[number];
@@ -59,6 +61,12 @@ export interface BackgroundSettings {
   rotate: Rotation;
 }
 
+export interface FontSettings {
+  mode: FontMode;
+  /** Name of a locally installed font family when `mode` is `local`. */
+  family: string;
+}
+
 export interface Settings {
   version: 1;
   language: LanguageSetting;
@@ -66,6 +74,7 @@ export interface Settings {
   palette: Palette;
   customPalettes: CustomPalette[];
   accent: Accent;
+  font: FontSettings;
   search: { engine: EngineId; customUrl: string; newTab: boolean };
   background: BackgroundSettings;
   interface: { quietSettingsButton: boolean };
@@ -85,6 +94,7 @@ export const DEFAULT_SETTINGS: Settings = {
   palette: 'default',
   customPalettes: [],
   accent: 'indigo',
+  font: { mode: 'default', family: '' },
   search: { engine: 'browser', customUrl: '', newTab: false },
   background: {
     kind: 'default',
@@ -122,6 +132,13 @@ const inRange = (value: unknown, min: number, max: number, fallback: number) =>
 export const isHexColor = (value: unknown): value is string =>
   typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value);
 
+/** A safe CSS font-family name: printable characters only, no quotes, braces or semicolons. */
+export const isFontFamily = (value: unknown): value is string =>
+  typeof value === 'string' &&
+  value.trim().length > 0 &&
+  value.trim().length <= 100 &&
+  /^[^"'\\;{}<>()[\]\r\n\t]+$/.test(value.trim());
+
 /**
  * Turns whatever was stored into valid settings. Anything missing or damaged falls back to its
  * default on its own, so one bad field never costs the user the rest of their setup.
@@ -130,6 +147,7 @@ export function normalizeSettings(stored: unknown): Settings {
   const d = DEFAULT_SETTINGS;
   const raw = asObject(stored);
   const search = asObject(raw.search);
+  const font = asObject(raw.font);
   const background = asObject(raw.background);
   const position = asObject(background.position);
   const ui = asObject(raw.interface);
@@ -146,6 +164,9 @@ export function normalizeSettings(stored: unknown): Settings {
     customPalettes.some(({ id }) => id === rawPalette)
       ? rawPalette
       : d.palette;
+  const fontFamily = isFontFamily(font.family) ? font.family.trim() : '';
+  const rawFontMode = oneOf(FONT_MODES, font.mode, d.font.mode);
+  const fontMode = rawFontMode === 'local' && !fontFamily ? d.font.mode : rawFontMode;
 
   return {
     version: 1,
@@ -154,6 +175,7 @@ export function normalizeSettings(stored: unknown): Settings {
     palette,
     customPalettes,
     accent: oneOf(ACCENTS, raw.accent, d.accent),
+    font: { mode: fontMode, family: fontFamily },
     search: {
       engine: engine === 'custom' && !customUrl ? d.search.engine : engine,
       customUrl,

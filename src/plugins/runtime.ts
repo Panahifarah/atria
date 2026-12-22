@@ -34,6 +34,7 @@ interface Options {
   /** Called for widgets in the slot `free`, after they were added and whenever the list changes. */
   place(frame: HTMLElement, position: FreePosition): void;
   theme(): PluginTheme;
+  font?(): string;
   onStatus(id: string, status: PluginStatus | null): void;
   /** The user pressed the menu button of a widget. */
   onMenu(id: string, button: HTMLElement): void;
@@ -71,8 +72,9 @@ export class PluginRuntime {
   /** The list and the language of the latest sync. */
   #plugins: InstalledPlugin[] = [];
   #locale = '';
-  /** The look that the running plugins were last told about. */
+  /** The look and font that the running plugins were last told about. */
   #theme = '';
+  #font = '';
 
   constructor(options: Options) {
     this.#options = options;
@@ -127,16 +129,24 @@ export class PluginRuntime {
     };
   }
 
-  /** Tells the running plugins about a new look. The same one again would only cost them work. */
+  /** Tells the running plugins about a new look or font. The same one again would only cost work. */
   broadcastTheme(): void {
     const base = this.#options.theme();
     const theme = canonicalJson(base);
-    if (theme === this.#theme) return;
-    this.#theme = theme;
-    for (const { port, frame, backgroundOpacity } of this.#running.values()) {
-      const data = this.#themeFor(backgroundOpacity);
-      frame.style.colorScheme = data.scheme;
-      send(port, { type: 'event', name: 'theme', data });
+    if (theme !== this.#theme) {
+      this.#theme = theme;
+      for (const { port, frame, backgroundOpacity } of this.#running.values()) {
+        const data = this.#themeFor(backgroundOpacity);
+        frame.style.colorScheme = data.scheme;
+        send(port, { type: 'event', name: 'theme', data });
+      }
+    }
+    const font = this.#options.font?.() ?? '';
+    if (font !== this.#font) {
+      this.#font = font;
+      for (const { port } of this.#running.values()) {
+        send(port, { type: 'font', value: font });
+      }
     }
   }
 
@@ -327,6 +337,7 @@ export class PluginRuntime {
         settings,
         locale: locale(),
         size,
+        font: this.#options.font?.() ?? '',
       };
       // A sandboxed frame has an opaque origin, which only "*" can address.
       frame.contentWindow?.postMessage(init, '*', [remote]);

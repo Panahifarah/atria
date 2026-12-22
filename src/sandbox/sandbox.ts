@@ -91,6 +91,9 @@ async function start(port: MessagePort, init: InitMessage): Promise<void> {
         if (data.name === 'size') size = data.data;
         emit(data.name, data.data as never);
         break;
+      case 'font':
+        applyFont(data.value);
+        break;
       case 'deactivate':
         try {
           await plugin?.deactivate?.();
@@ -140,6 +143,7 @@ async function start(port: MessagePort, init: InitMessage): Promise<void> {
   document.documentElement.lang = init.locale.language;
   document.documentElement.dir = init.locale.direction;
   applyTheme(theme);
+  applyFont(init.font ?? '');
   try {
     const module: { default?: AtriaPlugin } = globalThis.STORE_EDITION
       ? await included[init.plugin.id]!()
@@ -174,4 +178,10 @@ function applyTheme({ scheme, colors }: PluginTheme): void {
   style.setProperty('--atria-line', colors.line);
   style.setProperty('--atria-accent', colors.accent);
   style.setProperty('--atria-on-accent', colors.onAccent);
+}
+
+function applyFont(value: string): void {
+  const { style } = document.documentElement;
+  if (value) style.setProperty('--atria-font', value);
+  else style.removeProperty('--atria-font');
 }
