@@ -22,6 +22,9 @@ conformance: the checks below are mostly automated, and they cannot find every b
   Atria turns off every transition and animation, inside the included plugins too.
 - **Languages.** English and Persian, with a right-to-left layout for Persian.
 - **Color.** A choice never shows by color alone where a shape or weight can show it too.
+- **High contrast.** With Windows Contrast themes or another forced-colors mode, the chosen option,
+  the state of each switch, the chosen color and the edges of fields and buttons are drawn in your
+  own colors, in the included widgets too.
 
 The rules are in the [design guide](docs/design.md), which every included plugin follows.
 
@@ -32,6 +35,8 @@ The rules are in the [design guide](docs/design.md), which every included plugin
   widgets, in English and Persian, light and dark.
 - The contrast of every color in the themes is tested against what it sits on.
 - Browser tests use the page as a person would: by its roles and names, and with the keyboard.
+- A browser test turns on high contrast, with the colors really replaced, and checks that every
+  state above still shows.
 
 ## Supported browsers
 

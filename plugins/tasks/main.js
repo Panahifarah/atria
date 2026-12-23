@@ -16,6 +16,8 @@ const STYLE = `
   form input {
     display: block; width: 100%; height: 44px; padding: 0 14px; border: 0;
   }
+  /* In high contrast the field has no background of its own, so it needs an edge. */
+  @media (forced-colors: active) { form input { border: 1px solid CanvasText; } }
   ::placeholder { color: var(--atria-ink-soft); opacity: 1; }
   ul { display: grid; gap: 4px; margin: 4px 0 0; padding: 0; list-style: none; }
   li, .leaving {

@@ -248,6 +248,12 @@ label {
 .search:focus-within {
   background: var(--surface);
 }
+/* In high contrast the bar has no background of its own, so it needs an edge. */
+@media (forced-colors: active) {
+  .search {
+    border: 1px solid CanvasText;
+  }
+}
 /* Reached with the keyboard: the ring the design guide asks for, on the background around it. */
 .search[data-ring='true'] {
   outline: 2px solid var(--ground-accent);

@@ -165,6 +165,11 @@ accent, and a selection never shows by color alone where a shape or weight can s
 search bar shows its focus when it is reached with Tab or "/", and not when the page puts the focus
 there or typed letters go into it, where the caret is enough.
 
+In high contrast (`forced-colors: active`) the user's colors replace every background. What shows a
+state with a background, such as a choice, a switch or a chosen color, draws it there in system
+colors (`Highlight`, `HighlightText`, `CanvasText`), and a field or button without a border of its
+own gets a 1px one.
+
 A number is set with a stepper: a button on each side steps it by one and repeats while held, and
 the number between them can be typed. At a limit, a button stays where it is and can still have the
 focus, but it is drawn in `--ink-soft` and does nothing.

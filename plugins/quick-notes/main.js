@@ -11,6 +11,8 @@ const STYLE = `
   textarea::placeholder { color: var(--atria-ink-soft); opacity: 1; }
   :root[data-compact='true'] textarea { min-height: 44px; max-height: 64px; padding: 10px 12px; }
   p { margin: 6px 14px 0; }
+  /* In high contrast the field has no background of its own, so it needs an edge. */
+  @media (forced-colors: active) { textarea { border: 1px solid CanvasText; } }
 `;
 const TEXTS = {
   en: { label: 'Quick note', placeholder: 'Write a note', failed: 'Not saved.' },

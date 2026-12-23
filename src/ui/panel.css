@@ -624,3 +624,50 @@ small {
 .plugin-storage p {
   margin: 8px 0 0;
 }
+
+/*
+ * High contrast, such as Windows Contrast themes. The user's colors replace backgrounds, which is
+ * how choices, switches and swatches show their state, so those are drawn in system colors here.
+ */
+@media (forced-colors: active) {
+  .choice::before {
+    forced-color-adjust: none;
+    background: Highlight;
+  }
+  .choice :checked + span {
+    forced-color-adjust: none;
+    color: HighlightText;
+  }
+  .switch {
+    forced-color-adjust: none;
+    background: Canvas;
+    box-shadow: inset 0 0 0 1px CanvasText;
+  }
+  .switch::after {
+    background: CanvasText;
+  }
+  .switch:checked {
+    background: Highlight;
+    box-shadow: none;
+  }
+  .switch:checked::after {
+    background: HighlightText;
+  }
+  /* A color to choose shows as itself, and the chosen one has a ring in the user's highlight. */
+  .swatch,
+  .accent,
+  .thumbnail {
+    forced-color-adjust: none;
+    border-color: CanvasText;
+  }
+  .swatch[aria-pressed='true'],
+  .accent[aria-pressed='true'],
+  .thumbnail[aria-pressed='true'] {
+    box-shadow:
+      inset 0 0 0 2px Canvas,
+      inset 0 0 0 4px Highlight;
+  }
+  .button {
+    border: 1px solid ButtonBorder;
+  }
+}

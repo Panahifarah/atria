@@ -193,6 +193,11 @@ const STYLE = `
   }
   .modes button:hover { color: var(--atria-ink); }
   .modes button[aria-pressed=true] { color: var(--atria-on-accent); }
+  /* In high contrast the mark is drawn in the user's highlight, which would otherwise be dropped. */
+  @media (forced-colors: active) {
+    .modes::before { forced-color-adjust: none; background: Highlight; }
+    .modes button[aria-pressed=true] { forced-color-adjust: none; color: HighlightText; }
+  }
   .time {
     margin: 10px 0 8px; font-size: 52px; font-weight: 300; line-height: 1; text-align: center;
     font-variant-numeric: tabular-nums; unicode-bidi: isolate; direction: ltr;
