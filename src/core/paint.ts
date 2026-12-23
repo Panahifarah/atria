@@ -85,6 +85,7 @@ export const GROUND_COLORS = {
     ink: '#25213b',
     inkSoft: '#423d59',
     onAccent: '#ffffff',
+    surface: '#ffffff',
     accents: {
       indigo: '#3c4fa8',
       teal: '#00666a',
@@ -97,6 +98,7 @@ export const GROUND_COLORS = {
     ink: '#f4f2fb',
     inkSoft: '#d9d5ea',
     onAccent: '#1c1838',
+    surface: '#141028',
     accents: {
       indigo: '#ccd4ff',
       teal: '#a8e3e6',
@@ -107,7 +109,14 @@ export const GROUND_COLORS = {
   },
 } as const satisfies Record<
   Scheme,
-  { ink: string; inkSoft: string; onAccent: string; accents: Record<Settings['accent'], string> }
+  {
+    ink: string;
+    inkSoft: string;
+    onAccent: string;
+    /** The color of the surfaces that widgets and menus sit on, without its opacity. */
+    surface: string;
+    accents: Record<Settings['accent'], string>;
+  }
 >;
 
 /** WCAG relative luminance of the two ground inks: dark on the light ground, light on the dark. */
@@ -141,12 +150,50 @@ export function resolveGround(paint: Paint, scheme: Scheme): Scheme {
   }
   // For an image the measured average is an encoded brightness, like a gray, so it is linearized
   // before comparing contrast.
-  const veiled = paint.luminance * (1 - paint.veil) + (scheme === 'light' ? paint.veil : 0);
-  const background = linear(veiled);
+  const background = linear(veiled(paint.luminance, paint.veil, scheme));
   return contrast(background, GROUND_INK.light) >= contrast(background, GROUND_INK.dark)
     ? 'light'
     : 'dark';
 }
+
+/** The brightness of an image under its overlay, which is white in light and black in dark. */
+const veiled = (luminance: number, veil: number, scheme: Scheme) =>
+  luminance * (1 - veil) + (scheme === 'light' ? veil : 0);
+
+/**
+ * The overlay an image is shown with: the one chosen, or more where the image's measured brightness
+ * would leave the ink, soft ink or accent of what sits straight on it short of 4.5:1 and 3:1. More
+ * overlay always moves the image toward one side, so the first share that reads is the least.
+ * A brightness is an average, so this cannot promise every part of a photo; text in widgets sits on
+ * a surface that can, see IMAGE_SURFACE.
+ */
+export function veilFor(paint: Paint, scheme: Scheme): number {
+  const { luminance } = paint;
+  if (paint.kind !== 'image' || luminance === null) return paint.veil;
+  const accent = paint.accent ?? ACCENTS[0];
+  const reads = (veil: number) => {
+    const palette = GROUND_COLORS[resolveGround({ ...paint, veil }, scheme)];
+    const background = linear(veiled(luminance, veil, scheme));
+    const against = (color: string) => contrast(background, relativeLuminance(color));
+    return (
+      against(palette.ink) >= TEXT_CONTRAST &&
+      against(palette.inkSoft) >= TEXT_CONTRAST &&
+      against(palette.accents[accent]) >= MARK_CONTRAST
+    );
+  };
+  if (reads(paint.veil)) return paint.veil;
+  for (let share = Math.ceil(paint.veil * 100); share < 100; share++) {
+    if (reads(share / 100)) return share / 100;
+  }
+  return 1;
+}
+
+/**
+ * How opaque the surfaces under widget text are on an image. A photo can be black or white anywhere,
+ * so this is what keeps ink and soft ink at 4.5:1, and the accent at 3:1, over any part of it, on
+ * both grounds. Tests check it. On the sky and on a solid color, the surface of tokens.css passes.
+ */
+export const IMAGE_SURFACE = 0.68;
 
 const hex = (channels: number[]) =>
   `#${channels.map((value) => Math.round(value).toString(16).padStart(2, '0')).join('')}`;
@@ -176,25 +223,31 @@ export function readableOn(color: string, against: string, needed: number, towar
   return mix(share);
 }
 
-/** The colors that a solid background color can change from tokens.css. */
+/** The colors that the background can change from tokens.css. */
 export const GROUND_PROPERTIES = [
   '--ground-ink',
   '--ground-ink-soft',
   '--ground-line',
   '--ground-accent',
   '--ground-on-accent',
+  '--ground-surface',
 ] as const;
 
-/** What changes from tokens.css on a solid color: only colors that would fall short there. */
+/** What changes from tokens.css: only colors that would fall short on the background. */
 export type GroundColors = Partial<Record<(typeof GROUND_PROPERTIES)[number], string>>;
 
 /**
  * The colors for what sits directly on a solid background color, which the color picker lets be
  * anything. Each one from tokens.css that falls short there is moved toward black or white until
  * it passes: 4.5:1 for ink and soft ink, 3:1 for the accent, and 4.5:1 for text on the accent.
- * Plugins get these too, as their --atria-* colors. Nothing changes for other backgrounds.
+ * Plugins get these too, as their --atria-* colors. On an image, the surfaces under widget text
+ * become opaque enough to read over any part of it, see IMAGE_SURFACE. Nothing changes on the sky.
  */
 export function groundColorsFor(paint: Paint, ground: Scheme): GroundColors {
+  if (paint.kind === 'image') {
+    const [r, g, b] = channelsOf(GROUND_COLORS[ground].surface);
+    return { '--ground-surface': `rgb(${r} ${g} ${b} / ${IMAGE_SURFACE})` };
+  }
   if (paint.kind !== 'color') return {};
   const palette = GROUND_COLORS[ground];
   const background = paint.color;
@@ -241,7 +294,10 @@ export function phaseAt(hour: number): Phase {
 export function applyPaint(paint: Paint): void {
   const root = document.documentElement;
   const scheme = resolveScheme(paint.theme, matchMedia('(prefers-color-scheme: dark)').matches);
-  const ground = resolveGround({ ...paint, luminance: shownLuminance(paint) }, scheme);
+  const shown = { ...paint, luminance: shownLuminance(paint) };
+  const veil = veilFor(shown, scheme);
+  const ground = resolveGround({ ...shown, veil }, scheme);
+  root.style.setProperty('--veil-opacity', String(veil));
   root.dataset.scheme = scheme;
   root.dataset.ground = ground;
   const colors = groundColorsFor(paint, ground);

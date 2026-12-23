@@ -7,10 +7,12 @@ import {
   GROUND_INK,
   groundColorsFor,
   hexLuminance,
+  IMAGE_SURFACE,
   paintFrom,
   readableOn,
   relativeLuminance,
   resolveGround,
+  veilFor,
 } from '../src/core/paint.ts';
 import { ACCENTS, normalizeSettings } from '../src/core/settings.ts';
 
@@ -161,4 +163,94 @@ test('a color where the old cutoff picked the failing ink now passes', () => {
   assert.equal(ground, 'light');
   const ink = ground === 'light' ? relative(lightInk) : relative(darkInk);
   assert.ok(contrast(relative(color), ink) >= 4.5);
+});
+
+const encode = (value: number) =>
+  value <= 0.0031308 ? value * 12.92 : 1.055 * value ** (1 / 2.4) - 0.055;
+const gray = (luminance: number) => {
+  const channel = Math.round(encode(luminance) * 255)
+    .toString(16)
+    .padStart(2, '0');
+  return `#${channel}${channel}${channel}`;
+};
+
+test('an image gets more overlay only where text straight on it would fall short', () => {
+  for (const scheme of ['light', 'dark'] as const)
+    for (const accent of ACCENTS)
+      for (let step = 0; step <= 100; step++)
+        for (const chosen of [0, 0.2, 0.6]) {
+          const paint = {
+            ...paintFrom(normalizeSettings({ accent })),
+            kind: 'image' as const,
+            luminance: step / 100,
+            veil: chosen,
+          };
+          const veil = veilFor(paint, scheme);
+          const at = `${scheme} ${accent} brightness ${step / 100} overlay ${chosen}`;
+          assert.ok(veil >= chosen, `${at}: the chosen overlay is never lowered`);
+          const ground = resolveGround({ ...paint, veil }, scheme);
+          const palette = GROUND_COLORS[ground];
+          const shown = (step / 100) * (1 - veil) + (scheme === 'light' ? veil : 0);
+          const background = gray(
+            shown <= 0.04045 ? shown / 12.92 : ((shown + 0.055) / 1.055) ** 2.4,
+          );
+          // Within a rounding step of the gray that stands for the measured brightness.
+          assert.ok(contrastOf(palette.ink, background) >= 4.4, `${at}: ink`);
+          assert.ok(contrastOf(palette.inkSoft, background) >= 4.4, `${at}: soft ink`);
+          assert.ok(contrastOf(palette.accents[accent], background) >= 2.9, `${at}: accent`);
+          // The least that reads: one step less would not.
+          if (veil > chosen)
+            assert.notEqual(veilFor({ ...paint, veil: veil - 0.01 }, scheme), veil - 0.01, at);
+        }
+  // A mid-gray photo with no overlay, the case of discussion #90, gets some.
+  const mid = {
+    ...paintFrom(normalizeSettings({})),
+    kind: 'image' as const,
+    luminance: 0.5,
+    veil: 0,
+  };
+  assert.ok(veilFor(mid, 'light') > 0);
+  // Nothing changes for the sky and for a solid color.
+  assert.equal(veilFor(paintFrom(normalizeSettings({})), 'light'), 0);
+  assert.equal(
+    veilFor(
+      paintFrom(normalizeSettings({ background: { kind: 'color', color: '#808080' } })),
+      'light',
+    ),
+    0,
+  );
+});
+
+test('on an image, widget text reads over any part of it, on both grounds', () => {
+  for (const ground of ['light', 'dark'] as const) {
+    const palette = GROUND_COLORS[ground];
+    const surface = palette.surface
+      .slice(1)
+      .match(/../g)!
+      .map((part) => parseInt(part, 16));
+    // The worst place is where the photo is the opposite of the surface.
+    const worst = ground === 'light' ? 0 : 255;
+    const under = `#${surface
+      .map((value) => Math.round(value * IMAGE_SURFACE + worst * (1 - IMAGE_SURFACE)))
+      .map((value) => value.toString(16).padStart(2, '0'))
+      .join('')}`;
+    assert.ok(contrastOf(palette.ink, under) >= 4.5, `${ground} ink on ${under}`);
+    assert.ok(contrastOf(palette.inkSoft, under) >= 4.5, `${ground} soft ink on ${under}`);
+    const paint = { ...paintFrom(normalizeSettings({})), kind: 'image' as const, luminance: 0.5 };
+    assert.equal(
+      groundColorsFor(paint, ground)['--ground-surface'],
+      `rgb(${surface.join(' ')} / ${IMAGE_SURFACE})`,
+    );
+  }
+});
+
+test('the surface colors match tokens.css', () => {
+  const surfaces = [...tokens.matchAll(/--ground-surface:\s*rgb\((\d+) (\d+) (\d+) \//g)].map(
+    (match) =>
+      `#${match
+        .slice(1, 4)
+        .map((value) => Number(value).toString(16).padStart(2, '0'))
+        .join('')}`,
+  );
+  assert.deepEqual(surfaces, [GROUND_COLORS.light.surface, GROUND_COLORS.dark.surface]);
 });

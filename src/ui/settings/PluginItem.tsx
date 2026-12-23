@@ -158,7 +158,8 @@ function useDefaultSurfaceOpacity(): number {
     const observer = new MutationObserver(() => setOpacity(read()));
     observer.observe(document.documentElement, {
       attributes: true,
-      attributeFilter: ['data-ground'],
+      // Surfaces are more opaque on an image, see IMAGE_SURFACE in paint.ts.
+      attributeFilter: ['data-ground', 'data-background'],
     });
     return () => observer.disconnect();
   }, []);

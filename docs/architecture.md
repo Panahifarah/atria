@@ -54,6 +54,13 @@ whose ink passes when one does. On a color where everything already passes, noth
 `GROUND_COLORS` in `paint.ts` repeats the ground colors of `tokens.css` for this, and a test keeps the
 two the same.
 
+**On an image, the overlay and the surfaces make up for it.** A photo is known only by its average
+brightness. `veilFor` shows the overlay that was chosen, or more when ink, soft ink or the accent
+would fall short of 4.5:1 and 3:1 on that brightness, and never less; the slider keeps what was
+chosen. Text in widgets cannot count on an average, since a photo can be black or white anywhere, so
+on an image `--ground-surface` becomes `IMAGE_SURFACE` (68%) opaque, which keeps their ink and soft
+ink at 4.5:1 over any part of it. A widget's own opacity setting still wins.
+
 **The first image stays where 0.3 stored it.** Settings keep it in `imageId` and the fields beside it,
 and the others in `background.more`. A backup does the same with `image` and `images`, so an older
 version still reads the first image.

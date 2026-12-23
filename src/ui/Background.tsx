@@ -6,7 +6,7 @@ import { useBackgroundImage } from './hooks.ts';
 const SIZES = { cover: 'cover', contain: 'contain', tile: 'auto' } as const;
 
 export function Background({ settings }: { settings: BackgroundSettings }) {
-  const { kind, veil, rotate } = settings;
+  const { kind, rotate } = settings;
   // One image for each day changes at midnight, also in a tab that stays open.
   const [now, setNow] = useState(Date.now);
   useEffect(() => {
@@ -32,7 +32,8 @@ export function Background({ settings }: { settings: BackgroundSettings }) {
           }}
         />
       )}
-      {kind === 'image' && <div class="background-veil" style={{ opacity: veil / 100 }} />}
+      {/* As strong as applyPaint decided: the one chosen, or more where the image needs it. */}
+      {kind === 'image' && <div class="background-veil" />}
     </div>
   );
 }

@@ -54,6 +54,7 @@ label {
 }
 .background-veil {
   background: var(--veil);
+  opacity: var(--veil-opacity, 0);
 }
 @keyframes appear {
   from {

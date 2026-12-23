@@ -48,17 +48,10 @@ async function useColor(color: string) {
     const background = { ...((settings?.background as object) ?? {}), kind: 'color', color };
     await chrome.storage.local.set({ settings: { ...settings, background } });
   }, color);
-  await page.locator('html').evaluate(
-    (root, color) =>
-      new Promise<void>((done) => {
-        const check = () =>
-          getComputedStyle(root).getPropertyValue('--background-color').trim() === color
-            ? done()
-            : requestAnimationFrame(check);
-        check();
-      }),
-    color,
-  );
+  for (const end = Date.now() + 10_000; (await pageColor('--background-color')) !== color;) {
+    assert.ok(Date.now() < end, `the page did not take ${color}`);
+    await page.waitForTimeout(50);
+  }
 }
 
 const pageColor = (name: string) =>
@@ -104,4 +97,49 @@ test('on a color the tokens already read on, the colors of tokens.css stay', asy
   );
   assert.equal(await pageColor('--ground-ink'), '#25213b');
   assert.equal(await settledPluginColor('--atria-ink', '#25213b'), '#25213b');
+});
+
+test('on a mid-gray photo, the overlay grows to what text needs and widget surfaces are solid enough', async () => {
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await page.getByRole('tab', { name: 'Appearance', exact: true }).click();
+  await page.getByRole('radio', { name: 'Image', exact: true }).check();
+  const photo = await page.evaluate(async () => {
+    const canvas = new OffscreenCanvas(64, 64);
+    const context = canvas.getContext('2d')!;
+    context.fillStyle = 'rgb(128 128 128)';
+    context.fillRect(0, 0, 64, 64);
+    const blob = await canvas.convertToBlob({ type: 'image/png' });
+    return [...new Uint8Array(await blob.arrayBuffer())];
+  });
+  await page
+    .locator('input[type=file]')
+    .setInputFiles({ name: 'gray.png', mimeType: 'image/png', buffer: Buffer.from(photo) });
+  await page.waitForSelector('.background-image');
+  // No overlay chosen, so whatever is shown comes from what the image needs.
+  await page.getByRole('slider').fill('0');
+  await page.keyboard.press('Escape');
+  // Until the page shows the image with its surfaces, or what it shows instead.
+  const shown = () =>
+    page.locator('html').evaluate((root) => ({
+      background: root.dataset.background,
+      surface: getComputedStyle(root).getPropertyValue('--ground-surface').trim(),
+    }));
+  let state = await shown();
+  for (const end = Date.now() + 10_000; !state.surface.endsWith('/ 0.68)'); state = await shown()) {
+    assert.ok(Date.now() < end, `the image surface did not come: ${JSON.stringify(state)}`);
+    await page.waitForTimeout(50);
+  }
+  const veil = Number(
+    await page.locator('.background-veil').evaluate((element) => getComputedStyle(element).opacity),
+  );
+  assert.ok(veil > 0 && veil < 0.5, `some overlay, not a lot: ${veil}`);
+  const surface = await pageColor('--ground-surface');
+  assert.match(surface, /\/ 0\.68\)$/);
+  assert.equal(await settledPluginColor('--atria-surface', surface), surface);
+  if (SCREENSHOTS) {
+    await page.evaluate(() =>
+      Promise.all(document.getAnimations().map(({ finished }) => finished)),
+    );
+    await page.screenshot({ path: join(SCREENSHOTS, 'ground-gray-photo.png') });
+  }
 });
