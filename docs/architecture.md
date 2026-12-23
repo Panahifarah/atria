@@ -37,13 +37,22 @@ is easier to recover from than an error page.
 flash before a dark theme loads. `boot.js` applies the cached look before the first paint.
 
 **Text color follows the background.** Brightness is measured when an image is uploaded and the
-overlay strength is applied. `resolveGround` compares the WCAG contrast of the two ground inks
-against the composed background and picks the higher one, so any background on which one ink passes
-4.5:1 chooses that ink. Whatever sits on the background, plugins included, uses the result. With
-several images, the cached look holds the brightness of each and how they take turns, so `boot.js`
-knows the ink of the image a tab is about to show. One image a day changes at local midnight; one per
-tab counts tabs in `localStorage` and keeps each tab's number in `sessionStorage`, so a reload keeps
-its image.
+overlay strength is applied. For an image, `resolveGround` compares the WCAG contrast of the two
+ground inks against the composed brightness and picks the higher one, so any image on which one ink
+passes 4.5:1 chooses that ink. Whatever sits on the background, plugins included, uses the result.
+With several images, the cached look holds the brightness of each and how they take turns, so
+`boot.js` knows the ink of the image a tab is about to show. One image a day changes at local
+midnight; one per tab counts tabs in `localStorage` and keeps each tab's number in `sessionStorage`,
+so a reload keeps its image.
+
+**On a solid color, the colors are fitted to it.** The color picker allows any color, and on some,
+mid-gray among them, neither ground's colors from `tokens.css` reach 4.5:1. There `groundColorsFor`
+moves each color that falls short (ink, soft ink, the accent and the text on it) toward black or
+white, only as far as it takes, and `applyPaint` sets the result on the root, where plugins read their
+`--atria-*` colors too. The ground is the side where black or white can pass, which is also the side
+whose ink passes when one does. On a color where everything already passes, nothing is set.
+`GROUND_COLORS` in `paint.ts` repeats the ground colors of `tokens.css` for this, and a test keeps the
+two the same.
 
 **The first image stays where 0.3 stored it.** Settings keep it in `imageId` and the fields beside it,
 and the others in `background.more`. A backup does the same with `image` and `images`, so an older

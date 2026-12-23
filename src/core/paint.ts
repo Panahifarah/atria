@@ -56,15 +56,6 @@ export function hexLuminance(hex: string): number {
   return 0.2126 * channel(1) + 0.7152 * channel(3) + 0.0722 * channel(5);
 }
 
-/**
- * WCAG relative luminance of the two ground inks in tokens.css: the dark ink on the light ground
- * (#25213b) and the light ink on the dark ground (#f4f2fb). A test keeps these in step.
- */
-export const GROUND_INK = {
-  light: 0.017967945426914177,
-  dark: 0.897023926682721,
-} as const;
-
 const linear = (channel: number) =>
   channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
 
@@ -77,6 +68,60 @@ export function relativeLuminance(hex: string): number {
 const contrast = (one: number, other: number) =>
   (Math.max(one, other) + 0.05) / (Math.min(one, other) + 0.05);
 
+/** WCAG contrast between two #rrggbb colors. */
+export const contrastOf = (one: string, other: string) =>
+  contrast(relativeLuminance(one), relativeLuminance(other));
+
+/** What docs/design.md asks of text, and of accents and other marks. */
+export const TEXT_CONTRAST = 4.5;
+export const MARK_CONTRAST = 3;
+
+/**
+ * The colors in tokens.css for what sits directly on the background, on the light ground and on the
+ * dark one. A test keeps these in step.
+ */
+export const GROUND_COLORS = {
+  light: {
+    ink: '#25213b',
+    inkSoft: '#423d59',
+    onAccent: '#ffffff',
+    accents: {
+      indigo: '#3c4fa8',
+      teal: '#00666a',
+      green: '#03672d',
+      amber: '#7c4d00',
+      violet: '#6c3e98',
+    },
+  },
+  dark: {
+    ink: '#f4f2fb',
+    inkSoft: '#d9d5ea',
+    onAccent: '#1c1838',
+    accents: {
+      indigo: '#ccd4ff',
+      teal: '#a8e3e6',
+      green: '#bce3c2',
+      amber: '#f1d1ac',
+      violet: '#e0cdf7',
+    },
+  },
+} as const satisfies Record<
+  Scheme,
+  { ink: string; inkSoft: string; onAccent: string; accents: Record<Settings['accent'], string> }
+>;
+
+/** WCAG relative luminance of the two ground inks: dark on the light ground, light on the dark. */
+export const GROUND_INK = {
+  light: relativeLuminance(GROUND_COLORS.light.ink),
+  dark: relativeLuminance(GROUND_COLORS.dark.ink),
+} as const;
+
+/**
+ * Below this relative luminance white has more contrast than black, above it black. Either reaches
+ * at least 4.58:1 on its side, so text on a solid color can always reach 4.5:1.
+ */
+const BLACK_OR_WHITE = Math.sqrt(1.05 * 0.05) - 0.05;
+
 export const resolveScheme = (theme: Settings['theme'], systemDark: boolean): Scheme =>
   theme === 'system' ? (systemDark ? 'dark' : 'light') : theme;
 
@@ -88,13 +133,102 @@ export const resolveScheme = (theme: Settings['theme'], systemDark: boolean): Sc
  */
 export function resolveGround(paint: Paint, scheme: Scheme): Scheme {
   if (paint.luminance === null) return scheme;
+  // A solid color is known exactly, and its colors are fitted to it, see groundColorsFor: the side
+  // is the one where black or white can reach 4.5:1. Where one of the two inks already passes, this
+  // is the same side.
+  if (paint.kind === 'color') {
+    return relativeLuminance(paint.color) >= BLACK_OR_WHITE ? 'light' : 'dark';
+  }
+  // For an image the measured average is an encoded brightness, like a gray, so it is linearized
+  // before comparing contrast.
   const veiled = paint.luminance * (1 - paint.veil) + (scheme === 'light' ? paint.veil : 0);
-  // A solid color is known exactly. For an image its measured average is an encoded brightness,
-  // like a gray, so it is linearized before comparing contrast.
-  const background = paint.kind === 'color' ? relativeLuminance(paint.color) : linear(veiled);
+  const background = linear(veiled);
   return contrast(background, GROUND_INK.light) >= contrast(background, GROUND_INK.dark)
     ? 'light'
     : 'dark';
+}
+
+const hex = (channels: number[]) =>
+  `#${channels.map((value) => Math.round(value).toString(16).padStart(2, '0')).join('')}`;
+const channelsOf = (color: string) =>
+  [1, 3, 5].map((start) => parseInt(color.slice(start, start + 2), 16));
+
+/**
+ * `color`, moved toward `toward` (black or white) only as far as it takes to reach `needed`
+ * contrast against `against`. A color that already reaches it comes back unchanged.
+ */
+export function readableOn(color: string, against: string, needed: number, toward: string): string {
+  if (contrastOf(color, against) >= needed) return color;
+  const from = channelsOf(color);
+  const to = channelsOf(toward);
+  const mix = (share: number) => hex(from.map((value, i) => value + (to[i]! - value) * share));
+  let low = 0;
+  let high = 1;
+  for (let step = 0; step < 24; step++) {
+    const middle = (low + high) / 2;
+    if (contrastOf(mix(middle), against) >= needed) high = middle;
+    else low = middle;
+  }
+  // Rounding to whole channels can land just short, so the next step out is taken if it does.
+  let share = high;
+  while (contrastOf(mix(share), against) < needed && share < 1)
+    share = Math.min(1, share + 1 / 255);
+  return mix(share);
+}
+
+/** The colors that a solid background color can change from tokens.css. */
+export const GROUND_PROPERTIES = [
+  '--ground-ink',
+  '--ground-ink-soft',
+  '--ground-line',
+  '--ground-accent',
+  '--ground-on-accent',
+] as const;
+
+/** What changes from tokens.css on a solid color: only colors that would fall short there. */
+export type GroundColors = Partial<Record<(typeof GROUND_PROPERTIES)[number], string>>;
+
+/**
+ * The colors for what sits directly on a solid background color, which the color picker lets be
+ * anything. Each one from tokens.css that falls short there is moved toward black or white until
+ * it passes: 4.5:1 for ink and soft ink, 3:1 for the accent, and 4.5:1 for text on the accent.
+ * Plugins get these too, as their --atria-* colors. Nothing changes for other backgrounds.
+ */
+export function groundColorsFor(paint: Paint, ground: Scheme): GroundColors {
+  if (paint.kind !== 'color') return {};
+  const palette = GROUND_COLORS[ground];
+  const background = paint.color;
+  const away = ground === 'light' ? '#000000' : '#ffffff';
+  const ink = readableOn(palette.ink, background, TEXT_CONTRAST, away);
+  const inkSoft = readableOn(palette.inkSoft, background, TEXT_CONTRAST, away);
+  let accent = readableOn(
+    palette.accents[paint.accent ?? ACCENTS[0]],
+    background,
+    MARK_CONTRAST,
+    away,
+  );
+  let onAccent: string = palette.onAccent;
+  if (contrastOf(onAccent, accent) < TEXT_CONTRAST) {
+    // Text on the accent is the opposite of the accent: moving the accent further from the
+    // background moves it away from that text too.
+    accent = readableOn(accent, onAccent, TEXT_CONTRAST, away);
+    onAccent = readableOn(
+      onAccent,
+      accent,
+      TEXT_CONTRAST,
+      ground === 'light' ? '#ffffff' : '#000000',
+    );
+  }
+  const colors: GroundColors = {};
+  if (ink !== palette.ink) {
+    const [r, g, b] = channelsOf(ink);
+    colors['--ground-ink'] = ink;
+    colors['--ground-line'] = `rgb(${r} ${g} ${b} / ${ground === 'light' ? 0.22 : 0.24})`;
+  }
+  if (inkSoft !== palette.inkSoft) colors['--ground-ink-soft'] = inkSoft;
+  if (accent !== palette.accents[paint.accent ?? ACCENTS[0]]) colors['--ground-accent'] = accent;
+  if (onAccent !== palette.onAccent) colors['--ground-on-accent'] = onAccent;
+  return colors;
 }
 
 export function phaseAt(hour: number): Phase {
@@ -107,8 +241,15 @@ export function phaseAt(hour: number): Phase {
 export function applyPaint(paint: Paint): void {
   const root = document.documentElement;
   const scheme = resolveScheme(paint.theme, matchMedia('(prefers-color-scheme: dark)').matches);
+  const ground = resolveGround({ ...paint, luminance: shownLuminance(paint) }, scheme);
   root.dataset.scheme = scheme;
-  root.dataset.ground = resolveGround({ ...paint, luminance: shownLuminance(paint) }, scheme);
+  root.dataset.ground = ground;
+  const colors = groundColorsFor(paint, ground);
+  for (const property of GROUND_PROPERTIES) {
+    const value = colors[property];
+    if (value) root.style.setProperty(property, value);
+    else root.style.removeProperty(property);
+  }
   root.dataset.background = paint.kind;
   root.dataset.accent = paint.accent ?? ACCENTS[0];
   root.dataset.phase = phaseAt(new Date().getHours());
