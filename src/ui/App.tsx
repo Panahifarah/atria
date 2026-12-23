@@ -37,6 +37,8 @@ export function App() {
   const searchInput = useRef<HTMLInputElement>(null);
   const hadPanelOpen = useRef(false);
   const wasArranging = useRef(false);
+  /** The Settings button, when it was used from the keyboard: closing goes back there. */
+  const returnTo = useRef<HTMLElement | null>(null);
   const page = useRef<HTMLElement>(null);
   const layout = useRef<PageLayout>(null);
   const menuPlugin = menu && installed.find(({ id }) => id === menu.id);
@@ -99,8 +101,9 @@ export function App() {
     if (layout.current) layout.current.arranging = arranging;
   }, [arranging]);
 
-  // The native dialog restores focus to the Settings button, which would swallow the next keys.
-  // Layout timing puts focus in the search bar before the closed panel can be observed.
+  // Opened with the keyboard, the panel gives the focus back to the Settings button, so the next Tab
+  // goes on from there. Opened with a click, the focus goes to the search bar, so typing searches.
+  // Layout timing moves it before the closed panel can be observed.
   useLayoutEffect(() => {
     if (panelOpen) {
       hadPanelOpen.current = true;
@@ -112,7 +115,12 @@ export function App() {
     const active = document.activeElement;
     const restored =
       !active || active === document.body || active.matches('.settings-button, [data-widget-menu]');
-    if (restored && !focusWidget(fromWidget)) searchInput.current?.focus();
+    // On to arranging, which comes back here when it closes.
+    if (restored && !arranging && !focusWidget(fromWidget)) {
+      if (returnTo.current) returnTo.current.focus();
+      else searchInput.current?.focus();
+    }
+    if (!arranging) returnTo.current = null;
     setFromWidget(undefined);
   }, [panelOpen]);
 
@@ -123,7 +131,8 @@ export function App() {
     }
     if (!wasArranging.current) return;
     wasArranging.current = false;
-    focusWidget(fromWidget);
+    if (!focusWidget(fromWidget)) returnTo.current?.focus();
+    returnTo.current = null;
     setFromWidget(undefined);
   }, [arranging]);
 
@@ -156,7 +165,10 @@ export function App() {
         data-quiet={settings?.interface.quietSettingsButton}
         aria-label={t('settings')}
         title={t('settings')}
-        onClick={() => {
+        onClick={(event) => {
+          // Reached with Tab, the button shows its focus ring; clicked, it does not.
+          const button = event.currentTarget;
+          returnTo.current = button.matches(':focus-visible') ? button : null;
           setFromWidget(undefined);
           setPanelOpen('appearance');
         }}

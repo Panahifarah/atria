@@ -1,6 +1,7 @@
 /**
- * Closing the settings puts the focus in the search bar, so the next keys do not go to the Settings
- * button, but never takes it from where the user already put it, such as a widget.
+ * Closing the settings gives the focus back to the Settings button when it was used from the
+ * keyboard, and otherwise puts it in the search bar, so the next keys search. It never takes the
+ * focus from where the user already put it, such as a widget.
  */
 import assert from 'node:assert/strict';
 import { mkdtemp, rm } from 'node:fs/promises';
@@ -59,4 +60,60 @@ test('a widget clicked as the settings close keeps the focus', async () => {
   assert.equal(focused, 'quick-notes');
   await page.keyboard.type('hello');
   assert.equal(await page.locator('.search input').inputValue(), '');
+});
+
+const focused = () =>
+  page.evaluate(() => {
+    const element = document.activeElement as HTMLElement | null;
+    return element?.ariaLabel ?? element?.className ?? '';
+  });
+
+/** Presses Tab until the Settings button has the focus, as someone using the keyboard would. */
+async function tabToSettings() {
+  await page.locator('.search input').focus();
+  for (let step = 0; step < 40; step++) {
+    if (
+      await page.locator('.settings-button').evaluate((button) => button === document.activeElement)
+    )
+      return;
+    await page.keyboard.press('Tab');
+  }
+  assert.fail(`Tab never reached the Settings button, it stopped at ${await focused()}`);
+}
+
+test('opened from the keyboard, the settings give the focus back to the Settings button', async () => {
+  await tabToSettings();
+  await page.keyboard.press('Enter');
+  await page.locator('dialog.panel').waitFor();
+  await page.keyboard.press('Escape');
+  await page.locator('dialog.panel').waitFor({ state: 'detached' });
+  assert.equal(await focused(), 'Settings');
+  // From there, Tab goes on as before the settings opened, and Enter opens them again.
+  await page.keyboard.press('Enter');
+  await page.locator('dialog.panel').waitFor();
+  await page.keyboard.press('Escape');
+  await page.locator('dialog.panel').waitFor({ state: 'detached' });
+  assert.equal(await focused(), 'Settings');
+});
+
+test("closed with Escape, a widget's menu gives the focus back to its button", async () => {
+  const button = page.locator('.widget[data-widget=quick-notes] .widget-menu-button');
+  await button.focus();
+  await page.keyboard.press('Enter');
+  // The menu takes the focus as it opens; Escape is for it from then on.
+  await page.locator('.widget-menu :focus').waitFor();
+  await page.keyboard.press('Escape');
+  await page.locator('.widget-menu').waitFor({ state: 'detached' });
+  assert.ok(await button.evaluate((element) => element === document.activeElement));
+});
+
+test('arranging, reached from the settings with the keyboard, comes back to the Settings button', async () => {
+  await tabToSettings();
+  await page.keyboard.press('Enter');
+  await page.getByRole('tab', { name: 'Plugins', exact: true }).press('Enter');
+  await page.getByRole('button', { name: 'Arrange widgets' }).press('Enter');
+  await page.locator('dialog.arrange').waitFor();
+  await page.keyboard.press('Escape');
+  await page.locator('dialog.arrange').waitFor({ state: 'detached' });
+  assert.equal(await focused(), 'Settings');
 });
