@@ -56,17 +56,45 @@ export function hexLuminance(hex: string): number {
   return 0.2126 * channel(1) + 0.7152 * channel(3) + 0.0722 * channel(5);
 }
 
+/**
+ * WCAG relative luminance of the two ground inks in tokens.css: the dark ink on the light ground
+ * (#25213b) and the light ink on the dark ground (#f4f2fb). A test keeps these in step.
+ */
+export const GROUND_INK = {
+  light: 0.017967945426914177,
+  dark: 0.897023926682721,
+} as const;
+
+const linear = (channel: number) =>
+  channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+
+/** WCAG relative luminance of a #rrggbb color, for comparing the two ground inks. */
+export function relativeLuminance(hex: string): number {
+  const channel = (start: number) => linear(parseInt(hex.slice(start, start + 2), 16) / 255);
+  return 0.2126 * channel(1) + 0.7152 * channel(3) + 0.0722 * channel(5);
+}
+
+const contrast = (one: number, other: number) =>
+  (Math.max(one, other) + 0.05) / (Math.min(one, other) + 0.05);
+
 export const resolveScheme = (theme: Settings['theme'], systemDark: boolean): Scheme =>
   theme === 'system' ? (systemDark ? 'dark' : 'light') : theme;
 
 /**
  * Whether the background, with its overlay, reads as light or dark. Anything placed directly on
  * it takes its ink from this and not from the theme. The overlay is black in dark, white in light.
+ * Whichever of the two ground inks has more WCAG contrast against the background is chosen; when
+ * one ink passes 4.5:1, the other cannot, so a choice that already passed never changes.
  */
 export function resolveGround(paint: Paint, scheme: Scheme): Scheme {
   if (paint.luminance === null) return scheme;
   const veiled = paint.luminance * (1 - paint.veil) + (scheme === 'light' ? paint.veil : 0);
-  return veiled > 0.5 ? 'light' : 'dark';
+  // A solid color is known exactly. For an image its measured average is an encoded brightness,
+  // like a gray, so it is linearized before comparing contrast.
+  const background = paint.kind === 'color' ? relativeLuminance(paint.color) : linear(veiled);
+  return contrast(background, GROUND_INK.light) >= contrast(background, GROUND_INK.dark)
+    ? 'light'
+    : 'dark';
 }
 
 export function phaseAt(hour: number): Phase {
