@@ -1,5 +1,5 @@
 import type { Ref } from 'preact';
-import { useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { ENGINES } from '../core/engines.ts';
 import { t } from '../core/i18n.ts';
 import { submitSearch } from '../core/navigate.ts';
@@ -15,6 +15,7 @@ interface Props {
 export function SearchBar({ inputRef, search }: Props) {
   const [text, setText] = useState('');
   const [error, setError] = useState('');
+  const ringed = useKeyboardArrival();
 
   // Takes the text from the field, because `text` is only current after the next render.
   const submit = async (value: string, newTab: boolean) => {
@@ -34,6 +35,7 @@ export function SearchBar({ inputRef, search }: Props) {
   return (
     <form
       class="search"
+      data-ring={ringed.shown}
       role="search"
       onSubmit={(event) => {
         event.preventDefault();
@@ -55,6 +57,8 @@ export function SearchBar({ inputRef, search }: Props) {
         autocapitalize="off"
         spellcheck={false}
         enterkeyhint="go"
+        onFocus={ringed.onFocus}
+        onBlur={ringed.onBlur}
         onInput={(event) => setText(event.currentTarget.value)}
         onKeyDown={(event) => {
           // While an input method composes text, Enter and Escape accept or cancel its suggestion.
@@ -82,4 +86,34 @@ export function SearchBar({ inputRef, search }: Props) {
       )}
     </form>
   );
+}
+
+/**
+ * Whether the field was reached on purpose with the keyboard, with Tab or "/", and so shows the
+ * focus ring. A text field always matches :focus-visible, also when the page puts the focus there
+ * itself or a letter typed anywhere goes into it, and then the ring would only distract.
+ */
+function useKeyboardArrival() {
+  const [shown, setShown] = useState(false);
+  const moving = useRef(false);
+  useEffect(() => {
+    // Before the page's own handler for "/", which moves the focus while the key is down.
+    const onKeyDown = (event: KeyboardEvent) => {
+      moving.current = event.key === 'Tab' || event.key === '/';
+    };
+    const onPointerDown = () => {
+      moving.current = false;
+    };
+    document.addEventListener('keydown', onKeyDown, true);
+    document.addEventListener('pointerdown', onPointerDown, true);
+    return () => {
+      document.removeEventListener('keydown', onKeyDown, true);
+      document.removeEventListener('pointerdown', onPointerDown, true);
+    };
+  }, []);
+  return {
+    shown,
+    onFocus: () => setShown(moving.current),
+    onBlur: () => setShown(false),
+  };
 }

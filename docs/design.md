@@ -161,7 +161,9 @@ The same few moves cover every widget, so they are used the same way everywhere:
 Everything that can be used with a pointer can be used with the keyboard. Focus shows as a 2px
 outline in the accent color, 2px away from the element. Hover changes the background to the next
 step: `--surface-sunk` on a surface, `--atria-surface` on the background. Selected things use the
-accent, and a selection never shows by color alone where a shape or weight can show it too.
+accent, and a selection never shows by color alone where a shape or weight can show it too. The
+search bar shows its focus when it is reached with Tab or "/", and not when the page puts the focus
+there or typed letters go into it, where the caret is enough.
 
 A number is set with a stepper: a button on each side steps it by one and repeats while held, and
 the number between them can be typed. At a limit, a button stays where it is and can still have the
