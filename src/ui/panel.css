@@ -230,6 +230,9 @@ small {
 }
 .panel input[type='range'] {
   width: 160px;
+  /* At least 24px tall, to be easy to hit (WCAG 2.5.8), around the same track in the same room. */
+  height: 24px;
+  margin-block: -2px;
   accent-color: var(--accent);
 }
 
@@ -545,6 +548,9 @@ small {
 }
 .disclosure summary {
   width: fit-content;
+  /* At least 24px tall, to be easy to hit (WCAG 2.5.8), in the room its one line took before. */
+  margin-block: calc((1lh - 24px) / 2);
+  padding-block: calc((24px - 1lh) / 2);
   color: var(--ink-soft);
   font-size: 15px;
 }

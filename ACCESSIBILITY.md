@@ -35,6 +35,8 @@ The rules are in the [design guide](docs/design.md), which every included plugin
   widgets, in English and Persian, light and dark.
 - The contrast of every color in the themes is tested against what it sits on.
 - Browser tests use the page as a person would: by its roles and names, and with the keyboard.
+- A browser test checks that every control on the page, in the settings and in the included
+  widgets is at least 24 × 24 pixels, or has the room around it that WCAG 2.2 asks for instead.
 - A browser test turns on high contrast, with the colors really replaced, and checks that every
   state above still shows.
 
