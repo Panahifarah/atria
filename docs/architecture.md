@@ -36,11 +36,14 @@ is easier to recover from than an error page.
 **The look is cached in `localStorage`.** Extension storage is asynchronous and would let a light page
 flash before a dark theme loads. `boot.js` applies the cached look before the first paint.
 
-**Text color follows the background.** Brightness is measured when an image is uploaded. Whatever sits
-on the background, plugins included, uses the result together with the overlay strength. With several
-images, the cached look holds the brightness of each and how they take turns, so `boot.js` knows the
-ink of the image a tab is about to show. One image a day changes at local midnight; one per tab counts
-tabs in `localStorage` and keeps each tab's number in `sessionStorage`, so a reload keeps its image.
+**Text color follows the background.** Brightness is measured when an image is uploaded and the
+overlay strength is applied. `resolveGround` compares the WCAG contrast of the two ground inks
+against the composed background and picks the higher one, so any background on which one ink passes
+4.5:1 chooses that ink. Whatever sits on the background, plugins included, uses the result. With
+several images, the cached look holds the brightness of each and how they take turns, so `boot.js`
+knows the ink of the image a tab is about to show. One image a day changes at local midnight; one per
+tab counts tabs in `localStorage` and keeps each tab's number in `sessionStorage`, so a reload keeps
+its image.
 
 **The first image stays where 0.3 stored it.** Settings keep it in `imageId` and the fields beside it,
 and the others in `background.more`. A backup does the same with `image` and `images`, so an older
