@@ -8,16 +8,19 @@ const STYLE = `
   }
   [hidden] { display: none !important; }
   :root[data-compact='true'] #root { padding: 10px 12px; }
-  header { display: flex; align-items: center; gap: 4px; padding-inline-start: 6px; }
-  hgroup { margin-inline-end: auto; min-width: 0; }
-  h2 { margin: 0; font-size: 17px; font-weight: 500; line-height: 1.25; }
+  header { display: grid; grid-template-columns: 1fr auto auto auto; column-gap: 4px; padding-inline-start: 6px; }
+  /* The title shares its row with the buttons. The line below it has the whole width, so that two
+     months and two years fit, such as Esfand 1405 – Farvardin 1406 AP. */
+  hgroup { display: grid; grid-area: 1 / 1 / 3 / -1; grid-template: subgrid / subgrid; min-width: 0; }
+  hgroup p { grid-area: 2 / 1 / 3 / -1; }
+  h2 { grid-area: 1 / 1; align-self: center; margin: 0; font-size: 17px; font-weight: 500; line-height: 1.25; }
   hgroup p, footer { margin: 0; font-size: 14px; color: var(--atria-ink-soft); }
   footer { margin-top: 6px; padding-inline-start: 6px; }
   button {
     display: grid; place-items: center; border: none; border-radius: var(--atria-radius); padding: 0;
     background: none; min-width: 30px; height: 30px; cursor: pointer;
-    /* A long title wraps instead, such as December 2026 – January 2027. */
-    flex: none; white-space: nowrap;
+    /* Above the titles' box, which covers their row too. */
+    position: relative; grid-row: 1; align-self: center; white-space: nowrap;
   }
   button:hover { background: var(--atria-surface); }
   .today { padding: 0 9px; border: 1px solid var(--atria-line); border-radius: var(--atria-radius); font-size: 14px; }
@@ -26,7 +29,9 @@ const STYLE = `
     border-block-start: 1.5px solid; border-inline-end: 1.5px solid;
   }
   .arrow:dir(rtl)::before { transform: rotate(-45deg); }
-  .previous { transform: rotate(180deg); }
+  .today { grid-column: 2; }
+  .previous { grid-column: 3; transform: rotate(180deg); }
+  .arrow:not(.previous) { grid-column: 4; }
   table { margin-top: 10px; width: 100%; table-layout: fixed; border-spacing: 0; }
   th { font-size: 14px; font-weight: 500; color: var(--atria-ink-soft); padding: 4px 0 8px; }
   td { padding: 1px 0; text-align: center; font-variant-numeric: tabular-nums; }
