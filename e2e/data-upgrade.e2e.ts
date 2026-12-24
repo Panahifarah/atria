@@ -85,7 +85,7 @@ for (const file of versions) {
         const fromPage = /newtab\.html|newtab\.js|boot\.js/.test(message.location().url);
         if (message.type() === 'error' && fromPage) errors.push(message.text().slice(0, 300));
       });
-      
+
       // Restore from a page that ignores storage changes, so no plugin starts early.
       const setup = await context.newPage();
       await setup.addInitScript(() => {
