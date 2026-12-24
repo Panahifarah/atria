@@ -140,6 +140,8 @@ export function App() {
     <>
       {settings && <Background settings={settings.background} />}
       <main class="page" ref={page}>
+        {/* For moving around by headings with a screen reader. Each widget has its own below it. */}
+        <h1 class="visually-hidden">{t('page.title')}</h1>
         <div class="slot slot-top-left" data-slot="top-left" />
         <div class="slot slot-top-right" data-slot="top-right" />
         <div class="slot slot-above" data-slot="above-search" />

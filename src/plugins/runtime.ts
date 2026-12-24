@@ -328,7 +328,11 @@ export class PluginRuntime {
     const size = sizeOf(manifest, installed.size)?.name ?? null;
     const compact = isCompact(installed, manifest);
     widget.style.order = String(order);
-    widget.append(menu, frame);
+    // Hidden, so screen reader users can jump from widget to widget by heading.
+    const heading = document.createElement('h2');
+    heading.className = 'visually-hidden';
+    heading.textContent = name;
+    widget.append(heading, menu, frame);
 
     let stopped: (() => void) | undefined;
     const dispose = () => {

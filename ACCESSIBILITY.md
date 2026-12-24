@@ -14,7 +14,8 @@ conformance: the checks below are mostly automated, and they cannot find every b
   widgets included: the arrow keys move a widget. Focus always shows, as an outline in the accent
   color. Closing the settings, a widget's menu or arranging puts the focus back where it was.
 - **Screen readers.** Controls have names, switches are switches, and widgets are named after their
-  plugin. Changes that come by themselves, such as the end of a Focus interval, are announced.
+  plugin. The page and each widget have a heading, not shown, to move around by. Changes that come
+  by themselves, such as the end of a Focus interval, are announced.
 - **Contrast.** Every text has at least 4.5:1 contrast, and every mark and outline 3:1. Text on the
   background takes its color from what is behind it: a light or dark color, or how bright your
   image is.

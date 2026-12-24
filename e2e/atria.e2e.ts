@@ -361,6 +361,16 @@ test('bundled plugins run, keep data and can be removed', async () => {
   assert.equal(await frame.getAttribute('aria-label'), 'Clock');
   assert.equal(await frame.getAttribute('title'), null);
 
+  // Headings to move around by, with a screen reader: the page, then a widget each. Not shown.
+  const title = page.getByRole('heading', { level: 1 });
+  assert.equal(await title.textContent(), 'New tab');
+  for (const name of ['Clock', 'Bookmarks', 'Quick Notes']) {
+    const heading = page.locator('[data-widget]').getByRole('heading', { level: 2, name });
+    assert.equal(await heading.count(), 1, name);
+    assert.ok((await heading.boundingBox())!.width <= 1, `${name} is not shown`);
+  }
+  assert.ok((await title.boundingBox())!.width <= 1, 'the page title is not shown');
+
   // The search bar stays in the exact middle.
   const bar = (await page.locator('.search').boundingBox())!;
   assert.ok(Math.abs(bar.y + bar.height / 2 - 450) < 1, JSON.stringify(bar));
