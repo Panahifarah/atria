@@ -110,7 +110,7 @@ test('in Persian, the names and the Hijri date are Persian', async () => {
   }
 });
 
-test('a long subtitle wraps, and the buttons beside it keep their size', async () => {
+test('a long subtitle stays on one line, below the buttons', async () => {
   // Back to English after the test above, and without the settings that still cover the widget.
   await page.evaluate(async () => {
     const { settings } = await chrome.storage.local.get('settings');
@@ -129,6 +129,10 @@ test('a long subtitle wraps, and the buttons beside it keep their size', async (
       return new Set([...range.getClientRects()].map((line) => Math.round(line.top))).size;
     });
   assert.equal(lines, 1);
+  const subtitle = (await calendar().locator('hgroup p').boundingBox())!;
+  const button = (await calendar().getByRole('button', { name: 'Today' }).boundingBox())!;
+  assert.ok(subtitle.y >= button.y + button.height, 'the subtitle is below the buttons');
+  assert.ok(subtitle.height < 30, 'the subtitle is one line');
   for (const name of ['Previous month', 'Next month']) {
     const { width } = (await calendar().getByRole('button', { name }).boundingBox())!;
     assert.equal(Math.round(width), 30, name);
