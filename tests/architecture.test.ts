@@ -20,7 +20,11 @@ function importsOf(path: string): { target: string; line: number }[] {
   const lines = readFileSync(path, 'utf8').split('\n');
   return lines.flatMap((text, index) =>
     [...text.matchAll(/(?:from\s+|import\s*\(\s*|^import\s+)['"](\.{1,2}\/[^'"]+)['"]/g)].map(
-      ([, specifier]) => ({ target: join(dirname(path), specifier!), line: index + 1 }),
+      ([, specifier]) => ({
+        // Forward slashes on Windows too.
+        target: join(dirname(path), specifier!).replaceAll('\\', '/'),
+        line: index + 1,
+      }),
     ),
   );
 }
