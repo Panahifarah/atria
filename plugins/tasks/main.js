@@ -19,7 +19,11 @@ const STYLE = `
   /* In high contrast the field has no background of its own, so it needs an edge. */
   @media (forced-colors: active) { form input { border: 1px solid CanvasText; } }
   ::placeholder { color: var(--atria-ink-soft); opacity: 1; }
-  ul { display: grid; gap: 4px; margin: 4px 0 0; padding: 0; list-style: none; }
+  /* The column fits the widget: a task's field would hold it at about 280px, wider than a phone. */
+  ul {
+    display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; margin: 4px 0 0; padding: 0;
+    list-style: none;
+  }
   li, .leaving {
     display: flex; align-items: center; gap: 2px; min-height: 40px; padding-inline: 2px 4px;
     touch-action: none;
