@@ -36,8 +36,12 @@ after(async () => {
   await rm(folder, { recursive: true, force: true });
 });
 
-async function withAtria(edition: string, run: (firefox: Firefox) => Promise<void>) {
-  const firefox = await Firefox.start(FIREFOX_PATH);
+async function withAtria(
+  edition: string,
+  run: (firefox: Firefox) => Promise<void>,
+  prefs: Record<string, string | number | boolean> = {},
+) {
+  const firefox = await Firefox.start(FIREFOX_PATH, prefs);
   try {
     await firefox.send('Addon:Install', { path: resolve('dist', edition), temporary: true });
     await openTab(firefox);
@@ -258,3 +262,200 @@ test('a hostile plugin stays inside its sandbox', () =>
     assert.deepEqual(serverHits, []);
     assert.match(await address(firefox), /newtab\.html$/);
   }));
+
+// The keyboard and motion checks of accessibility-checks.e2e.ts, in Firefox.
+const FIREFOX_WIDGETS = ['Clock', 'Quick Notes', 'Calendar', 'Tasks', 'Focus'];
+const TAB = '\uE004';
+
+async function addWidgets(firefox: Firefox) {
+  await firefox.click('Settings');
+  await firefox.click('Plugins');
+  for (const name of FIREFOX_WIDGETS) {
+    await firefox.click(`Add ${name}`);
+    await firefox.click('Add plugin');
+    await firefox.find(`[role=switch][aria-label="Turn on ${name}"]`);
+  }
+  await firefox.send('WebDriver:ElementSendKeys', {
+    id: await firefox.find('dialog.panel'),
+    text: '\uE00C',
+  });
+  await retry(async () =>
+    assert.equal(await firefox.run('return !!document.querySelector("dialog.panel");'), false),
+  );
+  // Each widget has drawn its controls, and nothing moves any more.
+  for (const [name, control] of [
+    ['clock', 'body'],
+    ['quick-notes', 'textarea'],
+    ['calendar', 'button.today'],
+    ['tasks', 'form input'],
+    ['focus-timer', 'button'],
+  ]) {
+    await firefox.inFrame(frame(name!), () => firefox.find(control!));
+  }
+  await firefox.run('await Promise.all(document.getAnimations().map((each) => each.finished));');
+  // Tab starts at the top of the page, before every control. Headless, Firefox has no toolbar to
+  // go round through, and comes back in after the search bar, past the widgets above it.
+  await firefox.run('document.activeElement?.blur(); getSelection().collapse(document.body, 0);');
+}
+
+/**
+ * What has the focus, as in accessibility-checks.e2e.ts: its name, and whether it is in a dialog.
+ * Not whether it shows a focus ring: headless, Firefox's window never has the focus, so not even
+ * :focus matches. Chromium checks the rings, which come from the same styles.
+ */
+const DESCRIBE = `
+  const element = document.activeElement;
+  if (!element || element === document.body) return null;
+  if (element.tagName === 'IFRAME') return { frame: element.dataset.plugin ?? '' };
+  const ids = (window.stops ??= new WeakMap());
+  if (!ids.has(element)) ids.set(element, Math.random().toString(36).slice(2));
+  // Not ariaLabel, which the script's view of the page may not have.
+  const name = (element.getAttribute('aria-label') || element.labels?.[0]?.innerText ||
+    element.textContent || element.tagName).trim().slice(0, 40);
+  return {
+    id: ids.get(element),
+    name: element.tagName.toLowerCase() + ' "' + name + '"',
+    dialog: !!element.closest('dialog[open]'),
+  };`;
+
+interface FirefoxStop {
+  id: string;
+  name: string;
+  dialog: boolean;
+}
+
+async function focusedIn(firefox: Firefox): Promise<FirefoxStop | null> {
+  const top = await firefox.run<FirefoxStop | { frame: string } | null>(DESCRIBE);
+  if (!top || !('frame' in top)) return top;
+  return firefox
+    .inFrame(frame(top.frame), () =>
+      retry(async () => {
+        const inside = await firefox.run<FirefoxStop | null>(DESCRIBE);
+        assert.ok(inside && 'id' in inside, 'the frame has not taken the focus yet');
+        return { ...inside, name: `${top.frame}: ${inside.name}`, id: `${top.frame}#${inside.id}` };
+      }, 1000),
+    )
+    .catch(() => null);
+}
+
+/**
+ * Presses Tab `presses` times and lists the controls it stopped on, once each. Not until it comes
+ * back round, as in Chromium: under WebDriver, Firefox can report the last control again after the
+ * browser's toolbar, so a trap shows instead as controls that are never reached.
+ */
+async function tabThrough(firefox: Firefox, presses: number): Promise<FirefoxStop[]> {
+  const stops = new Map<string, FirefoxStop>();
+  for (let i = 0; i < presses; i++) {
+    await firefox.send('WebDriver:PerformActions', {
+      actions: [
+        {
+          type: 'key',
+          id: 'keyboard',
+          actions: [
+            { type: 'keyDown', value: TAB },
+            { type: 'keyUp', value: TAB },
+          ],
+        },
+      ],
+    });
+    const stop = await focusedIn(firefox);
+    if (stop && !stops.has(stop.id)) stops.set(stop.id, stop);
+  }
+  return [...stops.values()];
+}
+
+/** How many controls Tab should reach in the open dialog, or on the page. A radio group is one. */
+const CONTROLS = `
+  const root = document.querySelector('dialog[open]') ?? document;
+  const groups = new Set();
+  return [...root.querySelectorAll('button, a[href], input:not([type=hidden]), select, textarea, summary, [tabindex]')]
+    .filter((element) => {
+      if (element.tabIndex < 0 || element.disabled) return false;
+      const box = element.getBoundingClientRect();
+      if (!box.width || !box.height || element.closest('[inert], [hidden], [popover]')) return false;
+      if (element.type === 'radio') {
+        if (groups.has(element.name)) return false;
+        groups.add(element.name);
+      }
+      return getComputedStyle(element).visibility !== 'hidden';
+    }).length;`;
+
+/** Anything in the page or a widget that moves, or would move when it changes. */
+async function movingIn(firefox: Firefox): Promise<string[]> {
+  const script = `
+    const label = (element) => element?.tagName.toLowerCase() + '.' + String(element?.className).split(' ')[0];
+    const lines = document.getAnimations().filter((each) => each.playState === 'running')
+      .map((each) => 'an animation runs on ' + label(each.effect?.target));
+    for (const element of document.querySelectorAll('*')) {
+      const style = getComputedStyle(element);
+      const takesTime = (value) => value.split(',').some((each) => parseFloat(each) > 0);
+      if (takesTime(style.transitionDuration) && style.transitionProperty !== 'none')
+        lines.push(label(element) + ' has a transition');
+      if (style.animationName !== 'none') lines.push(label(element) + ' has an animation');
+    }
+    return lines;`;
+  const lines = (await firefox.run<string[]>(script)).map((line) => `page: ${line}`);
+  for (const name of ['clock', 'quick-notes', 'calendar', 'tasks', 'focus-timer']) {
+    const inside = await firefox.inFrame(frame(name), () => firefox.run<string[]>(script));
+    lines.push(...inside.map((line) => `${name}: ${line}`));
+  }
+  return lines;
+}
+
+test('firefox: the keyboard reaches the widgets and stays in the settings', () =>
+  withAtria('firefox', async (firefox) => {
+    await addWidgets(firefox);
+    const onPage = await firefox.run<number>(CONTROLS);
+    // Enough presses for the controls in the widgets too, and the toolbar between rounds.
+    let inWidgets = 0;
+    for (const name of ['clock', 'quick-notes', 'calendar', 'tasks', 'focus-timer']) {
+      inWidgets += await firefox.inFrame(frame(name), () => firefox.run<number>(CONTROLS));
+    }
+    const page = await tabThrough(firefox, (onPage + inWidgets) * 2 + 6);
+    const problems: string[] = [];
+    // The page's own controls, and into every widget that has some.
+    const own = page.filter(({ name }) => !name.includes(': ')).length;
+    if (own < onPage) problems.push(`Tab reaches ${own} of the page's ${onPage} controls`);
+    for (const widget of ['quick-notes', 'calendar', 'tasks', 'focus-timer']) {
+      if (!page.some(({ name }) => name.startsWith(`${widget}: `))) {
+        problems.push(`Tab never goes into ${widget}`);
+      }
+    }
+
+    await firefox.click('Settings');
+    await firefox.find('dialog.panel[open]');
+    // Without reduced motion, the check of the next test sees the panel's transitions.
+    assert.notDeepEqual(
+      await movingIn(firefox),
+      [],
+      'without reduced motion, transitions are found',
+    );
+    const inPanel = await firefox.run<number>(CONTROLS);
+    const panel = await tabThrough(firefox, inPanel * 2 + 6);
+    for (const stop of panel) {
+      if (!stop.dialog) problems.push(`the focus leaves the settings, to ${stop.name}`);
+    }
+    // The panel itself can be a stop too, as Firefox lets the keyboard scroll it.
+    const controls = panel.filter(({ name }) => !name.startsWith('dialog ')).length;
+    if (controls < inPanel)
+      problems.push(`Tab reaches ${controls} of the ${inPanel} settings controls`);
+    assert.deepEqual(problems, []);
+  }));
+
+test('firefox: nothing moves with reduced motion', () =>
+  withAtria(
+    'firefox',
+    async (firefox) => {
+      await addWidgets(firefox);
+      assert.equal(
+        await firefox.run('return matchMedia("(prefers-reduced-motion: reduce)").matches;'),
+        true,
+      );
+      const problems = await movingIn(firefox);
+      await firefox.click('Settings');
+      await firefox.find('dialog.panel[open]');
+      problems.push(...(await movingIn(firefox)).map((line) => `settings: ${line}`));
+      assert.deepEqual(problems, []);
+    },
+    { 'ui.prefersReducedMotion': 1 },
+  ));

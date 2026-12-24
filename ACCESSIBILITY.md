@@ -40,6 +40,19 @@ The rules are in the [design guide](docs/design.md), which every included plugin
   widgets is at least 24 × 24 pixels, or has the room around it that WCAG 2.2 asks for instead.
 - A browser test turns on high contrast, with the colors really replaced, and checks that every
   state above still shows.
+- Browser tests check, on the page, in the compact views and the widget menu, on every settings
+  tab, while arranging widgets and while restoring a backup, in English and Persian, light and
+  dark:
+  - **Keyboard.** Tab reaches every control, comes back round without getting stuck, and every
+    stop shows a focus ring. The settings and arranging keep the focus while they are open, and the
+    widget menu goes round with the arrow keys.
+  - **Reflow and zoom.** Nothing scrolls sideways or is cut off at 320 pixels wide, nor at 200 %
+    zoom.
+  - **Text spacing.** With the wider letter, word, line and paragraph spacing of WCAG 2.2, 1.4.12,
+    no text is cut off.
+  - **Reduced motion.** When the system asks for it, nothing has a transition or an animation, and
+    nothing moves after a change.
+- Firefox runs the keyboard and reduced-motion checks on the page and in the settings too.
 
 ## Supported browsers
 

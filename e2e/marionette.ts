@@ -36,10 +36,17 @@ export class Firefox {
     socket.on('data', (chunk: Buffer) => this.#read(chunk));
   }
 
-  static async start(binary: string): Promise<Firefox> {
+  /** `prefs` are more of Firefox's preferences, such as `ui.prefersReducedMotion`. */
+  static async start(
+    binary: string,
+    prefs: Record<string, string | number | boolean> = {},
+  ): Promise<Firefox> {
     const profile = await mkdtemp(join(tmpdir(), 'atria-firefox-'));
     // Port 0 lets Firefox pick a free one, which it writes into the profile.
-    await writeFile(join(profile, 'user.js'), 'user_pref("marionette.port", 0);\n');
+    const lines = Object.entries({ 'marionette.port': 0, ...prefs }).map(
+      ([name, value]) => `user_pref(${JSON.stringify(name)}, ${JSON.stringify(value)});\n`,
+    );
+    await writeFile(join(profile, 'user.js'), lines.join(''));
     const child = spawn(
       binary,
       ['--headless', '--no-remote', '--marionette', '--profile', profile],
