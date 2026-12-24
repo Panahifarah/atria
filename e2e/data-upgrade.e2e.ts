@@ -85,10 +85,18 @@ for (const file of versions) {
         const fromPage = /newtab\.html|newtab\.js|boot\.js/.test(message.location().url);
         if (message.type() === 'error' && fromPage) errors.push(message.text().slice(0, 300));
       });
+      
+      // Restore from a page that ignores storage changes, so no plugin starts early.
+      const setup = await context.newPage();
+      await setup.addInitScript(() => {
+        chrome.storage.onChanged.addListener = () => {};
+      });
+      await setup.goto('chrome://newtab/');
+      await setup.waitForSelector('.background');
+      await restore(setup, fixture);
+      await setup.close();
+
       await page.goto('chrome://newtab/');
-      await page.waitForSelector('.background');
-      await restore(page, fixture);
-      await page.reload();
       await page.waitForSelector('.background');
 
       // The look: theme, language and the background image.
@@ -142,12 +150,15 @@ for (const file of versions) {
           assert.deepEqual(await stored(page, key), fixture.storage[key], key);
         }
       }
-
       // Nothing asks to be approved again, and nothing failed.
       await page.getByRole('button', { name: 'تنظیمات', exact: true }).click();
       await page.locator('#settings-tab-plugins').click();
       await page.locator('.plugin').first().waitFor();
-      assert.equal(await page.locator('.plugin').count(), before.plugins.length);
+      // Only the installed list, which comes first. The included plugins use the same class.
+      assert.equal(
+        await page.locator('.plugin-list').first().locator('.plugin').count(),
+        before.plugins.length,
+      );
       assert.equal(await page.locator('.plugin .error, .plugin .notice').count(), 0);
       assert.deepEqual(errors, []);
     } finally {
