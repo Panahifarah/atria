@@ -217,9 +217,10 @@ jobs:
     steps:
       - name: Install git and ssh
         run: pacman -Syu --noconfirm --needed git openssh
+      # The script comes with the workflow, not the release, so an older tag can be published too.
+      # It downloads the release tarball itself.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: refs/tags/${{ inputs.tag || github.ref_name }}
           persist-credentials: false
       # makepkg does not run as root. Plain bash, so nothing else runs next to the key.
       - name: Update the AUR packages
