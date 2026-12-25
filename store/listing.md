@@ -45,20 +45,22 @@ Upload `atria-<version>-chromium-store.zip`.
 
 **Permission justification**
 
-| Permission            | Justification                                                                                                                                        |
-| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `storage`             | Saves the user's settings, background images, chosen widgets and notes on the device.                                                                |
-| `search`              | Sends what the user submits in the search bar to the browser's default search engine with chrome.search.query, so their search setting is respected. |
-| `bookmarks`, optional | Shows the bookmarks bar in the Bookmarks widget. Requested only when the user adds that widget, and removed with it. Bookmarks are never changed.    |
+| Permission                                                                                          | Justification                                                                                                                                           |
+| --------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `storage`                                                                                           | Saves the user's settings, background images, chosen widgets and notes on the device.                                                                   |
+| `search`                                                                                            | Sends what the user submits in the search bar to the browser's default search engine with chrome.search.query, so their search setting is respected.    |
+| `bookmarks`, optional                                                                               | Shows the bookmarks bar in the Bookmarks widget. Requested only when the user adds that widget, and removed with it. Bookmarks are never changed.       |
+| `https://api.open-meteo.com/*`, `https://geocoding-api.open-meteo.com/*`, optional host permissions | The Weather widget looks up the city the user types and its forecast at Open-Meteo. Requested only when the user adds that widget, and removed with it. |
 
 **Remote code:** No, I am not using remote code.
 
-**Data usage:** tick none of the data types, because nothing is sent to the developer or kept outside
-the browser. Then tick all three certifications.
+**Data usage:** tick **Location**, because Weather sends the city the user types, and its
+coordinates, to Open-Meteo to show its forecast; nothing is sent to the developer or kept outside the
+browser. Then tick all three certifications.
 
 **Test instructions**
 
-> No account is needed. Open a new tab. The settings button is at the bottom right. Under Plugins, add Clock, Calendar, Bookmarks, Quick Notes, Tasks or Focus. Each one is part of sandbox.js and runs in its own sandboxed iframe without network access.
+> No account is needed. Open a new tab. The settings button is at the bottom right. Under Plugins, add Clock, Calendar, Bookmarks, Quick Notes, Tasks, Focus or Weather. Each one is part of sandbox.js and runs in its own sandboxed iframe. Only Weather reaches a site: it asks for the optional host permissions api.open-meteo.com and geocoding-api.open-meteo.com when it is added, and the page's connect-src allows those two hosts and nothing else. It sends the city the user types and its coordinates to Open-Meteo, and nothing to the developer.
 
 ## Microsoft Edge Add-ons
 
@@ -72,7 +74,7 @@ Upload `atria-<version>-chromium-store.zip` in Partner Center, the same package 
 
 **Notes for certification**
 
-> No account is needed. Open a new tab. The settings button is at the bottom right. Under Plugins, add Clock, Calendar, Bookmarks, Quick Notes, Tasks or Focus. Each one is part of sandbox.js and runs in its own sandboxed iframe without network access.
+> No account is needed. Open a new tab. The settings button is at the bottom right. Under Plugins, add Clock, Calendar, Bookmarks, Quick Notes, Tasks, Focus or Weather. Each one is part of sandbox.js and runs in its own sandboxed iframe. Only Weather reaches a site: it asks for the optional host permissions api.open-meteo.com and geocoding-api.open-meteo.com when it is added, and the page's connect-src allows those two hosts and nothing else. It sends the city the user types and its coordinates to Open-Meteo, and nothing to the developer.
 >
 > Build (Linux, Node.js 24, npm 11): `npm ci && npm run build:store`. The result is in dist/chromium-store and matches the package. Source: https://github.com/Panahifarah/atria
 

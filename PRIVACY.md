@@ -27,7 +27,7 @@ the permission back.
   as it does from the address bar, unless you selected another engine or custom search address in
   Settings in the edition from GitHub. The engine's own privacy policy applies.
 - **Opening a page.** An address you enter or a bookmark you click opens like any other page.
-- **Weather**, in the edition from GitHub, if you add it. While you look for a city, what you type
+- **Weather**, if you add it, in the edition from GitHub and in the Chrome and Edge stores. While you look for a city, what you type
   is sent to Open-Meteo's place search. Afterwards the plugin asks Open-Meteo for that city's weather
   by its coordinates, at most every 30 minutes while a new tab is open. Open-Meteo's own terms apply.
   Removing the plugin stops this and deletes the city and the stored weather.
@@ -36,9 +36,11 @@ Nothing is sent while you type.
 
 ## The edition from GitHub
 
-The edition in the Chrome Web Store and on addons.mozilla.org runs only the plugins that come with it,
-without Weather, so it contacts no site itself, and it always searches with your browser's default
-search engine. The edition from GitHub also lets you
+The edition in the Chrome Web Store, Microsoft Edge Add-ons and on addons.mozilla.org runs only the
+plugins that come with it, and it always searches with your browser's default search engine. In
+Chrome and Edge, Weather is one of them: it can reach only Open-Meteo, and your browser asks you to
+allow that when you add it. Without Weather, Atria contacts no site itself. The edition on
+addons.mozilla.org does not have Weather yet. The edition from GitHub also lets you
 choose another search engine or a custom search address, which receive your search text, and add
 plugins by other authors. Atria shows what such a plugin asks for, including every site it can
 exchange data with, before you add it. Afterwards, its options show which of those sites it contacted

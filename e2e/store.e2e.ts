@@ -40,3 +40,36 @@ test('the store edition runs its own plugins', async () => {
     await rm(profile, { recursive: true, force: true });
   }
 });
+
+test('the store edition offers Weather, and lets it reach only its own service', async () => {
+  const profile = await mkdtemp(join(tmpdir(), 'atria-store-weather-'));
+  const context = await launchWithExtension(profile, EXTENSION);
+  try {
+    const page = await context.newPage();
+    await page.goto('chrome://newtab/');
+    await page.getByRole('button', { name: 'Settings', exact: true }).click();
+    await page.getByRole('tab', { name: 'Plugins', exact: true }).click();
+    await page.getByRole('button', { name: 'Add Weather', exact: true }).click();
+    // The review says which sites, before the browser asks for them.
+    await page
+      .getByText('Send and receive data with api.open-meteo.com and geocoding-api.open-meteo.com')
+      .waitFor();
+    const manifest = await page.evaluate(() => chrome.runtime.getManifest());
+    assert.deepEqual(manifest.host_permissions ?? [], []);
+    assert.deepEqual(manifest.optional_host_permissions, [
+      'https://api.open-meteo.com/*',
+      'https://geocoding-api.open-meteo.com/*',
+    ]);
+    // Any other site is refused by the page's own policy, before the network is reached.
+    const refused = await page.evaluate(() =>
+      fetch('https://example.com/').then(
+        () => false,
+        () => true,
+      ),
+    );
+    assert.equal(refused, true);
+  } finally {
+    await context.close();
+    await rm(profile, { recursive: true, force: true });
+  }
+});

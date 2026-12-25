@@ -23,17 +23,19 @@ const out = `${outRoot}/${target}${store ? '-store' : ''}`;
 const readJson = async (path) => JSON.parse(await readFile(path, 'utf8'));
 
 // Bundled plugins are whatever folders exist, so the core never names one of them. The store
-// edition reaches no host, so it leaves out those that need one, such as Weather. See PRIVACY.md.
+// edition for Firefox reaches no host, so it leaves out those that need one, such as Weather:
+// addons.mozilla.org wants the data they send declared and agreed to first. See PRIVACY.md.
 const folders = (await readdir('plugins', { withFileTypes: true }))
   .filter((entry) => entry.isDirectory())
   .map(({ name }) => name);
 const needsNetwork = async (name) =>
   ((await readJson(`plugins/${name}/plugin.json`)).permissions ?? []).includes('network');
-const plugins = store
-  ? (
-      await Promise.all(folders.map(async (name) => ((await needsNetwork(name)) ? [] : [name])))
-    ).flat()
-  : folders;
+const plugins =
+  store && target === 'firefox'
+    ? (
+        await Promise.all(folders.map(async (name) => ((await needsNetwork(name)) ? [] : [name])))
+      ).flat()
+    : folders;
 
 async function writeStaticFiles() {
   const version = values.version ?? (await readJson('package.json')).version;
@@ -68,12 +70,15 @@ async function writeStaticFiles() {
   }
 
   if (store) {
-    // Only plugins from other places, or included ones left out above, need to reach a host.
-    delete manifest.optional_host_permissions;
+    // Only the hosts the included plugins declare, asked for when such a plugin is added.
+    // Plugins from other places, which could need any host, are not in this edition.
+    if (includedHosts.length)
+      manifest.optional_host_permissions = includedHosts.map((host) => `${host}/*`);
+    else delete manifest.optional_host_permissions;
     const policy = manifest.content_security_policy;
     policy.extension_pages = policy.extension_pages.replace(
       /connect-src [^;]+/,
-      "connect-src 'self'",
+      ["connect-src 'self'", ...includedHosts].join(' '),
     );
     policy.sandbox = withoutBlobScripts(policy.sandbox);
   }

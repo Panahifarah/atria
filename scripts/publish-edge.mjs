@@ -11,7 +11,7 @@ const NOTES = `No account is needed. Open a new tab. The settings button is at t
 
 Build (Linux, Node.js 24, npm 11): npm ci && npm run build:store. The result is in dist/chromium-store. Source: https://github.com/Panahifarah/atria
 
-The included plugins are built into sandbox.js from plugins/<name>/main.js in the source. Each one runs in its own sandboxed iframe without network access. No code is loaded from outside the package.`;
+The included plugins are built into sandbox.js from plugins/<name>/main.js in the source. Each one runs in its own sandboxed iframe. Only Weather reaches a site: it asks for the optional host permissions api.open-meteo.com and geocoding-api.open-meteo.com when it is added, and the page's connect-src allows those two hosts and nothing else. No code is loaded from outside the package.`;
 
 const {
   EDGE_CLIENT_ID: client,
