@@ -1,0 +1,26 @@
+name: Translation
+description: A wrong or missing text in your language, or texts you have translated.
+labels: [translation]
+body:
+  - type: markdown
+    attributes:
+      value: >-
+        No programming needed. If you can, edit the file on GitHub instead, as
+        [docs/translating.md](https://github.com/Panahifarah/atria/blob/main/docs/translating.md)
+        describes: then your name is on the change.
+  - type: input
+    id: language
+    attributes:
+      label: Language
+      placeholder: Persian, Iranian Azerbaijani, Kurdish …
+    validations:
+      required: true
+  - type: textarea
+    id: texts
+    attributes:
+      label: The texts
+      description: >-
+        Where it is in Atria, such as Settings → Appearance, what it says now, and what it should say.
+        Or paste your translated lines.
+    validations:
+      required: true

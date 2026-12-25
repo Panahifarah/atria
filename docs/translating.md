@@ -3,6 +3,36 @@
 You only need to edit text files. English is the original, and a text that is not translated yet
 appears in English, so an incomplete translation is welcome.
 
+## Without installing anything
+
+All you need is a free GitHub account and a browser. GitHub makes the copy and the pull request for
+you.
+
+1. Open [`src/locales`](https://github.com/Panahifarah/atria/tree/main/src/locales).
+2. To fix or finish a language that is there, open its file, such as `fa.json`, and press the pencil
+   button, **Edit this file**. To start a new one, open `en.json`, copy all of it, go back, choose
+   **Add file**, **Create new file**, name it after your language, such as `azb.json`, and paste.
+3. Change only the text on the right of each line, between the quotes:
+
+   ```json
+   "settings": "Settings",
+   ```
+
+   becomes, in Persian, `"settings": "تنظیمات",`. Leave the left side, the quotes, the comma at the
+   end, and anything in braces such as `{name}`, as they are. Leave a line in English if you are not
+   sure; it can be done later.
+
+4. Press **Commit changes…**, then **Propose changes**, then **Create pull request**. Say in a sentence
+   what you translated.
+
+The checks on the pull request tell you if a line was broken, and say which. For a new language,
+the check "every locale file is listed in index.ts" fails until the language is added to Atria's
+list, which takes code: that part is done for you in the same pull request. Anyone who knows the
+language can then read it there and suggest a better word.
+
+If even that is too much, open a [translation issue](https://github.com/Panahifarah/atria/issues/new?template=translation.yml)
+and write the texts there, or say which text is wrong.
+
 ## Add a language
 
 1. Copy `src/locales/en.json` to a file named after the
@@ -27,6 +57,18 @@ appears in English, so an incomplete translation is welcome.
 
 The language names itself, and Arabic, Hebrew, Persian, Urdu and other right-to-left languages turn the
 interface around without further work.
+
+## Iranian Azerbaijani
+
+Its tag is `azb`, so the file is `src/locales/azb.json`. It is written in Persian letters and reads
+right to left, and Atria knows that already.
+
+- Add `"language.name"` with what the language calls itself, as it should appear in the list of
+  languages, such as `"language.name": "تۆرکجه"`. Browsers do not know its name.
+- Dates and numbers follow Persian, with Persian digits and the solar calendar's month names, because
+  browsers have none for Iranian Azerbaijani yet.
+- The included plugins show their Persian texts in Iranian Azerbaijani for now. Their own Iranian
+  Azerbaijani texts need a small change to Atria first.
 
 ## The included plugins
 
