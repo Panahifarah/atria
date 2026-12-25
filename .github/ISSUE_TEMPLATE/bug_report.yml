@@ -47,6 +47,40 @@ body:
     attributes:
       label: Operating system
       placeholder: Windows 11, macOS 15, Arch Linux …
+  # The state of Atria when it happened, from Settings → Appearance, so the problem can be traced.
+  - type: dropdown
+    id: language
+    attributes:
+      label: Language
+      description: Under Settings → Appearance. Many problems show only in one direction.
+      options:
+        - English
+        - فارسی (Persian)
+        - Same as the browser
+  - type: dropdown
+    id: theme
+    attributes:
+      label: Theme
+      options:
+        - System
+        - Light
+        - Dark
+  - type: dropdown
+    id: background
+    attributes:
+      label: Background
+      options:
+        - Open sky
+        - Color
+        - Image
+  - type: input
+    id: display
+    attributes:
+      label: Window and display
+      description: >-
+        The window's size and the browser's zoom, and anything your system changes: reduced motion,
+        high contrast, larger text, or a screen reader and its version.
+      placeholder: 1440 × 900, 100 % zoom; reduced motion, NVDA 2026.1 …
   - type: textarea
     id: plugins
     attributes:
@@ -57,5 +91,6 @@ body:
     attributes:
       label: Anything else
       description: >-
-        Screenshots, errors from the browser console, or your language if the problem only shows in
-        one. Please leave out anything private, such as backup files or notes.
+        Screenshots, and errors from the browser console: in Chrome or Edge, right-click the page,
+        choose Inspect, then Console; in Firefox, open about:debugging, This Firefox, then Inspect
+        beside Atria. Please leave out anything private, such as backup files or notes.
