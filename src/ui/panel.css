@@ -636,6 +636,23 @@ small {
   margin: 0;
   font-variant-numeric: tabular-nums;
 }
+/* Read before it is copied, so it wraps instead of scrolling sideways. */
+.details {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  margin: 12px 0;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface-sunk);
+  color: inherit;
+  font:
+    var(--text-small) / 1.5 ui-monospace,
+    monospace;
+  white-space: pre-wrap;
+  resize: vertical;
+}
 .plugin-storage p {
   margin: 8px 0 0;
 }

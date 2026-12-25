@@ -16,6 +16,15 @@ body:
       placeholder: |
         1. Open a new tab
         2. …
+  - type: textarea
+    id: details
+    attributes:
+      label: Details from Atria
+      description: >-
+        In Atria, open Settings, then Backup, press Show details and then Copy details, and paste
+        them here. They fill in most of the fields below. Read them first: they hold no notes, tasks
+        or other data of yours.
+      render: text
   - type: input
     id: version
     attributes:

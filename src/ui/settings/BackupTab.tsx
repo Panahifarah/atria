@@ -9,20 +9,31 @@ import {
   type Backup,
 } from '../../backup.ts';
 import { listNames, locale, t } from '../../core/i18n.ts';
+import type { Settings } from '../../core/settings.ts';
 import { onStorageChange } from '../../core/storage.ts';
 import { formatSize, fullnessOf, readUsage, type Usage } from '../../core/usage.ts';
+import { collectDetails } from '../../diagnostics.ts';
 import type { PluginManifest } from '../../plugin-api/types.ts';
 import { localizeManifest } from '../../plugins/manifest.ts';
+import type { InstalledPlugin } from '../../plugins/registry.ts';
+import type { PluginStatus } from '../../plugins/runtime.ts';
 import { readBundled } from '../../plugins/sources.ts';
 import { Section } from './fields.tsx';
 
 const nameOf = ({ manifest }: { manifest: PluginManifest }) => localizeManifest(manifest).name;
 
-export function BackupTab({ onRestoreFocus }: { onRestoreFocus: () => void }) {
+export function BackupTab(props: {
+  settings: Settings;
+  plugins: InstalledPlugin[];
+  status: Record<string, PluginStatus>;
+  onRestoreFocus: () => void;
+}) {
+  const { onRestoreFocus } = props;
   const [backup, setBackup] = useState<Backup | null>(null);
   const [restored, setRestored] = useState<Backup | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [copied, setCopied] = useState(false);
   const wasReviewing = useRef(false);
   useLayoutEffect(() => {
     if (backup) {
@@ -36,6 +47,7 @@ export function BackupTab({ onRestoreFocus }: { onRestoreFocus: () => void }) {
   const run = async (action: () => Promise<void>) => {
     setBusy(true);
     setError('');
+    setCopied(false);
     try {
       await action();
     } catch (cause) {
@@ -114,10 +126,17 @@ export function BackupTab({ onRestoreFocus }: { onRestoreFocus: () => void }) {
             </label>
             {problem}
           </Section>
+          <BugDetails
+            settings={props.settings}
+            plugins={props.plugins}
+            status={props.status}
+            onCopied={setCopied}
+          />
         </>
       )}
       <div key="backup-status" role="status">
         {restored && <RestoreResult backup={restored} />}
+        {copied && <p>{t('details.copied')}</p>}
       </div>
     </>
   );
@@ -167,6 +186,68 @@ function StorageUsage() {
       )}
       {usage.quota && fullnessOf(usage.stored, usage.quota) !== 'fine' && (
         <p class="error">{t('storage.nearlyFull')}</p>
+      )}
+    </Section>
+  );
+}
+
+/** The state of Atria to paste into a bug report, shown in full before it is copied. */
+function BugDetails(props: {
+  settings: Settings;
+  plugins: InstalledPlugin[];
+  status: Record<string, PluginStatus>;
+  /** Told in the tab's one status region, which screen readers already follow. */
+  onCopied: (copied: boolean) => void;
+}) {
+  const { onCopied } = props;
+  const [details, setDetails] = useState<string | null>(null);
+  const shown = useRef<HTMLTextAreaElement>(null);
+  const show = () =>
+    void collectDetails(props.settings, props.plugins, props.status).then((text) => {
+      onCopied(false);
+      setDetails(text);
+    }, console.error);
+  // Shown once asked for, then kept up to date, so what is copied is what the page has now.
+  useEffect(() => {
+    if (details !== null) show();
+  }, [props.settings, props.plugins, props.status]);
+  useLayoutEffect(() => {
+    // The button that showed them is gone, so the focus goes on to what it showed.
+    if (details !== null) shown.current?.focus();
+  }, [details === null]);
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(details ?? '');
+      onCopied(true);
+    } catch (error) {
+      // Without the clipboard, the text is selected for the user to copy.
+      console.error(error);
+      shown.current?.select();
+    }
+  };
+  return (
+    <Section title={t('details.title')}>
+      <p>{t('details.hint')}</p>
+      {details === null ? (
+        <button type="button" class="button" onClick={show}>
+          {t('details.show')}
+        </button>
+      ) : (
+        <>
+          <textarea
+            ref={shown}
+            class="details"
+            readOnly
+            rows={10}
+            dir="ltr"
+            spellcheck={false}
+            aria-label={t('details.title')}
+            value={details}
+          />
+          <button type="button" class="button" onClick={() => void copy()}>
+            {t('details.copy')}
+          </button>
+        </>
       )}
     </Section>
   );

@@ -1,4 +1,5 @@
 import { locale, t } from '../core/i18n.ts';
+import { debug, traceError, traceStart } from '../core/debug.ts';
 import { canonicalJson, sameJson } from '../core/json.ts';
 import { moves, timing } from '../core/motion.ts';
 import { KEYS, onStorageChange, read } from '../core/storage.ts';
@@ -113,6 +114,8 @@ export class PluginRuntime {
   #report(id: string, status: PluginStatus | null): void {
     if (status) this.#statuses.add(id);
     else this.#statuses.delete(id);
+    if (status?.state === 'failed') traceError(id, status.message);
+    else debug('status', id, status?.state ?? 'none');
     this.#options.onStatus(id, status);
   }
 
@@ -275,6 +278,7 @@ export class PluginRuntime {
   async #stop(id: string, leaving = false): Promise<void> {
     const running = this.#running.get(id);
     this.#running.delete(id);
+    if (running) debug('stop', id);
     const { widget } = running ?? {};
     if (leaving && widget?.classList.contains('is-visible') && moves()) {
       widget.inert = true;
@@ -297,6 +301,8 @@ export class PluginRuntime {
     const settings = resolveConfig(manifest.settings, await read(KEYS.pluginConfig(id)));
     const theme = this.#themeFor(installed.backgroundOpacity);
     const { port1: port, port2: remote } = new MessageChannel();
+    const began = performance.now();
+    debug('start', id, manifest.version);
     followPointer();
 
     const frame = document.createElement('iframe');
@@ -373,12 +379,17 @@ export class PluginRuntime {
     });
 
     port.onmessage = ({ data }: MessageEvent<PluginMessage>) => {
+      // The pointer and the focus come with every move, too often to read in the console.
+      if (data?.type !== 'pointer' && data?.type !== 'focus') {
+        debug('from', id, data?.type, data?.type === 'request' ? data.method : '');
+      }
       switch (data?.type) {
         case 'request':
           void respond(port, { id, granted }, data);
           break;
         case 'ready':
           clearTimeout(timer);
+          traceStart(id, performance.now() - began);
           this.#report(id, { state: 'running' });
           break;
         case 'widget':

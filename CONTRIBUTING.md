@@ -30,6 +30,19 @@ support it yet, improving the API is usually the better change.
 Please report security problems privately, as [SECURITY.md](SECURITY.md) describes, and not in an
 issue.
 
+## Debug mode
+
+Open the page as `newtab.html?debug`, or turn it on for every new tab with
+`localStorage.setItem('atria:debug', '1')` in the page's console (`removeItem` turns it off). It
+logs to the console, each line starting with `[atria]`: each plugin starting, how long it took and
+stopping, what each one asks of the page, its status, its errors, and which storage key changed,
+never the value. Off, it logs nothing, and on or off it writes nothing to storage.
+
+Settings → Backup → Show details gives the same state in plain text for a bug report: the version,
+browser, language, theme, window, each plugin and the last errors in the tab. A change that adds to
+it goes in `src/diagnostics.ts`, which names each field it may read, and its test in
+`tests/diagnostics.test.ts` checks that nothing private gets in.
+
 ## Translations
 
 No programming needed, see [docs/translating.md](docs/translating.md). New texts in the interface go into

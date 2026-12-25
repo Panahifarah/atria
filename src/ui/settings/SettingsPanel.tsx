@@ -126,7 +126,14 @@ export function SettingsPanel(props: Props) {
               opened={props.plugin}
             />
           )}
-          {tab === 'backup' && <BackupTab onRestoreFocus={restoreFocus} />}
+          {tab === 'backup' && (
+            <BackupTab
+              settings={settings}
+              plugins={plugins}
+              status={pluginStatus}
+              onRestoreFocus={restoreFocus}
+            />
+          )}
         </div>
       </div>
     </dialog>
