@@ -18,9 +18,9 @@ of a release, never the other ones: see [edition.d.ts](../src/edition.d.ts) for 
 > • Search or go. Type anywhere on the page. Addresses open directly and everything else is searched with your browser's default search engine.
 > • Your background. An open sky that changes with the time of day, a color, or your own images, which can take turns.
 > • Light, dark or system theme. Text stays readable on whatever background you pick.
-> • Only the plugins you want. Clock, Calendar, Bookmarks, Quick Notes, Tasks and a Focus timer are included, and none is turned on until you add it. The clock can also show the time in other places, and the calendar shows the Gregorian or the Persian calendar, with Iran's official holidays if you want them.
+> • Only the plugins you want. Clock, Calendar, Weather, Bookmarks, Quick Notes, Tasks and a Focus timer are included, and none is turned on until you add it. Weather is not in the Firefox edition yet. The clock can also show the time in other places, and the calendar shows the Gregorian or the Persian calendar, with Iran's official holidays if you want them.
 > • Your layout. Put widgets in six places and in any order, or drag them anywhere on the page.
-> • Your language. English and Persian, with right-to-left layout.
+> • Your language. English, Persian and Iranian Azerbaijani, with right-to-left layout.
 > • Backup. Save your settings, image, plugins and notes to one file, and restore it whenever you need.
 > • Private. No account, no server, no tracking. Your settings, notes and image stay in your browser.
 >
@@ -35,7 +35,7 @@ Store takes five, so leave out the last one there. `npm run screenshots` takes t
 
 Upload `atria-<version>-chromium-store.zip`.
 
-- **Category:** Functionality & UI. **Language:** English. Persian is included in the package.
+- **Category:** Functionality & UI. **Language:** English. Persian and Iranian Azerbaijani are included in the package.
 - **Store icon:** `assets/icons/128.png`
 - **Small promo tile:** `promo-small.png`. **Marquee promo tile:** `promo-marquee.png`
 
@@ -66,7 +66,7 @@ browser. Then tick all three certifications.
 
 Upload `atria-<version>-chromium-store.zip` in Partner Center, the same package as for Chrome.
 
-- **Category:** Productivity. **Markets:** all. **Language:** English. Persian is included in the package.
+- **Category:** Productivity. **Markets:** all. **Language:** English. Persian and Iranian Azerbaijani are included in the package.
 - **Store logo:** `assets/icons/128.png`. **Small promotional tile:** `promo-small.png`. **Large
   promotional tile:** `promo-marquee.png`. **Screenshots:** all six.
 - **Privacy policy:** https://github.com/Panahifarah/atria/blob/main/PRIVACY.md
