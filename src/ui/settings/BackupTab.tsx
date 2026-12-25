@@ -8,7 +8,7 @@ import {
   restoreBackup,
   type Backup,
 } from '../../backup.ts';
-import { listNames, locale, t } from '../../core/i18n.ts';
+import { formatOf, listNames, locale, t } from '../../core/i18n.ts';
 import type { Settings } from '../../core/settings.ts';
 import { onStorageChange } from '../../core/storage.ts';
 import { formatSize, fullnessOf, readUsage, type Usage } from '../../core/usage.ts';
@@ -273,7 +273,9 @@ function BackupReview(props: {
       {backup.created && (
         <p>
           {t('backup.date', {
-            date: backup.created.toLocaleDateString(locale().language, { dateStyle: 'long' }),
+            date: backup.created.toLocaleDateString(formatOf(locale().language), {
+              dateStyle: 'long',
+            }),
           })}
         </p>
       )}

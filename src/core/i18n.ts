@@ -9,7 +9,18 @@ export type LanguageSetting = 'auto' | Language;
 export const LANGUAGES = /* @__PURE__ */ Object.keys(LOCALES) as Language[];
 export const LANGUAGE_SETTINGS = /* @__PURE__ */ (['auto'] as LanguageSetting[]).concat(LANGUAGES);
 
-const RIGHT_TO_LEFT = ['ar', 'ckb', 'dv', 'fa', 'he', 'ps', 'sd', 'ug', 'ur', 'yi'];
+const RIGHT_TO_LEFT = ['ar', 'azb', 'ckb', 'dv', 'fa', 'he', 'ps', 'sd', 'ug', 'ur', 'yi'];
+/**
+ * Languages whose dates and numbers browsers do not know, and the ones they follow instead.
+ * Iranian Azerbaijani is written in Persian letters, with Persian digits and month names.
+ */
+const FORMATS: Record<string, string> = { azb: 'fa-IR' };
+
+export const directionOf = (tag: string): Locale['direction'] =>
+  RIGHT_TO_LEFT.includes(baseOf(tag)) ? 'rtl' : 'ltr';
+
+/** The tag that browsers have dates and numbers for. */
+export const formatOf = (tag: string): string => FORMATS[baseOf(tag)] ?? tag;
 const CACHE_KEY = 'atria:language';
 
 export interface Locale {
@@ -37,8 +48,8 @@ export function resolveLocale(setting: LanguageSetting, preferred: readonly stri
   const language = setting === 'auto' ? (matchLanguage(browser, LANGUAGES) ?? 'en') : setting;
   return {
     language,
-    format: setting === 'auto' ? browser : (matchLanguage(setting, preferred) ?? setting),
-    direction: RIGHT_TO_LEFT.includes(baseOf(language)) ? 'rtl' : 'ltr',
+    format: formatOf(setting === 'auto' ? browser : (matchLanguage(setting, preferred) ?? setting)),
+    direction: directionOf(language),
   };
 }
 
@@ -69,15 +80,20 @@ export function t(key: MessageKey, values: Record<string, string | number> = {})
   const messages: Partial<Record<MessageKey, string>> = LOCALES[current.language];
   return (messages[key] || LOCALES.en[key]).replace(/\{(\w+)\}/g, (placeholder, name: string) => {
     const value = Object.hasOwn(values, name) ? values[name]! : placeholder;
-    return typeof value === 'number' ? value.toLocaleString(current.language) : value;
+    return typeof value === 'number' ? value.toLocaleString(formatOf(current.language)) : value;
   });
 }
 
-export const listNames = (names: string[]) => new Intl.ListFormat(current.language).format(names);
+export const listNames = (names: string[]) =>
+  new Intl.ListFormat(formatOf(current.language)).format(names);
 
-/** What a language calls itself. */
+/**
+ * What a language calls itself: its own translation of `language.name` if it has one, for a language
+ * that browsers cannot name, or else the browser's name for it.
+ */
 export const nativeName = (language: Language) =>
-  new Intl.DisplayNames(language, { type: 'language' }).of(language) ?? language;
+  (LOCALES[language] as Partial<Record<MessageKey, string>>)['language.name'] ||
+  (new Intl.DisplayNames(language, { type: 'language' }).of(language) ?? language);
 
 /** The first letter as a reader sees it, whole even when it is several characters, as emoji are. */
 export const firstLetter = (text: string): string =>

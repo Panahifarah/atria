@@ -1,6 +1,6 @@
 import { loadImage } from './image.ts';
 import { normalizeSettings } from './settings.ts';
-import { locale } from './i18n.ts';
+import { formatOf, locale } from './i18n.ts';
 import { KEYS } from './storage.ts';
 
 /** What one plugin may store, measured as `dataSize` measures it. */
@@ -66,7 +66,7 @@ export async function readUsage(): Promise<Usage> {
  * decimal, so that a full megabyte never reads as 1,024 KB.
  */
 export function formatSize(bytes: number): string {
-  const { language } = locale();
+  const language = formatOf(locale().language);
   if (bytes < 1000 * 1024) {
     const format = new Intl.NumberFormat(language, { style: 'unit', unit: 'kilobyte' });
     return format.format(Math.ceil(bytes / 1024));

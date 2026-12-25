@@ -65,6 +65,7 @@
   "page": "Page",
   "page.language": "Language",
   "page.languageAuto": "Same as the browser",
+  "language.name": "English",
   "page.hideButton": "Hide the settings button",
   "page.hideButtonHint": "It appears when you point at the bottom right corner or press Tab.",
 
@@ -114,6 +115,7 @@
   "news.title": "New in Atria {version}",
   "news.all": "All changes",
   "news.done": "Got it",
+  "news.0.5.0": "Weather is now in the Chrome Web Store and Edge editions too. It asks to reach only Open-Meteo, when you add it.\nEasier with a keyboard, a screen reader or high contrast: headings, larger small buttons, and focus that returns.\nThe page fits a narrow or zoomed window, and text stays readable on any background image or color.\nFound a problem? Settings → Backup → Show details copies what a bug report needs, without your notes or other data.",
   "news.0.4.2": "Calendar, Weather, Focus, Tasks and Quick Notes can be compact: choose Compact in the widget's menu.",
   "news.0.4.0": "New plugins: Calendar, with Iran's official holidays if you want them, Tasks, a Focus timer and Weather.\nPoint at a widget for its menu: options, size, move and remove. The Clock can show other places too.\nUnder Appearance, choose an accent color, and up to five background images that take turns.\nBookmarks can show as tiles, and widgets line up with guides while you drag them.\nSet each widget's background opacity, and see which sites each plugin contacted and how much it stores.",
   "plugin.turnOn": "Turn on {name}",

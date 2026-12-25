@@ -1,7 +1,15 @@
 import assert from 'node:assert/strict';
 import { readdir, readFile } from 'node:fs/promises';
 import { test } from 'node:test';
-import { firstLetter, matchLanguage, resolveLocale, t } from '../src/core/i18n.ts';
+import {
+  directionOf,
+  firstLetter,
+  formatOf,
+  matchLanguage,
+  nativeName,
+  resolveLocale,
+  t,
+} from '../src/core/i18n.ts';
 import { normalizeSettings } from '../src/core/settings.ts';
 import { LOCALES } from '../src/locales/index.ts';
 import { localizeManifest, parseManifest } from '../src/plugins/manifest.ts';
@@ -144,4 +152,17 @@ test('the first letter of a name stays whole', () => {
   assert.equal(firstLetter('👩‍💻 Code'), '👩‍💻');
   assert.equal(firstLetter('E\u0301clair'), 'E\u0301');
   assert.equal(firstLetter(''), '');
+});
+
+test('Iranian Azerbaijani reads right to left, with Persian dates and numbers', () => {
+  assert.equal(directionOf('azb'), 'rtl');
+  assert.equal(directionOf('az'), 'ltr');
+  assert.equal(formatOf('azb'), 'fa-IR');
+  assert.equal(formatOf('azb-IR'), 'fa-IR');
+  assert.equal(formatOf('en-GB'), 'en-GB');
+});
+
+test('each language names itself', () => {
+  assert.equal(nativeName('en'), 'English');
+  assert.equal(nativeName('fa'), 'فارسی');
 });
