@@ -102,4 +102,7 @@ body:
       description: >-
         Screenshots, and errors from the browser console: in Chrome or Edge, right-click the page,
         choose Inspect, then Console; in Firefox, open about:debugging, This Firefox, then Inspect
-        beside Atria. Please leave out anything private, such as backup files or notes.
+        beside Atria. For more, turn on debug mode: in that console run
+        `localStorage.setItem('atria:debug', '1')`, open a new tab, do what went wrong again, and
+        paste the lines that start with [atria]. `localStorage.removeItem('atria:debug')` turns it
+        off. Please leave out anything private, such as backup files or notes.
