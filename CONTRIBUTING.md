@@ -114,3 +114,16 @@ create API credentials, and store the Client ID and API key as the secrets `EDGE
 `EDGE_PRODUCT_ID` is the product id from the add-on's Extension identity. Then set the repository
 variable `PUBLISH_EDGE` to `true`. The key expires: Partner Center shows when, and a new one goes
 into the same secret. Both stores take the `chromium-store` package.
+
+The AUR packages follow the releases too. Every pre-release updates `chromium-extension-atria-rc`
+and `firefox-extension-atria-rc`. A run with stores updates `chromium-extension-atria` and
+`firefox-extension-atria`, and the `-rc` packages if they are older. `scripts/publish-aur.sh` changes
+the version, the checksum of the release tarball and `.SRCINFO` in each package's AUR repository,
+checks the sources with makepkg, and pushes. To set it up, create an SSH key for this alone, add its
+public key to the AUR account under My Account, and store the private key as the secret `AUR_SSH_KEY`
+of the GitHub environment `aur.archlinux.org`. Its variable `AUR_KNOWN_HOSTS` holds the AUR's host
+keys as `known_hosts` lines, `aur.archlinux.org ssh-ed25519 AAAA...`: compare their fingerprints, from
+`ssh-keygen -lf`, with the ones on the AUR's home page. Then set the repository variable `PUBLISH_AUR`
+to `true`. The same script runs on the maintainer's machine with the usual SSH key, and with
+`DRY_RUN=1` it only shows what it would change:
+`TAG=v<x.y.z> CHANNEL=rc DRY_RUN=1 scripts/publish-aur.sh`.

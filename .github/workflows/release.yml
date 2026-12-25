@@ -196,3 +196,40 @@ jobs:
           set -euo pipefail
           version="$(jq -r .version package.json)"
           node scripts/publish-edge.mjs "packages/atria-$version-chromium-store.zip"
+
+  # On every release when the repository variable PUBLISH_AUR is 'true': a pre-release updates the
+  # -rc packages, and a run with stores the stable ones, and the -rc ones if they are older.
+  # See CONTRIBUTING.md.
+  aur:
+    needs: publish
+    if: vars.PUBLISH_AUR == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: aur.archlinux.org
+    permissions:
+      contents: read
+    # For makepkg, which writes .SRCINFO and checks the sources. Packages are updated when it runs.
+    container:
+      image: archlinux:base-devel@sha256:754e5935939a70ad97ee24578ecab61bd0d04575d9d6ad0a4063bda57c825d36
+    env:
+      TAG: ${{ inputs.tag || github.ref_name }}
+      CHANNEL: ${{ inputs.stores && 'stable' || 'rc' }}
+    steps:
+      - name: Install git and ssh
+        run: pacman -Syu --noconfirm --needed git openssh
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ inputs.tag || github.ref_name }}
+          persist-credentials: false
+      # makepkg does not run as root. Plain bash, so nothing else runs next to the key.
+      - name: Update the AUR packages
+        env:
+          AUR_SSH_KEY: ${{ secrets.AUR_SSH_KEY }}
+          AUR_KNOWN_HOSTS: ${{ vars.AUR_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          [ -n "$AUR_SSH_KEY" ] || { echo "::error::The secret AUR_SSH_KEY is not set"; exit 1; }
+          [ -n "$AUR_KNOWN_HOSTS" ] || { echo "::error::The variable AUR_KNOWN_HOSTS is not set"; exit 1; }
+          useradd --create-home builder
+          sudo --preserve-env=TAG,CHANNEL,AUR_SSH_KEY,AUR_KNOWN_HOSTS -u builder \
+            bash scripts/publish-aur.sh
