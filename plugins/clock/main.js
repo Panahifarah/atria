@@ -15,57 +15,51 @@ const STYLE = `
 `;
 
 /**
- * The places that can be chosen, named as plugin.json names them; a test keeps both the same. The
- * plugin cannot read its manifest, and no Intl API names a time zone's city.
+ * The time zones that can be chosen. Their names are in plugin.json as `place.<zone>`, as its
+ * options name them; a test keeps both the same. No Intl API names a time zone's city.
  */
-export const PLACES = /** @type {Record<string, { en: string, fa: string }>} */ ({
-  'Pacific/Honolulu': { en: 'Honolulu', fa: 'هونولولو' },
-  'America/Anchorage': { en: 'Anchorage', fa: 'انکوریج' },
-  'America/Los_Angeles': { en: 'Los Angeles', fa: 'لس‌آنجلس' },
-  'America/Vancouver': { en: 'Vancouver', fa: 'ونکوور' },
-  'America/Denver': { en: 'Denver', fa: 'دنور' },
-  'America/Mexico_City': { en: 'Mexico City', fa: 'مکزیکوسیتی' },
-  'America/Chicago': { en: 'Chicago', fa: 'شیکاگو' },
-  'America/New_York': { en: 'New York', fa: 'نیویورک' },
-  'America/Toronto': { en: 'Toronto', fa: 'تورنتو' },
-  'America/Sao_Paulo': { en: 'São Paulo', fa: 'سائوپائولو' },
-  'Europe/London': { en: 'London', fa: 'لندن' },
-  'Europe/Paris': { en: 'Paris', fa: 'پاریس' },
-  'Europe/Amsterdam': { en: 'Amsterdam', fa: 'آمستردام' },
-  'Europe/Berlin': { en: 'Berlin', fa: 'برلین' },
-  'Europe/Stockholm': { en: 'Stockholm', fa: 'استکهلم' },
-  'Europe/Rome': { en: 'Rome', fa: 'رم' },
-  'Europe/Athens': { en: 'Athens', fa: 'آتن' },
-  'Europe/Istanbul': { en: 'Istanbul', fa: 'استانبول' },
-  'Europe/Moscow': { en: 'Moscow', fa: 'مسکو' },
-  'Africa/Cairo': { en: 'Cairo', fa: 'قاهره' },
-  'Africa/Lagos': { en: 'Lagos', fa: 'لاگوس' },
-  'Africa/Johannesburg': { en: 'Johannesburg', fa: 'ژوهانسبورگ' },
-  'Asia/Baghdad': { en: 'Baghdad', fa: 'بغداد' },
-  'Asia/Riyadh': { en: 'Riyadh', fa: 'ریاض' },
-  'Asia/Tehran': { en: 'Tehran', fa: 'تهران' },
-  'Asia/Dubai': { en: 'Dubai', fa: 'دبی' },
-  'Asia/Kabul': { en: 'Kabul', fa: 'کابل' },
-  'Asia/Karachi': { en: 'Karachi', fa: 'کراچی' },
-  'Asia/Kolkata': { en: 'Delhi', fa: 'دهلی' },
-  'Asia/Dhaka': { en: 'Dhaka', fa: 'داکا' },
-  'Asia/Bangkok': { en: 'Bangkok', fa: 'بانکوک' },
-  'Asia/Singapore': { en: 'Singapore', fa: 'سنگاپور' },
-  'Asia/Shanghai': { en: 'Beijing', fa: 'پکن' },
-  'Asia/Hong_Kong': { en: 'Hong Kong', fa: 'هنگ‌کنگ' },
-  'Asia/Seoul': { en: 'Seoul', fa: 'سئول' },
-  'Asia/Tokyo': { en: 'Tokyo', fa: 'توکیو' },
-  'Australia/Perth': { en: 'Perth', fa: 'پرت' },
-  'Australia/Sydney': { en: 'Sydney', fa: 'سیدنی' },
-  'Pacific/Auckland': { en: 'Auckland', fa: 'اوکلند' },
-  UTC: { en: 'UTC', fa: 'UTC' },
-});
-
-/** The name of a place in this language, or in English. */
-export const placeName = (/** @type {string} */ zone, /** @type {string} */ language) => {
-  const names = PLACES[zone];
-  return names ? (language === 'fa' ? names.fa : names.en) : zone;
-};
+export const PLACES = [
+  'Pacific/Honolulu',
+  'America/Anchorage',
+  'America/Los_Angeles',
+  'America/Vancouver',
+  'America/Denver',
+  'America/Mexico_City',
+  'America/Chicago',
+  'America/New_York',
+  'America/Toronto',
+  'America/Sao_Paulo',
+  'Europe/London',
+  'Europe/Paris',
+  'Europe/Amsterdam',
+  'Europe/Berlin',
+  'Europe/Stockholm',
+  'Europe/Rome',
+  'Europe/Athens',
+  'Europe/Istanbul',
+  'Europe/Moscow',
+  'Africa/Cairo',
+  'Africa/Lagos',
+  'Africa/Johannesburg',
+  'Asia/Baghdad',
+  'Asia/Riyadh',
+  'Asia/Tehran',
+  'Asia/Dubai',
+  'Asia/Kabul',
+  'Asia/Karachi',
+  'Asia/Kolkata',
+  'Asia/Dhaka',
+  'Asia/Bangkok',
+  'Asia/Singapore',
+  'Asia/Shanghai',
+  'Asia/Hong_Kong',
+  'Asia/Seoul',
+  'Asia/Tokyo',
+  'Australia/Perth',
+  'Australia/Sydney',
+  'Pacific/Auckland',
+  'UTC',
+];
 
 /** Year, month and day of this moment in a time zone, or here without one. */
 function dayIn(/** @type {Date} */ now, /** @type {string | undefined} */ timeZone) {
@@ -94,7 +88,7 @@ export const dayOffset = (
 export function chosenPlaces(settings) {
   const zones = [settings.place1, settings.place2, settings.place3].filter(
     /** @returns {zone is string} */
-    (zone) => typeof zone === 'string' && Object.hasOwn(PLACES, zone),
+    (zone) => typeof zone === 'string' && PLACES.includes(zone),
   );
   return [...new Set(zones)];
 }
@@ -179,7 +173,7 @@ export default {
           ...zones.map((zone) => {
             const item = document.createElement('li');
             const name = document.createElement('span');
-            name.textContent = placeName(zone, atria.language);
+            name.textContent = atria.text(`place.${zone}`);
             const at = document.createElement('time');
             at.className = 'place-time';
             const day = document.createElement('span');

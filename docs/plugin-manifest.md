@@ -36,6 +36,7 @@ Every plugin has a `plugin.json` at the top of its folder.
 | `permissions` | no       | See below                                                                                                                                                        |
 | `hosts`       | no       | Required with the `network` permission                                                                                                                           |
 | `widget`      | no       | Where the widget appears at first, and how wide it is                                                                                                            |
+| `texts`       | no       | The plugin's own texts, for `atria.text`, see below                                                                                                              |
 | `locales`     | no       | Translations, see below                                                                                                                                          |
 | `settings`    | no       | Options that Atria shows in its settings panel                                                                                                                   |
 
@@ -111,6 +112,25 @@ start with a lowercase letter and contain letters and digits, up to 40.
 Atria only passes values that fit the current manifest. If an update makes a stored value invalid,
 the plugin gets the default instead.
 
+## Texts
+
+`texts` holds what the plugin shows itself, in English, by key, so that translators find all of a
+plugin's texts in its manifest and the plugin reads them with
+[`atria.text`](plugin-api.md#atriatextkey-values). Keys are letters, digits and `. _ / -`, up to 80;
+a text has up to 300 characters, and a plugin up to 300 texts. Anything in braces is filled in.
+
+A text that depends on a number gives one form per plural category of
+[`Intl.PluralRules`](https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/Intl/PluralRules):
+`zero`, `one`, `two`, `few`, `many` and `other`. `other` is required, and `zero` is used for 0 in
+every language.
+
+```json
+"texts": {
+  "title": "Tasks",
+  "open": { "zero": "No open tasks", "one": "{count} open task", "other": "{count} open tasks" }
+}
+```
+
 ## Translations
 
 `locales` holds translations by language tag. Everything in it is optional, and what is missing stays as
@@ -126,7 +146,8 @@ size to its label.
       "city": { "label": "شهر" },
       "unit": { "label": "واحد", "options": { "c": "سلسیوس", "f": "فارنهایت" } }
     },
-    "sizes": { "small": "کوچک", "large": "بزرگ" }
+    "sizes": { "small": "کوچک", "large": "بزرگ" },
+    "texts": { "title": "کارها", "open": { "zero": "کار بازی نمانده", "other": "{count} کار باز" } }
   }
 }
 ```

@@ -1,4 +1,4 @@
-import type { AtriaEvents, PluginTheme, SettingValues } from './types.ts';
+import type { AtriaEvents, PluginText, PluginTheme, SettingValues } from './types.ts';
 
 /** Messages between the page and a plugin frame. Internal: plugins use the API in types.ts. */
 
@@ -10,6 +10,8 @@ export interface InitMessage {
   settings: SettingValues;
   /** See `Locale` in core/i18n.ts. */
   locale: { language: string; format: string; direction: 'ltr' | 'rtl' };
+  /** The manifest's texts in English, and the translations in `locale.language` that it has. */
+  texts: { english: Record<string, PluginText>; translated: Record<string, PluginText> };
   /** The name of the widget's size, or null if it offers none. */
   size: string | null;
   /** Whether the widget's compact view is on. */

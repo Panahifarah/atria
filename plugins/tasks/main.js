@@ -68,35 +68,6 @@ const CROSS =
   '<svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" ' +
   'stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M6 6l8 8M14 6l-8 8"/></svg>';
 
-const TEXTS = {
-  en: {
-    list: 'Tasks',
-    add: 'Add a task',
-    text: 'Task',
-    done: 'Done: {task}',
-    move: 'Move {task}',
-    moved: '{task}: {place} of {count}.',
-    remove: 'Remove {task}',
-    clear: 'Clear done tasks ({count})',
-    open: (/** @type {number} */ count) =>
-      count === 0 ? 'No open tasks' : count === 1 ? '1 open task' : `${count} open tasks`,
-    failed: 'Not saved.',
-  },
-  fa: {
-    list: 'کارها',
-    add: 'کاری اضافه کنید',
-    text: 'کار',
-    done: 'انجام شد: {task}',
-    move: 'جابه‌جایی {task}',
-    moved: '{task}: {place} از {count}.',
-    remove: 'حذف {task}',
-    clear: 'پاک کردن کارهای انجام‌شده ({count})',
-    open: (/** @type {number} */ count) =>
-      count === 0 ? 'کار بازی نمانده' : `${count.toLocaleString('fa')} کار باز`,
-    failed: 'ذخیره نشد.',
-  },
-};
-
 /** What was stored, as a list of tasks. Anything damaged is left out. */
 export function asTasks(/** @type {unknown} */ value) {
   if (!Array.isArray(value)) return [];
@@ -160,17 +131,12 @@ export function moveTask(
 
 const newId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 
-const fill = (/** @type {string} */ text, /** @type {Record<string, string | number>} */ values) =>
-  text.replace(/\{(\w+)\}/g, (_, key) => String(values[key] ?? ''));
-
 /** Writes any unsaved change right away. */
 let flush = async () => {};
 
 /** @type {AtriaPlugin} */
 export default {
   async activate(atria) {
-    const language = /** @type {keyof typeof TEXTS} */ (atria.language.split('-')[0]);
-    const texts = TEXTS[language] ?? TEXTS.en;
     const number = new Intl.NumberFormat(atria.language);
     const root = atria.ui.registerWidget();
     const style = document.createElement('style');
@@ -185,11 +151,11 @@ export default {
     field.type = 'text';
     field.dir = 'auto';
     field.maxLength = TEXT_LIMIT;
-    field.placeholder = texts.add;
-    field.setAttribute('aria-label', texts.add);
+    field.placeholder = atria.text('add');
+    field.setAttribute('aria-label', atria.text('add'));
     form.append(field);
     const list = document.createElement('ul');
-    list.setAttribute('aria-label', texts.list);
+    list.setAttribute('aria-label', atria.text('list'));
     const clear = document.createElement('button');
     clear.type = 'button';
     clear.className = 'clear';
@@ -220,7 +186,7 @@ export default {
               problem.remove();
               if (tasks === value) unsaved = false;
             } catch (error) {
-              problem.textContent = `${texts.failed} ${error instanceof Error ? error.message : error}`;
+              problem.textContent = `${atria.text('failed')} ${error instanceof Error ? error.message : error}`;
               root.append(problem);
             }
           }
@@ -240,7 +206,7 @@ export default {
       void save();
     };
 
-    const nameOf = (/** @type {Task} */ task) => task.text || texts.text;
+    const nameOf = (/** @type {Task} */ task) => task.text || atria.text('text');
 
     /**
      * Builds the list again, and gives the focus back to the same part of the same task. Animated,
@@ -257,9 +223,9 @@ export default {
       list.hidden = shown.length === 0;
       const done = tasks.filter((task) => task.done).length;
       const open = tasks.length - done;
-      summary.textContent = texts.open(open);
+      summary.textContent = atria.text('open', { count: open });
       clear.hidden = done === 0;
-      clear.textContent = fill(texts.clear, { count: number.format(done) });
+      clear.textContent = atria.text('clear', { count: number.format(done) });
       if (focusId && focusPart) {
         const selector = `li[data-id="${CSS.escape(focusId)}"] [data-part="${focusPart}"]`;
         list.querySelector(/** @type {'input'} */ (selector))?.focus();
@@ -328,7 +294,7 @@ export default {
       handle.className = 'handle';
       handle.dataset.part = 'handle';
       handle.innerHTML = GRIP;
-      handle.setAttribute('aria-label', fill(texts.move, { task: nameOf(task) }));
+      handle.setAttribute('aria-label', atria.text('move', { task: nameOf(task) }));
       handle.addEventListener('keydown', (event) => {
         const step = event.key === 'ArrowUp' ? -1 : event.key === 'ArrowDown' ? 1 : 0;
         if (!step || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
@@ -337,7 +303,7 @@ export default {
         const place = group.findIndex(({ id }) => id === task.id) + step;
         if (place < 0 || place >= group.length) return;
         change(moveTask(tasks, task.id, place));
-        status.textContent = fill(texts.moved, {
+        status.textContent = atria.text('moved', {
           task: nameOf(task),
           place: number.format(place + 1),
           count: number.format(group.length),
@@ -349,7 +315,7 @@ export default {
       box.type = 'checkbox';
       box.dataset.part = 'done';
       box.checked = task.done;
-      box.setAttribute('aria-label', fill(texts.done, { task: nameOf(task) }));
+      box.setAttribute('aria-label', atria.text('done', { task: nameOf(task) }));
       box.addEventListener('change', () => change(setDone(tasks, task.id, box.checked)));
 
       const text = document.createElement('input');
@@ -358,7 +324,7 @@ export default {
       text.dataset.part = 'text';
       text.maxLength = TEXT_LIMIT;
       text.value = task.text;
-      text.setAttribute('aria-label', texts.text);
+      text.setAttribute('aria-label', atria.text('text'));
       text.addEventListener('input', () => {
         tasks = setText(tasks, task.id, text.value);
         void save();
@@ -368,9 +334,9 @@ export default {
       text.addEventListener('change', () => {
         if (!text.value.trim()) return change(removeTask(tasks, task.id));
         const named = { task: text.value };
-        handle.setAttribute('aria-label', fill(texts.move, named));
-        box.setAttribute('aria-label', fill(texts.done, named));
-        remove.setAttribute('aria-label', fill(texts.remove, named));
+        handle.setAttribute('aria-label', atria.text('move', named));
+        box.setAttribute('aria-label', atria.text('done', named));
+        remove.setAttribute('aria-label', atria.text('remove', named));
       });
       text.addEventListener('keydown', (event) => {
         if (event.key === 'Enter') text.blur();
@@ -381,7 +347,7 @@ export default {
       remove.className = 'remove';
       remove.dataset.part = 'remove';
       remove.innerHTML = CROSS;
-      remove.setAttribute('aria-label', fill(texts.remove, { task: nameOf(task) }));
+      remove.setAttribute('aria-label', atria.text('remove', { task: nameOf(task) }));
       remove.addEventListener('click', () => {
         // The focus would be lost with the task, so it goes to the next one, or to the field.
         const next = li.nextElementSibling ?? li.previousElementSibling;

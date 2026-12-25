@@ -7,7 +7,11 @@
   "author": "Atria",
   "icon": "icon.svg",
   "entry": "main.js",
-  "widget": { "placement": "top-right", "width": 308, "compact": true },
+  "widget": {
+    "placement": "top-right",
+    "width": 308,
+    "compact": true
+  },
   "settings": [
     {
       "key": "calendar",
@@ -15,9 +19,18 @@
       "label": "Calendar system",
       "default": "auto",
       "options": [
-        { "value": "auto", "label": "Automatic" },
-        { "value": "gregory", "label": "Gregorian" },
-        { "value": "persian", "label": "Persian" }
+        {
+          "value": "auto",
+          "label": "Automatic"
+        },
+        {
+          "value": "gregory",
+          "label": "Gregorian"
+        },
+        {
+          "value": "persian",
+          "label": "Persian"
+        }
       ]
     },
     {
@@ -26,10 +39,22 @@
       "label": "First day of the week",
       "default": "auto",
       "options": [
-        { "value": "auto", "label": "Automatic" },
-        { "value": "6", "label": "Saturday" },
-        { "value": "0", "label": "Sunday" },
-        { "value": "1", "label": "Monday" }
+        {
+          "value": "auto",
+          "label": "Automatic"
+        },
+        {
+          "value": "6",
+          "label": "Saturday"
+        },
+        {
+          "value": "0",
+          "label": "Sunday"
+        },
+        {
+          "value": "1",
+          "label": "Monday"
+        }
       ]
     },
     {
@@ -39,6 +64,35 @@
       "default": false
     }
   ],
+  "texts": {
+    "today": "Today",
+    "previous": "Previous month",
+    "next": "Next month",
+    "todayIs": "Today: {date}",
+    "holiday.nowruz": "Nowruz",
+    "holiday.republic": "Islamic Republic Day",
+    "holiday.sizdah": "Sizdah Bedar",
+    "holiday.khomeini": "Death of Imam Khomeini",
+    "holiday.khordad": "15 Khordad uprising",
+    "holiday.revolution": "Victory of the Islamic Revolution",
+    "holiday.oil": "Nationalization of the oil industry",
+    "holiday.tasua": "Tasua",
+    "holiday.ashura": "Ashura",
+    "holiday.arbaeen": "Arbaeen",
+    "holiday.prophet": "Death of the Prophet and martyrdom of Imam Hasan",
+    "holiday.reza": "Martyrdom of Imam Reza",
+    "holiday.askari": "Martyrdom of Imam Hasan al-Askari",
+    "holiday.mawlid": "Birth of the Prophet and Imam Sadiq",
+    "holiday.fatima": "Martyrdom of Fatimah",
+    "holiday.ali": "Birth of Imam Ali",
+    "holiday.mabath": "Mabath",
+    "holiday.shaban": "Birth of Imam Mahdi",
+    "holiday.aliMartyrdom": "Martyrdom of Imam Ali",
+    "holiday.fitr": "Eid al-Fitr",
+    "holiday.sadiq": "Martyrdom of Imam Sadiq",
+    "holiday.adha": "Eid al-Adha",
+    "holiday.ghadir": "Eid al-Ghadir"
+  },
   "locales": {
     "fa": {
       "name": "تقویم",
@@ -46,15 +100,108 @@
       "settings": {
         "calendar": {
           "label": "نوع تقویم",
-          "options": { "auto": "خودکار", "gregory": "میلادی", "persian": "هجری شمسی" }
+          "options": {
+            "auto": "خودکار",
+            "gregory": "میلادی",
+            "persian": "هجری شمسی"
+          }
         },
         "weekStart": {
           "label": "آغاز هفته",
-          "options": { "auto": "خودکار", "6": "شنبه", "0": "یکشنبه", "1": "دوشنبه" }
+          "options": {
+            "auto": "خودکار",
+            "6": "شنبه",
+            "0": "یکشنبه",
+            "1": "دوشنبه"
+          }
         },
         "holidays": {
           "label": "تعطیلات رسمی ایران و تاریخ قمری"
         }
+      },
+      "texts": {
+        "today": "امروز",
+        "previous": "ماه قبل",
+        "next": "ماه بعد",
+        "todayIs": "امروز: {date}",
+        "holiday.nowruz": "عید نوروز",
+        "holiday.republic": "روز جمهوری اسلامی",
+        "holiday.sizdah": "سیزده بدر",
+        "holiday.khomeini": "رحلت حضرت امام خمینی (ره)",
+        "holiday.khordad": "قیام ۱۵ خرداد",
+        "holiday.revolution": "پیروزی انقلاب اسلامی",
+        "holiday.oil": "ملی شدن صنعت نفت",
+        "holiday.tasua": "تاسوعای حسینی",
+        "holiday.ashura": "عاشورای حسینی",
+        "holiday.arbaeen": "اربعین حسینی",
+        "holiday.prophet": "رحلت پیامبر (ص) و شهادت امام حسن (ع)",
+        "holiday.reza": "شهادت امام رضا (ع)",
+        "holiday.askari": "شهادت امام حسن عسکری (ع)",
+        "holiday.mawlid": "میلاد حضرت رسول (ص) و امام صادق (ع)",
+        "holiday.fatima": "شهادت حضرت فاطمه زهرا (س)",
+        "holiday.ali": "ولادت حضرت علی (ع)",
+        "holiday.mabath": "مبعث حضرت رسول اکرم (ص)",
+        "holiday.shaban": "ولادت حضرت قائم (عج)",
+        "holiday.aliMartyrdom": "شهادت حضرت علی (ع)",
+        "holiday.fitr": "عید سعید فطر",
+        "holiday.sadiq": "شهادت امام صادق (ع)",
+        "holiday.adha": "عید سعید قربان",
+        "holiday.ghadir": "عید غدیر خم"
+      }
+    },
+    "azb": {
+      "name": "تقویم",
+      "description": "گونش یا میلادی تقویمین آیلارینا باخین، ایسته‌سه‌نیز ایرانین رسمی تعطیللری ایله.",
+      "settings": {
+        "calendar": {
+          "label": "تقویم",
+          "options": {
+            "auto": "اؤزو",
+            "gregory": "میلادی",
+            "persian": "هجری گونش"
+          }
+        },
+        "weekStart": {
+          "label": "هفته‌نین باشلانغیجی",
+          "options": {
+            "auto": "اؤزو",
+            "6": "شنبه",
+            "0": "بازار",
+            "1": "بازار ائرتسی"
+          }
+        },
+        "holidays": {
+          "label": "ایرانین رسمی تعطیللری و آی تاریخی"
+        }
+      },
+      "texts": {
+        "today": "بوگون",
+        "previous": "اؤنجه‌کی آی",
+        "next": "سونراکی آی",
+        "todayIs": "بوگون: {date}",
+        "holiday.nowruz": "عید نوروز",
+        "holiday.republic": "روز جمهوری اسلامی",
+        "holiday.sizdah": "سیزده بدر",
+        "holiday.khomeini": "رحلت حضرت امام خمینی (ره)",
+        "holiday.khordad": "قیام ۱۵ خرداد",
+        "holiday.revolution": "پیروزی انقلاب اسلامی",
+        "holiday.oil": "ملی شدن صنعت نفت",
+        "holiday.tasua": "تاسوعای حسینی",
+        "holiday.ashura": "عاشورای حسینی",
+        "holiday.arbaeen": "اربعین حسینی",
+        "holiday.prophet": "رحلت پیامبر (ص) و شهادت امام حسن (ع)",
+        "holiday.reza": "شهادت امام رضا (ع)",
+        "holiday.askari": "شهادت امام حسن عسکری (ع)",
+        "holiday.mawlid": "میلاد حضرت رسول (ص) و امام صادق (ع)",
+        "holiday.fatima": "شهادت حضرت فاطمه زهرا (س)",
+        "holiday.ali": "ولادت حضرت علی (ع)",
+        "holiday.mabath": "مبعث حضرت رسول اکرم (ص)",
+        "holiday.shaban": "ولادت حضرت قائم (عج)",
+        "holiday.aliMartyrdom": "شهادت حضرت علی (ع)",
+        "holiday.fitr": "عید سعید فطر",
+        "holiday.sadiq": "شهادت امام صادق (ع)",
+        "holiday.adha": "عید سعید قربان",
+        "holiday.ghadir": "عید غدیر خم"
       }
     }
   }

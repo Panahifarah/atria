@@ -54,41 +54,33 @@ const STYLE = `
   }
 `;
 
-const TEXTS = {
-  en: { today: 'Today', previous: 'Previous month', next: 'Next month', todayIs: 'Today: {date}' },
-  fa: { today: 'امروز', previous: 'ماه قبل', next: 'ماه بعد', todayIs: 'امروز: {date}' },
-};
-
-/** Names of Iran's official holidays, as the official calendar gives them, and in English. */
-export const HOLIDAY_NAMES = {
-  nowruz: { fa: 'عید نوروز', en: 'Nowruz' },
-  republic: { fa: 'روز جمهوری اسلامی', en: 'Islamic Republic Day' },
-  sizdah: { fa: 'سیزده بدر', en: 'Sizdah Bedar' },
-  khomeini: { fa: 'رحلت حضرت امام خمینی (ره)', en: 'Death of Imam Khomeini' },
-  khordad: { fa: 'قیام ۱۵ خرداد', en: '15 Khordad uprising' },
-  revolution: { fa: 'پیروزی انقلاب اسلامی', en: 'Victory of the Islamic Revolution' },
-  oil: { fa: 'ملی شدن صنعت نفت', en: 'Nationalization of the oil industry' },
-  tasua: { fa: 'تاسوعای حسینی', en: 'Tasua' },
-  ashura: { fa: 'عاشورای حسینی', en: 'Ashura' },
-  arbaeen: { fa: 'اربعین حسینی', en: 'Arbaeen' },
-  prophet: {
-    fa: 'رحلت پیامبر (ص) و شهادت امام حسن (ع)',
-    en: 'Death of the Prophet and martyrdom of Imam Hasan',
-  },
-  reza: { fa: 'شهادت امام رضا (ع)', en: 'Martyrdom of Imam Reza' },
-  askari: { fa: 'شهادت امام حسن عسکری (ع)', en: 'Martyrdom of Imam Hasan al-Askari' },
-  mawlid: { fa: 'میلاد حضرت رسول (ص) و امام صادق (ع)', en: 'Birth of the Prophet and Imam Sadiq' },
-  fatima: { fa: 'شهادت حضرت فاطمه زهرا (س)', en: 'Martyrdom of Fatimah' },
-  ali: { fa: 'ولادت حضرت علی (ع)', en: 'Birth of Imam Ali' },
-  mabath: { fa: 'مبعث حضرت رسول اکرم (ص)', en: 'Mabath' },
-  shaban: { fa: 'ولادت حضرت قائم (عج)', en: 'Birth of Imam Mahdi' },
-  aliMartyrdom: { fa: 'شهادت حضرت علی (ع)', en: 'Martyrdom of Imam Ali' },
-  fitr: { fa: 'عید سعید فطر', en: 'Eid al-Fitr' },
-  sadiq: { fa: 'شهادت امام صادق (ع)', en: 'Martyrdom of Imam Sadiq' },
-  adha: { fa: 'عید سعید قربان', en: 'Eid al-Adha' },
-  ghadir: { fa: 'عید غدیر خم', en: 'Eid al-Ghadir' },
-};
-/** @typedef {keyof typeof HOLIDAY_NAMES} Holiday */
+/** Iran's official holidays. Their names, as the official calendar gives them, are in plugin.json as `holiday.<name>`. */
+export const HOLIDAYS = /** @type {const} */ ([
+  'nowruz',
+  'republic',
+  'sizdah',
+  'khomeini',
+  'khordad',
+  'revolution',
+  'oil',
+  'tasua',
+  'ashura',
+  'arbaeen',
+  'prophet',
+  'reza',
+  'askari',
+  'mawlid',
+  'fatima',
+  'ali',
+  'mabath',
+  'shaban',
+  'aliMartyrdom',
+  'fitr',
+  'sadiq',
+  'adha',
+  'ghadir',
+]);
+/** @typedef {(typeof HOLIDAYS)[number]} Holiday */
 
 /** Holidays on the same Persian date every year: [month, day, holiday]. */
 const SOLAR_HOLIDAYS = /** @type {const} */ ([
@@ -266,7 +258,6 @@ export default {
   activate(atria) {
     const { language } = atria;
     const persian = language.split('-')[0] === 'fa';
-    const texts = persian ? TEXTS.fa : TEXTS.en;
     const defaultCalendar = persian ? 'persian' : 'gregory';
     // Intl uses 7 for Sunday, Date uses 0. Some browsers expose weekInfo as a property.
     const locale = /** @type {{getWeekInfo?(): WeekInfo, weekInfo?: WeekInfo}} */ (
@@ -290,21 +281,21 @@ export default {
     titles.setAttribute('aria-live', 'polite');
     titles.append(title, subtitle);
     const today = document.createElement('button');
-    today.textContent = texts.today;
+    today.textContent = atria.text('today');
     today.className = 'today';
     const previous = document.createElement('button');
     previous.className = 'arrow previous';
-    previous.ariaLabel = texts.previous;
+    previous.ariaLabel = atria.text('previous');
     const next = document.createElement('button');
     next.className = 'arrow';
-    next.ariaLabel = texts.next;
+    next.ariaLabel = atria.text('next');
     header.append(titles, today, previous, next);
     const table = document.createElement('table');
     table.setAttribute('aria-labelledby', title.id);
     // Today in the other calendar, shown, not only on hover, so keyboards and touch screens get it.
     const footer = document.createElement('footer');
     root.append(header, table, footer);
-    const holidayName = (/** @type {Holiday} */ name) => HOLIDAY_NAMES[name][persian ? 'fa' : 'en'];
+    const holidayName = (/** @type {Holiday} */ name) => atria.text(`holiday.${name}`);
     // Month names from Intl in this language; the official date decides which month it is.
     const hijriMonths = new Intl.DateTimeFormat(language, {
       calendar: 'islamic-umalqura',
@@ -380,10 +371,9 @@ export default {
         }).formatRange(month.first, shift(month.next, -1));
       }
       const todayLine = document.createElement('p');
-      todayLine.textContent = texts.todayIs.replace(
-        '{date}',
-        todayParts.join(persian ? '، ' : ', '),
-      );
+      todayLine.textContent = atria.text('todayIs', {
+        date: todayParts.join(persian ? '، ' : ', '),
+      });
       const holidayLine = document.createElement('p');
       holidayLine.textContent = todayHolidays.join(persian ? '، ' : ', ');
       footer.replaceChildren(todayLine, ...(todayHolidays.length ? [holidayLine] : []));

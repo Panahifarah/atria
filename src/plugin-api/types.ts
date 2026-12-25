@@ -59,9 +59,21 @@ export interface PluginManifest {
     compact?: boolean;
   };
   settings: SettingField[];
+  /** The plugin's own texts in English, by key, for `atria.text`. */
+  texts?: Record<string, PluginText>;
   /** Translations of the texts above, by language tag such as `fa` or `pt-BR`. */
   locales?: Record<string, ManifestTranslation>;
 }
+
+/** The forms that `Intl.PluralRules` chooses between. */
+export const PLURAL_FORMS = ['zero', 'one', 'two', 'few', 'many', 'other'] as const;
+export type PluralForm = (typeof PLURAL_FORMS)[number];
+
+/**
+ * A text, or one for each plural form when it depends on `{count}`. `other` is required, and `zero`
+ * is used for 0 in every language. Anything in braces, such as `{name}`, is filled in by `atria.text`.
+ */
+export type PluginText = string | ({ other: string } & Partial<Record<PluralForm, string>>);
 
 /** A width that a widget offers, under a name that the plugin knows and a label that people see. */
 export interface WidgetSize {
@@ -81,6 +93,8 @@ export interface ManifestTranslation {
     string,
     { label?: string; description?: string; options?: Record<string, string> }
   >;
+  /** The plugin's own texts, by the same keys as `texts` in the manifest. */
+  texts?: Record<string, PluginText>;
 }
 
 export interface PluginTheme {
@@ -134,6 +148,13 @@ export interface AtriaApi {
    * stays the same while the plugin runs. Older versions of Atria do not have it.
    */
   readonly language: string;
+  /**
+   * One of the texts in the manifest's `texts`, in Atria's language, or in English where it has no
+   * translation. `values` fill in `{placeholders}`, numbers as `language` writes them; `count` also
+   * chooses the plural form. The plugin restarts when the language changes. Older versions of
+   * Atria do not have it.
+   */
+  text(key: string, values?: Record<string, string | number>): string;
   readonly ui: {
     /** Shows the plugin's widget and returns the element to render into. */
     registerWidget(): HTMLElement;

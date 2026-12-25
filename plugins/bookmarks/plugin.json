@@ -8,7 +8,10 @@
   "icon": "icon.svg",
   "entry": "main.js",
   "permissions": ["bookmarks", "links"],
-  "widget": { "placement": "below-search", "width": 560 },
+  "widget": {
+    "placement": "below-search",
+    "width": 560
+  },
   "settings": [
     {
       "key": "style",
@@ -16,8 +19,14 @@
       "label": "Show as",
       "default": "links",
       "options": [
-        { "value": "links", "label": "Links" },
-        { "value": "tiles", "label": "Tiles" }
+        {
+          "value": "links",
+          "label": "Links"
+        },
+        {
+          "value": "tiles",
+          "label": "Tiles"
+        }
       ]
     },
     {
@@ -28,8 +37,17 @@
       "min": 1,
       "max": 30
     },
-    { "key": "newTab", "type": "boolean", "label": "Open in a new tab", "default": false }
+    {
+      "key": "newTab",
+      "type": "boolean",
+      "label": "Open in a new tab",
+      "default": false
+    }
   ],
+  "texts": {
+    "name": "Bookmarks",
+    "empty": "Add pages to your bookmarks bar to see them here."
+  },
   "locales": {
     "fa": {
       "name": "نشانک‌ها",
@@ -37,7 +55,10 @@
       "settings": {
         "style": {
           "label": "نمایش به شکل",
-          "options": { "links": "پیوند", "tiles": "کاشی" }
+          "options": {
+            "links": "پیوند",
+            "tiles": "کاشی"
+          }
         },
         "limit": {
           "label": "حداکثر تعداد"
@@ -45,6 +66,33 @@
         "newTab": {
           "label": "باز کردن در برگهٔ جدید"
         }
+      },
+      "texts": {
+        "name": "نشانک‌ها",
+        "empty": "صفحه‌ها را به نوار نشانک‌ها اضافه کنید تا اینجا دیده شوند."
+      }
+    },
+    "azb": {
+      "name": "سئویملیلر",
+      "description": "سئویملیلر خطینده‌کی صفحه‌لر، بیر کلیک ایله.",
+      "settings": {
+        "style": {
+          "label": "گؤستر",
+          "options": {
+            "links": "باغلانتی",
+            "tiles": "کاشی"
+          }
+        },
+        "limit": {
+          "label": "ان چوخ سایی"
+        },
+        "newTab": {
+          "label": "یئنی سکمه‌ده آچ"
+        }
+      },
+      "texts": {
+        "name": "سئویملیلر",
+        "empty": "بوردا گؤرمک اوچون صفحه‌لری سئویملیلر خطینه آرتیرین."
       }
     }
   }

@@ -7,7 +7,11 @@
   "author": "Atria",
   "icon": "icon.svg",
   "entry": "main.js",
-  "widget": { "placement": "bottom-left", "width": 280, "compact": true },
+  "widget": {
+    "placement": "bottom-left",
+    "width": 280,
+    "compact": true
+  },
   "settings": [
     {
       "key": "work",
@@ -41,18 +45,106 @@
       "min": 2,
       "max": 12
     },
-    { "key": "sound", "type": "boolean", "label": "Play a sound at the end", "default": true }
+    {
+      "key": "sound",
+      "type": "boolean",
+      "label": "Play a sound at the end",
+      "default": true
+    }
   ],
+  "texts": {
+    "modes": "Interval",
+    "work": "Focus",
+    "short": "Short break",
+    "long": "Long break",
+    "start": "Start",
+    "resume": "Resume",
+    "pause": "Pause",
+    "reset": "Reset",
+    "timeLeft": "Time left",
+    "sessions": {
+      "zero": "No focus sessions yet today",
+      "one": "{count} focus session today",
+      "other": "{count} focus sessions today"
+    },
+    "workDone": "Focus session done. Time for a break.",
+    "breakDone": "Break over. Ready to focus again."
+  },
   "locales": {
     "fa": {
       "name": "تمرکز",
       "description": "زمان‌سنج تمرکز با استراحت‌های کوتاه و بلند. زمان را در همهٔ برگه‌ها و پس از بارگذاری دوباره نگه می‌دارد.",
       "settings": {
-        "work": { "label": "تمرکز، به دقیقه" },
-        "short": { "label": "استراحت کوتاه، به دقیقه" },
-        "long": { "label": "استراحت بلند، به دقیقه" },
-        "longEvery": { "label": "استراحت بلند پس از این تعداد جلسهٔ تمرکز" },
-        "sound": { "label": "پخش صدا در پایان" }
+        "work": {
+          "label": "تمرکز، به دقیقه"
+        },
+        "short": {
+          "label": "استراحت کوتاه، به دقیقه"
+        },
+        "long": {
+          "label": "استراحت بلند، به دقیقه"
+        },
+        "longEvery": {
+          "label": "استراحت بلند پس از این تعداد جلسهٔ تمرکز"
+        },
+        "sound": {
+          "label": "پخش صدا در پایان"
+        }
+      },
+      "texts": {
+        "modes": "بازه",
+        "work": "تمرکز",
+        "short": "استراحت کوتاه",
+        "long": "استراحت بلند",
+        "start": "شروع",
+        "resume": "ادامه",
+        "pause": "توقف",
+        "reset": "از نو",
+        "timeLeft": "زمان باقی‌مانده",
+        "sessions": {
+          "zero": "امروز هنوز جلسهٔ تمرکزی نبوده",
+          "other": "{count} جلسهٔ تمرکز امروز"
+        },
+        "workDone": "جلسهٔ تمرکز تمام شد. وقت استراحت است.",
+        "breakDone": "استراحت تمام شد. آمادهٔ تمرکز دوباره."
+      }
+    },
+    "azb": {
+      "name": "تمرکز",
+      "description": "قیسا و اوزون دینجلمه‌لر ایله بیر تمرکز ساعاتی. واختی بوتون سکمه‌لرده و یئنی‌دن یوکله‌مکدن سونرا ساخلار.",
+      "settings": {
+        "work": {
+          "label": "تمرکز، دقیقه ایله"
+        },
+        "short": {
+          "label": "قیسا دینجلمه، دقیقه ایله"
+        },
+        "long": {
+          "label": "اوزون دینجلمه، دقیقه ایله"
+        },
+        "longEvery": {
+          "label": "بو قدر تمرکزدن سونرا اوزون دینجلمه"
+        },
+        "sound": {
+          "label": "سونوندا سس چال"
+        }
+      },
+      "texts": {
+        "modes": "آرالیق",
+        "work": "تمرکز",
+        "short": "قیسا دینجلمه",
+        "long": "اوزون دینجلمه",
+        "start": "باشلا",
+        "resume": "داوام ائت",
+        "pause": "دایان",
+        "reset": "سیفیرلا",
+        "timeLeft": "قالان واخت",
+        "sessions": {
+          "zero": "بوگون هله تمرکز اولماییب",
+          "other": "بوگون {count} تمرکز"
+        },
+        "workDone": "تمرکز قورتاردی. دینجلمه واختیدیر.",
+        "breakDone": "دینجلمه قورتاردی. یئنی‌دن تمرکزه حاضیر."
       }
     }
   }

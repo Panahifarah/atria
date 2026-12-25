@@ -3,7 +3,7 @@ import { test } from 'node:test';
 
 // A time zone with daylight saving time, so that a day of 23 or 25 hours is covered too.
 process.env.TZ = 'America/New_York';
-const { fromPersian, HIJRI_YEARS, hijriOf, HOLIDAY_NAMES, holidaysOf, monthOf, persianOf } =
+const { fromPersian, HIJRI_YEARS, hijriOf, HOLIDAYS, holidaysOf, monthOf, persianOf } =
   await import('../plugins/calendar/main.js');
 
 const day = (date: Date) =>
@@ -85,7 +85,7 @@ test('1405 has the official holidays: 10 solar and 19 lunar, on 26 days', () => 
     '12/29 oil',
   ]);
   for (const name of found.flatMap((line) => line.split(' ')[1]!.split('+'))) {
-    assert.ok(Object.hasOwn(HOLIDAY_NAMES, name), name);
+    assert.ok((HOLIDAYS as readonly string[]).includes(name), name);
   }
 });
 

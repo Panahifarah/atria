@@ -5,6 +5,7 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
+import { NOT_IN_BROWSERS } from '../scripts/locale-folder.mjs';
 
 const TARGETS = ['chromium', 'firefox'] as const;
 type Target = (typeof TARGETS)[number];
@@ -52,9 +53,13 @@ function pluginEntry(folder: string): string {
   return manifest.entry;
 }
 
-function checkLocales(read: (file: string) => string) {
+function checkLocales(read: (file: string) => string, exists: (file: string) => boolean) {
   for (const locale of localeFiles) {
     const language = locale.replace('.json', '');
+    if (NOT_IN_BROWSERS.has(language)) {
+      assert.equal(exists(`_locales/${language}`), false, `${language} has no browser folder`);
+      continue;
+    }
     const messages = JSON.parse(read(`_locales/${language}/messages.json`));
     const source = JSON.parse(readFileSync(`src/locales/${locale}`, 'utf8'));
     assert.deepEqual(messages, { description: { message: source['extension.description'] } });
@@ -107,7 +112,7 @@ for (const target of TARGETS) {
       new RegExp(`connect-src ${["'self'", ...hosts].join(' ')};`),
     );
     checkTargetManifest(manifest, target);
-    checkLocales(read);
+    checkLocales(read, (file) => existsSync(`${dir}/${file}`));
 
     const page = read('newtab.js');
     assert.match(page, /default search engine/);
@@ -162,7 +167,7 @@ for (const target of TARGETS) {
     assert.ok(!('host_permissions' in manifest));
     assert.match(manifest.content_security_policy.extension_pages, /connect-src 'self' https:/);
     checkTargetManifest(manifest, target);
-    checkLocales(read);
+    checkLocales(read, (file) => existsSync(`${dir}/${file}`));
 
     assert.deepEqual(JSON.parse(read('plugins/index.json')).sort(), pluginFolders);
     for (const folder of pluginFolders) {

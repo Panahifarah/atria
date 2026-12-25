@@ -7,6 +7,7 @@ import {
   type AtriaPlugin,
   type PluginTheme,
 } from '../plugin-api/types.ts';
+import { makeText } from './text.ts';
 
 /**
  * Runs inside every plugin frame. It shares a realm with the plugin, so nothing here is a
@@ -108,6 +109,7 @@ async function start(port: MessagePort, init: InitMessage): Promise<void> {
     apiVersion: API_VERSION,
     plugin: init.plugin,
     language: init.locale.format,
+    text: makeText(init),
     ui: {
       registerWidget() {
         const root = document.getElementById('root')!;

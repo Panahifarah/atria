@@ -6,7 +6,7 @@ import { KEYS, onStorageChange, read } from '../core/storage.ts';
 import type { HostMessage, InitMessage, PluginMessage } from '../plugin-api/protocol.ts';
 import type { Placement, PluginTheme } from '../plugin-api/types.ts';
 import { handleRequest } from './broker.ts';
-import { localizeManifest, resolveConfig, sizeOf, WIDGET_WIDTH } from './manifest.ts';
+import { localizeManifest, resolveConfig, sizeOf, textsFor, WIDGET_WIDTH } from './manifest.ts';
 import { load, type FreePosition, type InstalledPlugin, type LoadedPlugin } from './registry.ts';
 
 export type PluginStatus =
@@ -371,6 +371,7 @@ export class PluginRuntime {
         theme,
         settings,
         locale: locale(),
+        texts: textsFor(manifest),
         size,
         compact,
       };

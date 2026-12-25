@@ -27,8 +27,8 @@ its sky changes with the time of day.
   another browser profile: each one has its own Atria, with its own plugins and layout.
 - **Backup.** Save your settings, background images, plugins and their data to one file, and restore it
   in any browser that runs Atria.
-- **Your language.** English and Persian so far, with right-to-left layout. You can
-  [add yours](docs/translating.md).
+- **Your language.** English, Persian and Iranian Azerbaijani (a first draft) so far, with
+  right-to-left layout, the included plugins too. You can [add yours](docs/translating.md).
 - **Private.** No account, no server, no tracking. Everything stays in your browser. See the
   [privacy policy](PRIVACY.md).
 

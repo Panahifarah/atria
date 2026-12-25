@@ -227,45 +227,6 @@ const STYLE = `
   :root[data-compact='true'] .actions button { min-width: 72px; padding: 5px 12px; }
 `;
 
-const TEXTS = {
-  en: {
-    modes: 'Interval',
-    work: 'Focus',
-    short: 'Short break',
-    long: 'Long break',
-    start: 'Start',
-    resume: 'Resume',
-    pause: 'Pause',
-    reset: 'Reset',
-    timeLeft: 'Time left',
-    sessions: (/** @type {number} */ count) =>
-      count === 0
-        ? 'No focus sessions yet today'
-        : count === 1
-          ? '1 focus session today'
-          : `${count} focus sessions today`,
-    workDone: 'Focus session done. Time for a break.',
-    breakDone: 'Break over. Ready to focus again.',
-  },
-  fa: {
-    modes: 'بازه',
-    work: 'تمرکز',
-    short: 'استراحت کوتاه',
-    long: 'استراحت بلند',
-    start: 'شروع',
-    resume: 'ادامه',
-    pause: 'توقف',
-    reset: 'از نو',
-    timeLeft: 'زمان باقی‌مانده',
-    sessions: (/** @type {number} */ count) =>
-      count === 0
-        ? 'امروز هنوز جلسهٔ تمرکزی نبوده'
-        : `${count.toLocaleString('fa')} جلسهٔ تمرکز امروز`,
-    workDone: 'جلسهٔ تمرکز تمام شد. وقت استراحت است.',
-    breakDone: 'استراحت تمام شد. آمادهٔ تمرکز دوباره.',
-  },
-};
-
 /** A soft two-note chime, made on the spot: a plugin cannot load a sound file from anywhere. */
 function chime(/** @type {AudioContext} */ audio) {
   const now = audio.currentTime;
@@ -287,8 +248,6 @@ function chime(/** @type {AudioContext} */ audio) {
 /** @type {AtriaPlugin} */
 export default {
   async activate(atria) {
-    const language = /** @type {keyof typeof TEXTS} */ (atria.language.split('-')[0]);
-    const texts = TEXTS[language] ?? TEXTS.en;
     const two = new Intl.NumberFormat(atria.language, { minimumIntegerDigits: 2 });
     const root = atria.ui.registerWidget();
     const style = document.createElement('style');
@@ -296,13 +255,13 @@ export default {
     document.head.append(style);
 
     root.innerHTML = `
-      <div class="modes" role="group" aria-label="${texts.modes}">
-        ${MODES.map((mode) => `<button type="button" data-mode="${mode}">${texts[mode]}</button>`).join('')}
+      <div class="modes" role="group" aria-label="${atria.text('modes')}">
+        ${MODES.map((mode) => `<button type="button" data-mode="${mode}">${atria.text(mode)}</button>`).join('')}
       </div>
-      <div class="time" role="timer" aria-label="${texts.timeLeft}"></div>
+      <div class="time" role="timer" aria-label="${atria.text('timeLeft')}"></div>
       <div class="actions">
         <button type="button" class="primary toggle"></button>
-        <button type="button" class="reset">${texts.reset}</button>
+        <button type="button" class="reset">${atria.text('reset')}</button>
       </div>
       <p class="sessions"></p>
       <p class="visually-hidden announce" role="status"></p>`;
@@ -347,8 +306,12 @@ export default {
       }
       placeMark();
       toggle.textContent =
-        state.endsAt !== null ? texts.pause : state.left !== null ? texts.resume : texts.start;
-      $('.sessions').textContent = texts.sessions(sessionsToday(state, now));
+        state.endsAt !== null
+          ? atria.text('pause')
+          : state.left !== null
+            ? atria.text('resume')
+            : atria.text('start');
+      $('.sessions').textContent = atria.text('sessions', { count: sessionsToday(state, now) });
     }
 
     /** @param {State} next */
@@ -373,7 +336,7 @@ export default {
      * @param {number} ended
      */
     function announce(wasWork, ended) {
-      $('.announce').textContent = wasWork ? texts.workDone : texts.breakDone;
+      $('.announce').textContent = wasWork ? atria.text('workDone') : atria.text('breakDone');
       // Not for an end long past, such as when a tab is opened the next morning.
       const fresh = Date.now() - ended < 5000;
       if (fresh && atria.settings.get().sound !== false && !document.hidden) {

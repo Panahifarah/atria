@@ -9,7 +9,11 @@
   "entry": "main.js",
   "permissions": ["network", "links"],
   "hosts": ["https://api.open-meteo.com", "https://geocoding-api.open-meteo.com"],
-  "widget": { "placement": "top-left", "width": 300, "compact": true },
+  "widget": {
+    "placement": "top-left",
+    "width": 300,
+    "compact": true
+  },
   "settings": [
     {
       "key": "unit",
@@ -17,19 +21,175 @@
       "label": "Temperature",
       "default": "celsius",
       "options": [
-        { "value": "celsius", "label": "Celsius" },
-        { "value": "fahrenheit", "label": "Fahrenheit" }
+        {
+          "value": "celsius",
+          "label": "Celsius"
+        },
+        {
+          "value": "fahrenheit",
+          "label": "Fahrenheit"
+        }
       ]
     },
-    { "key": "forecast", "type": "boolean", "label": "Show the next days", "default": true }
+    {
+      "key": "forecast",
+      "type": "boolean",
+      "label": "Show the next days",
+      "default": true
+    }
   ],
+  "texts": {
+    "find": "Find a city",
+    "findHint": "Type at least two letters",
+    "searching": "Searching…",
+    "found": {
+      "one": "{count} city found",
+      "other": "{count} cities found"
+    },
+    "notFound": "No city found with that name",
+    "searchFailed": "Could not search. Check the connection and try again.",
+    "change": "Change city",
+    "cancel": "Cancel",
+    "forecast": "Next days",
+    "high": "High",
+    "low": "Low",
+    "loading": "Getting the weather…",
+    "failed": "Could not get the weather. It will try again.",
+    "updated": "Updated {time}",
+    "stale": "Could not update. From {time}",
+    "source": "Weather data by Open-Meteo.com",
+    "clear": "Clear",
+    "mainlyClear": "Mostly clear",
+    "partlyCloudy": "Partly cloudy",
+    "overcast": "Cloudy",
+    "fog": "Fog",
+    "drizzle": "Drizzle",
+    "freezingDrizzle": "Freezing drizzle",
+    "lightRain": "Light rain",
+    "rain": "Rain",
+    "heavyRain": "Heavy rain",
+    "freezingRain": "Freezing rain",
+    "lightSnow": "Light snow",
+    "snow": "Snow",
+    "heavySnow": "Heavy snow",
+    "snowGrains": "Snow grains",
+    "showers": "Showers",
+    "heavyShowers": "Heavy showers",
+    "snowShowers": "Snow showers",
+    "thunderstorm": "Thunderstorm",
+    "thunderstormHail": "Thunderstorm with hail"
+  },
   "locales": {
     "fa": {
       "name": "آب‌وهوا",
       "description": "وضعیت هوای اکنون و روزهای آینده، برای شهری که انتخاب می‌کنید. از Open-Meteo، بدون نیاز به حساب کاربری.",
       "settings": {
-        "unit": { "label": "دما", "options": { "celsius": "سلسیوس", "fahrenheit": "فارنهایت" } },
-        "forecast": { "label": "نمایش روزهای آینده" }
+        "unit": {
+          "label": "دما",
+          "options": {
+            "celsius": "سلسیوس",
+            "fahrenheit": "فارنهایت"
+          }
+        },
+        "forecast": {
+          "label": "نمایش روزهای آینده"
+        }
+      },
+      "texts": {
+        "find": "پیدا کردن شهر",
+        "findHint": "دست‌کم دو حرف بنویسید",
+        "searching": "در حال جست‌وجو…",
+        "found": {
+          "other": "{count} شهر پیدا شد"
+        },
+        "notFound": "شهری با این نام پیدا نشد",
+        "searchFailed": "جست‌وجو انجام نشد. اتصال را بررسی کنید و دوباره امتحان کنید.",
+        "change": "تغییر شهر",
+        "cancel": "انصراف",
+        "forecast": "روزهای آینده",
+        "high": "بیشینه",
+        "low": "کمینه",
+        "loading": "در حال گرفتن وضعیت هوا…",
+        "failed": "وضعیت هوا گرفته نشد. دوباره امتحان می‌شود.",
+        "updated": "به‌روزرسانی {time}",
+        "stale": "به‌روز نشد. مربوط به {time}",
+        "source": "داده‌های هوا از Open-Meteo.com",
+        "clear": "صاف",
+        "mainlyClear": "بیشتر صاف",
+        "partlyCloudy": "نیمه‌ابری",
+        "overcast": "ابری",
+        "fog": "مه",
+        "drizzle": "نم‌نم باران",
+        "freezingDrizzle": "نم‌نم باران یخ‌زن",
+        "lightRain": "باران سبک",
+        "rain": "باران",
+        "heavyRain": "باران شدید",
+        "freezingRain": "باران یخ‌زن",
+        "lightSnow": "برف سبک",
+        "snow": "برف",
+        "heavySnow": "برف سنگین",
+        "snowGrains": "دانه‌های برف",
+        "showers": "رگبار",
+        "heavyShowers": "رگبار شدید",
+        "snowShowers": "بارش برف رگباری",
+        "thunderstorm": "رعدوبرق",
+        "thunderstormHail": "رعدوبرق همراه با تگرگ"
+      }
+    },
+    "azb": {
+      "name": "هاوا",
+      "description": "سئچدیگینیز شهر اوچون ایندیکی و گله‌جک گونلرین هاواسی. Open-Meteo-دان، حساب گره‌کمه‌دن.",
+      "settings": {
+        "unit": {
+          "label": "ایستی‌لیک",
+          "options": {
+            "celsius": "سلسیوس",
+            "fahrenheit": "فارنهایت"
+          }
+        },
+        "forecast": {
+          "label": "گله‌جک گونلری گؤستر"
+        }
+      },
+      "texts": {
+        "find": "بیر شهر تاپین",
+        "findHint": "ان آزی ایکی حرف یازین",
+        "searching": "آختاریلیر…",
+        "found": {
+          "other": "{count} شهر تاپیلدی"
+        },
+        "notFound": "بو آدلا شهر تاپیلمادی",
+        "searchFailed": "آختاریلا بیلمه‌دی. باغلانتینی یوخلایین و یئنی‌دن سیناین.",
+        "change": "شهری دَییش",
+        "cancel": "لغو ائت",
+        "forecast": "گله‌جک گونلر",
+        "high": "ان چوخ",
+        "low": "ان آز",
+        "loading": "هاوا آلینیر…",
+        "failed": "هاوا آلینا بیلمه‌دی. یئنی‌دن سینایاجاق.",
+        "updated": "یئنیلندی {time}",
+        "stale": "یئنیلنه بیلمه‌دی. {time} واختیندان",
+        "source": "هاوا بیلگیلری Open-Meteo.com-دان",
+        "clear": "آچیق",
+        "mainlyClear": "چوخلو آچیق",
+        "partlyCloudy": "یاری بولودلو",
+        "overcast": "بولودلو",
+        "fog": "دومان",
+        "drizzle": "چیسکین",
+        "freezingDrizzle": "دوندوران چیسکین",
+        "lightRain": "یونگول یاغیش",
+        "rain": "یاغیش",
+        "heavyRain": "گوجلو یاغیش",
+        "freezingRain": "دوندوران یاغیش",
+        "lightSnow": "یونگول قار",
+        "snow": "قار",
+        "heavySnow": "گوجلو قار",
+        "snowGrains": "قار دنه‌لری",
+        "showers": "ساغناق",
+        "heavyShowers": "گوجلو ساغناق",
+        "snowShowers": "ساغناق قار",
+        "thunderstorm": "ایلدیریملی فیرتینا",
+        "thunderstormHail": "دولولو ایلدیریملی فیرتینا"
       }
     }
   }

@@ -132,86 +132,6 @@ export function conditionOf(code, day = true) {
   return { text, shape: shape === 'sun' && !day ? 'moon' : shape };
 }
 
-const TEXTS = {
-  en: {
-    find: 'Find a city',
-    findHint: 'Type at least two letters',
-    searching: 'Searching…',
-    found: (/** @type {number} */ count) =>
-      count === 1 ? '1 city found' : `${count} cities found`,
-    notFound: 'No city found with that name',
-    searchFailed: 'Could not search. Check the connection and try again.',
-    change: 'Change city',
-    cancel: 'Cancel',
-    forecast: 'Next days',
-    high: 'High',
-    low: 'Low',
-    loading: 'Getting the weather…',
-    failed: 'Could not get the weather. It will try again.',
-    updated: (/** @type {string} */ time) => `Updated ${time}`,
-    stale: (/** @type {string} */ time) => `Could not update. From ${time}`,
-    source: 'Weather data by Open-Meteo.com',
-    clear: 'Clear',
-    mainlyClear: 'Mostly clear',
-    partlyCloudy: 'Partly cloudy',
-    overcast: 'Cloudy',
-    fog: 'Fog',
-    drizzle: 'Drizzle',
-    freezingDrizzle: 'Freezing drizzle',
-    lightRain: 'Light rain',
-    rain: 'Rain',
-    heavyRain: 'Heavy rain',
-    freezingRain: 'Freezing rain',
-    lightSnow: 'Light snow',
-    snow: 'Snow',
-    heavySnow: 'Heavy snow',
-    snowGrains: 'Snow grains',
-    showers: 'Showers',
-    heavyShowers: 'Heavy showers',
-    snowShowers: 'Snow showers',
-    thunderstorm: 'Thunderstorm',
-    thunderstormHail: 'Thunderstorm with hail',
-  },
-  fa: {
-    find: 'پیدا کردن شهر',
-    findHint: 'دست‌کم دو حرف بنویسید',
-    searching: 'در حال جست‌وجو…',
-    found: (/** @type {number} */ count) => `${count.toLocaleString('fa')} شهر پیدا شد`,
-    notFound: 'شهری با این نام پیدا نشد',
-    searchFailed: 'جست‌وجو انجام نشد. اتصال را بررسی کنید و دوباره امتحان کنید.',
-    change: 'تغییر شهر',
-    cancel: 'انصراف',
-    forecast: 'روزهای آینده',
-    high: 'بیشینه',
-    low: 'کمینه',
-    loading: 'در حال گرفتن وضعیت هوا…',
-    failed: 'وضعیت هوا گرفته نشد. دوباره امتحان می‌شود.',
-    updated: (/** @type {string} */ time) => `به‌روزرسانی ${time}`,
-    stale: (/** @type {string} */ time) => `به‌روز نشد. مربوط به ${time}`,
-    source: 'داده‌های هوا از Open-Meteo.com',
-    clear: 'صاف',
-    mainlyClear: 'بیشتر صاف',
-    partlyCloudy: 'نیمه‌ابری',
-    overcast: 'ابری',
-    fog: 'مه',
-    drizzle: 'نم‌نم باران',
-    freezingDrizzle: 'نم‌نم باران یخ‌زن',
-    lightRain: 'باران سبک',
-    rain: 'باران',
-    heavyRain: 'باران شدید',
-    freezingRain: 'باران یخ‌زن',
-    lightSnow: 'برف سبک',
-    snow: 'برف',
-    heavySnow: 'برف سنگین',
-    snowGrains: 'دانه‌های برف',
-    showers: 'رگبار',
-    heavyShowers: 'رگبار شدید',
-    snowShowers: 'بارش برف رگباری',
-    thunderstorm: 'رعدوبرق',
-    thunderstormHail: 'رعدوبرق همراه با تگرگ',
-  },
-};
-
 /**
  * @param {City} city
  * @param {string} unit
@@ -341,15 +261,14 @@ export const isFresh = (
 /** @type {AtriaPlugin} */
 export default {
   async activate(atria) {
-    const language = /** @type {keyof typeof TEXTS} */ (atria.language.split('-')[0]);
-    const text = TEXTS[language] ?? TEXTS.en;
-    const comma = language === 'fa' ? '، ' : ', ';
+    // Persian, and Iranian Azerbaijani with it, write the Arabic comma.
+    const comma = atria.language.split('-')[0] === 'fa' ? '، ' : ', ';
     const degrees = new Intl.NumberFormat(atria.language, { maximumFractionDigits: 0 });
     const time = new Intl.DateTimeFormat(atria.language, { hour: 'numeric', minute: '2-digit' });
     const weekday = new Intl.DateTimeFormat(atria.language, { weekday: 'short', timeZone: 'UTC' });
     const condition = (/** @type {number} */ code, /** @type {boolean} */ day = true) => {
       const { text: key, shape } = conditionOf(code, day);
-      return { label: /** @type {string} */ (text[/** @type {keyof typeof text} */ (key)]), shape };
+      return { label: atria.text(key), shape };
     };
 
     const style = document.createElement('style');
@@ -366,21 +285,21 @@ export default {
             <span class="condition"></span>
           </div>
         </div>
-        <ol aria-label="${text.forecast}"></ol>
+        <ol aria-label="${atria.text('forecast')}"></ol>
         <footer class="meta">
           <p class="status" role="status"></p>
-          <button type="button" class="change">${text.change}</button>
+          <button type="button" class="change">${atria.text('change')}</button>
         </footer>
-        <footer class="credit"><button type="button" class="source">${text.source}</button></footer>
+        <footer class="credit"><button type="button" class="source">${atria.text('source')}</button></footer>
       </section>
       <section class="search" hidden>
         <form role="search">
           <input type="search" enterkeyhint="search" autocomplete="off"
-            aria-label="${text.find}" placeholder="${text.find}" aria-describedby="search-message">
+            aria-label="${atria.text('find')}" placeholder="${atria.text('find')}" aria-describedby="search-message">
         </form>
         <ul></ul>
         <p class="message" id="search-message" role="status"></p>
-        <button type="button" class="cancel" hidden>${text.cancel}</button>
+        <button type="button" class="cancel" hidden>${atria.text('cancel')}</button>
       </section>`;
     const $ = (/** @type {string} */ selector) =>
       /** @type {HTMLElement} */ (root.querySelector(selector));
@@ -413,7 +332,7 @@ export default {
       $('ol').hidden = !current || compact || !atria.settings.get().forecast;
       $('.meta').hidden = compact && !!current;
       if (!current) {
-        status.textContent = failed ? text.failed : text.loading;
+        status.textContent = failed ? atria.text('failed') : atria.text('loading');
         return;
       }
       const { weather } = current;
@@ -434,14 +353,14 @@ export default {
         /** @type {HTMLElement} */ (item.querySelector('.visually-hidden')).textContent = label;
         const high = /** @type {HTMLElement} */ (item.querySelector('.high'));
         high.textContent = `${degrees.format(day.high)}°`;
-        high.setAttribute('aria-label', `${text.high} ${degrees.format(day.high)}°`);
+        high.setAttribute('aria-label', `${atria.text('high')} ${degrees.format(day.high)}°`);
         const low = /** @type {HTMLElement} */ (item.querySelector('.low'));
         low.textContent = `${degrees.format(day.low)}°`;
-        low.setAttribute('aria-label', `${text.low} ${degrees.format(day.low)}°`);
+        low.setAttribute('aria-label', `${atria.text('low')} ${degrees.format(day.low)}°`);
         $('ol').append(item);
       }
       const at = time.format(current.at);
-      status.textContent = failed ? text.stale(at) : text.updated(at);
+      status.textContent = atria.text(failed ? 'stale' : 'updated', { time: at });
     }
 
     let fetching = false;
@@ -474,21 +393,23 @@ export default {
       const request = ++asked;
       results.innerHTML = '';
       if (name.length < 2) {
-        message.textContent = name ? text.findHint : '';
+        message.textContent = name ? atria.text('findHint') : '';
         return;
       }
-      message.textContent = text.searching;
+      message.textContent = atria.text('searching');
       let cities;
       try {
         const { ok, body } = await atria.network.fetch(searchUrl(name, atria.language));
         if (!ok) throw new Error('Search failed');
         cities = citiesFrom(JSON.parse(body), comma);
       } catch {
-        if (request === asked) message.textContent = text.searchFailed;
+        if (request === asked) message.textContent = atria.text('searchFailed');
         return;
       }
       if (request !== asked) return;
-      message.textContent = cities.length ? text.found(cities.length) : text.notFound;
+      message.textContent = cities.length
+        ? atria.text('found', { count: cities.length })
+        : atria.text('notFound');
       for (const found of cities) {
         const item = document.createElement('li');
         const button = document.createElement('button');

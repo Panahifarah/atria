@@ -246,3 +246,23 @@ test('in Persian the list is right to left and translated', async () => {
     await page.screenshot({ path: join(SCREENSHOTS, 'tasks-fa.png') });
   }
 });
+
+test('in Iranian Azerbaijani Atria and the list are translated, with Persian numbers', async () => {
+  await page.evaluate(async () => {
+    const { settings } = await chrome.storage.local.get('settings');
+    await chrome.storage.local.set({ settings: { ...(settings as object), language: 'azb' } });
+  });
+  const frame = tasksIn(page);
+  await frame.getByRole('textbox', { name: 'بیر ایش آرتیرین' }).waitFor();
+  assert.equal(await frame.locator('html').getAttribute('lang'), 'azb');
+  assert.equal(await frame.locator('html').getAttribute('dir'), 'rtl');
+  await frame.getByRole('button', { name: 'گؤرولموش ایشلری سیل (۱)' }).waitFor();
+  await page.getByRole('button', { name: 'تنظیملر', exact: true }).waitFor({ state: 'attached' });
+  // Nothing on the page is left in English, which would show as isolated text.
+  const isolated = await page.evaluate(() => document.body.innerText.includes('\u2068'));
+  assert.equal(isolated, false);
+  if (SCREENSHOTS) {
+    await page.waitForTimeout(800);
+    await page.screenshot({ path: join(SCREENSHOTS, 'tasks-azb.png') });
+  }
+});

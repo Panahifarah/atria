@@ -1,26 +1,33 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { chosenPlaces, dayOffset, placeName, PLACES } from '../plugins/clock/main.js';
+import { chosenPlaces, dayOffset, PLACES } from '../plugins/clock/main.js';
 
 const manifest = JSON.parse(readFileSync('plugins/clock/plugin.json', 'utf8'));
 
-test('the names the widget shows are the ones its options show, in both languages', () => {
+test('the names the widget shows are the ones its options show, in every language', () => {
   const settings = manifest.settings.filter(({ key }: { key: string }) => key.startsWith('place'));
   assert.equal(settings.length, 3);
+  const named = (texts: Record<string, string>) =>
+    Object.fromEntries(
+      Object.entries(texts)
+        .filter(([key]) => key.startsWith('place.'))
+        .map(([key, name]) => [key.slice('place.'.length), name]),
+    );
   for (const { key, options, default: initial } of settings) {
     assert.equal(initial, '', 'no place unless one is chosen');
     const en = Object.fromEntries(
       options.filter(({ value }: { value: string }) => value).map((o: any) => [o.value, o.label]),
     );
-    const fa = { ...manifest.locales.fa.settings[key].options };
-    delete fa[''];
-    assert.deepEqual(en, Object.fromEntries(Object.entries(PLACES).map(([z, n]) => [z, n.en])));
-    assert.deepEqual(fa, Object.fromEntries(Object.entries(PLACES).map(([z, n]) => [z, n.fa])));
+    assert.deepEqual(Object.keys(en), PLACES);
+    assert.deepEqual(named(manifest.texts), en);
+    for (const [language, translation] of Object.entries<any>(manifest.locales)) {
+      const shown = { ...translation.settings[key].options };
+      delete shown[''];
+      assert.deepEqual(named(translation.texts), shown, language);
+    }
   }
-  for (const zone of Object.keys(PLACES)) new Intl.DateTimeFormat('en', { timeZone: zone });
-  assert.equal(placeName('Asia/Tehran', 'fa'), 'تهران');
-  assert.equal(placeName('Asia/Tehran', 'de'), 'Tehran');
+  for (const zone of PLACES) new Intl.DateTimeFormat('en', { timeZone: zone });
 });
 
 test('places are known ones, each once, in the order chosen', () => {

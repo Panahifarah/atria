@@ -60,22 +60,28 @@ interface around without further work.
 
 ## Iranian Azerbaijani
 
-Its tag is `azb`, so the file is `src/locales/azb.json`. It is written in Persian letters and reads
-right to left, and Atria knows that already.
+Its tag is `azb`. Atria has it in `src/locales/azb.json` and in `"azb"` in each included plugin's
+`plugin.json`, and the tests keep it complete, like Persian. The first version is a draft that needs
+someone who speaks it to read it: if a word sounds wrong or not how people say it, correct it there.
+It is written in Persian letters and reads right to left.
 
-- Add `"language.name"` with what the language calls itself, as it should appear in the list of
-  languages, such as `"language.name": "تۆرکجه"`. Browsers do not know its name.
+- `"language.name"` is what the language calls itself in the list of languages, `"تۆرکجه"`.
+  Browsers do not know its name.
+- City names in the Clock and holiday names in the Calendar are spelled as in Persian, the way the
+  official calendar names them. Change any that Iranian Azerbaijani writes differently.
 - Dates and numbers follow Persian, with Persian digits and the solar calendar's month names, because
   browsers have none for Iranian Azerbaijani yet.
-- The included plugins show their Persian texts in Iranian Azerbaijani for now. Their own Iranian
-  Azerbaijani texts need a small change to Atria first.
+- The browser shows the extension's description in English, because browsers do not offer
+  Iranian Azerbaijani for extensions.
 
 ## The included plugins
 
 Each one has its own translations, because a plugin cannot use Atria's:
 
-- `plugins/*/plugin.json`: the name, the description and the settings, under `locales`.
-- `plugins/*/main.js`, where a plugin shows text of its own: the texts in `TEXTS` near the top.
+- `plugins/*/plugin.json`, under `locales` and your language: the name, the description, the
+  settings, and under `texts` everything the plugin shows itself. The English is at the top of the
+  file. A text with forms such as `"one"` and `"other"` depends on a number: give the forms your
+  language uses, and always `"other"`.
 
 ## Style
 

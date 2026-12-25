@@ -3,10 +3,12 @@ import {
   API_VERSION,
   PERMISSIONS,
   PLACEMENTS,
+  PLURAL_FORMS,
   type ManifestTranslation,
   type Permission,
   type Placement,
   type PluginManifest,
+  type PluginText,
   type SettingField,
   type SettingValues,
   type WidgetSize,
@@ -20,6 +22,9 @@ const VERSION = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/;
 const SETTING_KEY = /^[a-z][A-Za-z0-9]{0,39}$/;
 const SIZE_NAME = /^[a-z][a-z0-9-]{0,19}$/;
 const HOST = /^https:\/\/(?:\*\.)?[a-z0-9-]+(?:\.[a-z0-9-]+)+$/;
+const TEXT_KEY = /^[A-Za-z][\w./-]{0,79}$/;
+const MAX_TEXTS = 300;
+const PLUGIN_TEXT_LIMIT = 300;
 const LOCAL_HOST = /^http:\/\/(?:localhost|127\.0\.0\.1)(?::\d{1,5})?$/;
 
 export const WIDGET_WIDTH = { min: 120, max: 640, default: 320 };
@@ -76,7 +81,16 @@ export function parseManifest(json: unknown): ManifestResult {
   const hosts = parseHosts(json.hosts, permissions, errors);
   const widget = parseWidget(json.widget, errors);
   const settings = parseSettings(json.settings, errors);
+  const texts = parseTexts(json.texts, '"texts"', errors);
   const locales = parseLocales(json.locales, errors);
+  for (const [tag, translation] of Object.entries(locales ?? {})) {
+    const unknown = Object.keys(translation.texts ?? {}).filter((key) => !texts?.[key]);
+    if (unknown.length) {
+      errors.push(
+        `The "locales" entry "${tag}" translates texts that "texts" does not have: ${unknown.join(', ')}.`,
+      );
+    }
+  }
   const name = text('name', 60, true);
   const description = text('description', 200, false);
   const author = text('author', 100, false);
@@ -98,6 +112,7 @@ export function parseManifest(json: unknown): ManifestResult {
       ...(homepage && { homepage }),
       ...(icon && { icon }),
       ...(widget && { widget }),
+      ...(texts && { texts }),
       ...(locales && { locales }),
     },
   };
@@ -239,6 +254,43 @@ function parseLocales(value: unknown, errors: string[]): PluginManifest['locales
   );
 }
 
+/** One text, or its plural forms with `other` among them. Null if it is neither. */
+function parseText(value: unknown): PluginText | null {
+  const fits = (text: unknown) =>
+    typeof text === 'string' && text.trim() !== '' && text.length <= PLUGIN_TEXT_LIMIT;
+  if (fits(value)) return value as string;
+  if (!isObject(value) || !fits(value.other)) return null;
+  const forms = Object.entries(value);
+  const known = forms.every(
+    ([form, text]) => (PLURAL_FORMS as readonly string[]).includes(form) && fits(text),
+  );
+  return known ? (Object.fromEntries(forms) as PluginText) : null;
+}
+
+/** The texts of `atria.text`, by key. Undefined if there are none. */
+function parseTexts(
+  value: unknown,
+  field: string,
+  errors: string[],
+): Record<string, PluginText> | undefined {
+  if (value === undefined) return undefined;
+  if (!isObject(value) || Object.keys(value).length > MAX_TEXTS) {
+    errors.push(`${field} must be an object of at most ${MAX_TEXTS} texts by key.`);
+    return undefined;
+  }
+  const result: Record<string, PluginText> = {};
+  for (const [key, raw] of Object.entries(value)) {
+    const text = TEXT_KEY.test(key) && parseText(raw);
+    if (text) result[key] = text;
+    else {
+      errors.push(
+        `${field} ${JSON.stringify(key)} must be text of at most ${PLUGIN_TEXT_LIMIT} characters, or plural forms with "other", under a key of letters, digits and . _ / -.`,
+      );
+    }
+  }
+  return result;
+}
+
 /** Null if a text is not a string or too long. The limits are those of the original texts. */
 function parseTranslation(raw: unknown): ManifestTranslation | null {
   let valid = true;
@@ -281,10 +333,14 @@ function parseTranslation(raw: unknown): ManifestTranslation | null {
     size,
     text(label, 30) ?? '',
   ]);
+  const ownErrors: string[] = [];
+  const own = parseTexts(raw.texts, '"texts"', ownErrors);
+  if (ownErrors.length) valid = false;
   const result = {
     ...texts(raw, { name: 60, description: 200 }),
     settings,
     ...(sizes.length && { sizes: Object.fromEntries(sizes) as Record<string, string> }),
+    ...(own && { texts: own }),
   };
   return valid ? result : null;
 }
@@ -408,4 +464,14 @@ export function resolveConfig(fields: SettingField[], stored: unknown): SettingV
       return [field.key, isValidValue(field, value) ? (value as never) : field.default];
     }),
   );
+}
+
+/** What `atria.text` needs: the English texts, and those translated into `language`. */
+export function textsFor(
+  manifest: PluginManifest,
+  language: string = locale().language,
+): { english: Record<string, PluginText>; translated: Record<string, PluginText> } {
+  const { texts = {}, locales = {} } = manifest;
+  const tag = matchLanguage(language, Object.keys(locales));
+  return { english: texts, translated: (tag && locales[tag]!.texts) || {} };
 }

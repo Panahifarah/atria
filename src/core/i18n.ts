@@ -78,10 +78,13 @@ export function cachedLanguage(): LanguageSetting {
 /** The text for a key, in English if it is not translated yet. Fills in `{placeholders}`. */
 export function t(key: MessageKey, values: Record<string, string | number> = {}): string {
   const messages: Partial<Record<MessageKey, string>> = LOCALES[current.language];
-  return (messages[key] || LOCALES.en[key]).replace(/\{(\w+)\}/g, (placeholder, name: string) => {
+  const own = messages[key];
+  const text = (own || LOCALES.en[key]).replace(/\{(\w+)\}/g, (placeholder, name: string) => {
     const value = Object.hasOwn(values, name) ? values[name]! : placeholder;
     return typeof value === 'number' ? value.toLocaleString(formatOf(current.language)) : value;
   });
+  // English in a right-to-left page keeps its full stop at its end. The marks are invisible.
+  return !own && current.direction === 'rtl' ? `\u2068${text}\u2069` : text;
 }
 
 export const listNames = (names: string[]) =>

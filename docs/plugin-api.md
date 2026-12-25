@@ -80,18 +80,33 @@ The plugin's `id`, `name` and `version`, and the API version Atria provides.
 
 ### `atria.language`
 
-The user's language as a tag, for example `fa` or `en-GB`. Use it for `Intl` and to choose your texts:
+The user's language as a tag, for example `fa` or `en-GB`, for `Intl`:
 
 ```js
-const TEXTS = { en: { hello: 'Hello' }, fa: { hello: 'سلام' } };
-const texts = TEXTS[atria.language?.split('-')[0]] ?? TEXTS.en;
 const today = new Date().toLocaleDateString(atria.language);
 ```
 
-It can be a language that Atria itself does not have. The plugin restarts when it changes. The frame's
+It can be a language that Atria itself does not have. For a language that browsers have no dates and
+numbers for, it is the one Atria follows instead: `fa-IR` for Iranian Azerbaijani. So choose texts
+with [`atria.text`](#atriatextkey-values) rather than by this tag. The plugin restarts when it changes. The frame's
 `dir` is already set, so use logical CSS such as `margin-inline-start`. Atria 0.1 does not have this
 property, which is why the example uses `?.`. Names and settings are translated in the
 [manifest](plugin-manifest.md#translations).
+
+### `atria.text(key, values)`
+
+One of the plugin's own texts, from [`texts` in the manifest](plugin-manifest.md#texts), in Atria's
+language, or in English where there is no translation yet:
+
+```js
+title.textContent = atria.text('title');
+status.textContent = atria.text('open', { count: 3 }); // "3 open tasks", or "۳ کار باز"
+```
+
+`values` fill in `{placeholders}`, with numbers written as `atria.language` writes them, and `count`
+chooses the plural form. A key the manifest does not have comes back as it is. English shown in a
+right-to-left language is set apart with invisible marks, so its full stop stays at its end. Atria
+before 0.6 does not have it.
 
 ### `atria.ui.registerWidget()`
 

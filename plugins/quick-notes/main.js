@@ -14,10 +14,6 @@ const STYLE = `
   /* In high contrast the field has no background of its own, so it needs an edge. */
   @media (forced-colors: active) { textarea { border: 1px solid CanvasText; } }
 `;
-const TEXTS = {
-  en: { label: 'Quick note', placeholder: 'Write a note', failed: 'Not saved.' },
-  fa: { label: 'یادداشت سریع', placeholder: 'یادداشتی بنویسید', failed: 'ذخیره نشد.' },
-};
 
 /** Writes any unsaved text right away. */
 let flush = async () => {};
@@ -25,16 +21,14 @@ let flush = async () => {};
 /** @type {AtriaPlugin} */
 export default {
   async activate(atria) {
-    const language = /** @type {keyof typeof TEXTS} */ (atria.language.split('-')[0]);
-    const texts = TEXTS[language] ?? TEXTS.en;
     const root = atria.ui.registerWidget();
     const style = document.createElement('style');
     style.textContent = STYLE;
     document.head.append(style);
 
     const field = document.createElement('textarea');
-    field.placeholder = texts.placeholder;
-    field.setAttribute('aria-label', texts.label);
+    field.placeholder = atria.text('placeholder');
+    field.setAttribute('aria-label', atria.text('label'));
     // An empty field with "auto" would always start on the left.
     const follow = () => (field.dir = field.value ? 'auto' : '');
     field.value = String((await atria.storage.get('note')) ?? '');
@@ -60,7 +54,7 @@ export default {
               problem.remove();
               if (field.value === value) unsaved = false;
             } catch (error) {
-              problem.textContent = `${texts.failed} ${error instanceof Error ? error.message : error}`;
+              problem.textContent = `${atria.text('failed')} ${error instanceof Error ? error.message : error}`;
               root.append(problem);
             }
           }

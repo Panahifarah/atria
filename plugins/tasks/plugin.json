@@ -7,16 +7,82 @@
   "author": "Atria",
   "icon": "icon.svg",
   "entry": "main.js",
-  "widget": { "placement": "bottom-right", "width": 300, "compact": true },
+  "widget": {
+    "placement": "bottom-right",
+    "width": 300,
+    "compact": true
+  },
   "settings": [
-    { "key": "hideDone", "type": "boolean", "label": "Hide done tasks", "default": false }
+    {
+      "key": "hideDone",
+      "type": "boolean",
+      "label": "Hide done tasks",
+      "default": false
+    }
   ],
+  "texts": {
+    "list": "Tasks",
+    "add": "Add a task",
+    "text": "Task",
+    "done": "Done: {task}",
+    "move": "Move {task}",
+    "moved": "{task}: {place} of {count}.",
+    "remove": "Remove {task}",
+    "clear": "Clear done tasks ({count})",
+    "open": {
+      "zero": "No open tasks",
+      "one": "{count} open task",
+      "other": "{count} open tasks"
+    },
+    "failed": "Not saved."
+  },
   "locales": {
     "fa": {
       "name": "کارها",
       "description": "فهرست کوتاهی از کارها. روی همین دستگاه ذخیره می‌شود.",
       "settings": {
-        "hideDone": { "label": "پنهان کردن کارهای انجام‌شده" }
+        "hideDone": {
+          "label": "پنهان کردن کارهای انجام‌شده"
+        }
+      },
+      "texts": {
+        "list": "کارها",
+        "add": "کاری اضافه کنید",
+        "text": "کار",
+        "done": "انجام شد: {task}",
+        "move": "جابه‌جایی {task}",
+        "moved": "{task}: {place} از {count}.",
+        "remove": "حذف {task}",
+        "clear": "پاک کردن کارهای انجام‌شده ({count})",
+        "open": {
+          "zero": "کار بازی نمانده",
+          "other": "{count} کار باز"
+        },
+        "failed": "ذخیره نشد."
+      }
+    },
+    "azb": {
+      "name": "ایشلر",
+      "description": "قیسا بیر ایش سیاهیسی. بو جهازدا ساخلانیر.",
+      "settings": {
+        "hideDone": {
+          "label": "گؤرولموش ایشلری گیزلت"
+        }
+      },
+      "texts": {
+        "list": "ایشلر",
+        "add": "بیر ایش آرتیرین",
+        "text": "ایش",
+        "done": "گؤرولدو: {task}",
+        "move": "{task} یئرینی دَییش",
+        "moved": "{task}: {count} ایچینده {place}-جی.",
+        "remove": "{task} سیل",
+        "clear": "گؤرولموش ایشلری سیل ({count})",
+        "open": {
+          "zero": "آچیق ایش یوخدور",
+          "other": "{count} آچیق ایش"
+        },
+        "failed": "ساخلانمادی."
       }
     }
   }

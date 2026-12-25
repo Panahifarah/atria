@@ -5,7 +5,7 @@
 import { cp, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { parseArgs } from 'node:util';
 import * as esbuild from 'esbuild';
-import { localeFolder } from './locale-folder.mjs';
+import { localeFolder, NOT_IN_BROWSERS } from './locale-folder.mjs';
 
 const { values } = parseArgs({
   options: {
@@ -118,7 +118,7 @@ async function writeStaticFiles() {
 /** The few texts that the browser shows itself, in the format it asks for. */
 async function writeBrowserTexts() {
   for (const file of await readdir('src/locales')) {
-    if (!file.endsWith('.json')) continue;
+    if (!file.endsWith('.json') || NOT_IN_BROWSERS.has(file.replace('.json', ''))) continue;
     const message = (await readJson(`src/locales/${file}`))['extension.description'];
     if (!message) continue;
     const folder = `${out}/_locales/${localeFolder(file)}`;

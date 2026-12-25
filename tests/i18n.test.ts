@@ -8,6 +8,7 @@ import {
   matchLanguage,
   nativeName,
   resolveLocale,
+  setLanguage,
   t,
 } from '../src/core/i18n.ts';
 import { normalizeSettings } from '../src/core/settings.ts';
@@ -165,4 +166,22 @@ test('Iranian Azerbaijani reads right to left, with Persian dates and numbers', 
 test('each language names itself', () => {
   assert.equal(nativeName('en'), 'English');
   assert.equal(nativeName('fa'), 'فارسی');
+});
+
+test('English without a translation stays whole in a right-to-left language', () => {
+  const stubs = { document: { documentElement: {} }, localStorage: { setItem() {} } };
+  Object.assign(globalThis, stubs);
+  const persian: Record<string, string> = LOCALES.fa;
+  const kept = persian['search.go']!;
+  delete persian['search.go'];
+  try {
+    setLanguage('fa');
+    assert.equal(t('search.go'), '\u2068Go\u2069');
+    assert.equal(t('settings'), LOCALES.fa.settings, 'a translation is not marked');
+    setLanguage('en');
+    assert.equal(t('search.go'), 'Go', 'English in English is not marked');
+  } finally {
+    persian['search.go'] = kept;
+    for (const name of Object.keys(stubs)) Reflect.deleteProperty(globalThis, name);
+  }
 });

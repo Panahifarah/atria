@@ -7,11 +7,34 @@
   "author": "Atria",
   "icon": "icon.svg",
   "entry": "main.js",
-  "widget": { "placement": "bottom-left", "width": 300, "compact": true },
+  "widget": {
+    "placement": "bottom-left",
+    "width": 300,
+    "compact": true
+  },
+  "texts": {
+    "label": "Quick note",
+    "placeholder": "Write a note",
+    "failed": "Not saved."
+  },
   "locales": {
     "fa": {
       "name": "یادداشت سریع",
-      "description": "جایی برای نوشتن سریع. روی همین دستگاه ذخیره می‌شود."
+      "description": "جایی برای نوشتن سریع. روی همین دستگاه ذخیره می‌شود.",
+      "texts": {
+        "label": "یادداشت سریع",
+        "placeholder": "یادداشتی بنویسید",
+        "failed": "ذخیره نشد."
+      }
+    },
+    "azb": {
+      "name": "تئز یادداشت",
+      "description": "تئز یازماق اوچون بیر یئر. بو جهازدا ساخلانیر.",
+      "texts": {
+        "label": "تئز یادداشت",
+        "placeholder": "بیر یادداشت یازین",
+        "failed": "ساخلانمادی."
+      }
     }
   }
 }

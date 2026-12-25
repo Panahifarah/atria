@@ -9,7 +9,6 @@
   "tab.plugins": "Plugins",
   "tab.backup": "Backup",
   "cancel": "Cancel",
-
   "search.placeholder": "Search or enter an address",
   "search.placeholderNamed": "Search {engine} or enter an address",
   "search.go": "Go",
@@ -23,7 +22,6 @@
   "search.addressInvalid": "Enter an address that starts with http:// or https:// and contains %s.",
   "search.newTab": "Open in a new tab",
   "search.newTabHint": "Ctrl+Enter always opens a new tab.",
-
   "theme": "Theme",
   "theme.system": "System",
   "theme.light": "Light",
@@ -68,7 +66,6 @@
   "language.name": "English",
   "page.hideButton": "Hide the settings button",
   "page.hideButtonHint": "It appears when you point at the bottom right corner or press Tab.",
-
   "place": "Position",
   "place.above-search": "Above search",
   "place.below-search": "Below search",
@@ -81,13 +78,10 @@
   "place.bottom-left": "Bottom left",
   "place.bottom-center": "Bottom center",
   "place.bottom-right": "Bottom right",
-
   "place.free": "Where you put it",
-
   "arrange": "Arrange widgets",
   "arrange.hint": "Drag a widget anywhere, or select it and use the arrow keys. It lines up with what is close by, unless you hold Ctrl.",
   "arrange.done": "Done",
-
   "plugins.installed": "Installed",
   "plugins.none": "No plugins yet. Add one below to put it on your page.",
   "plugins.orderHint": "Drag to change the order, or use the arrow keys on a handle. Widgets in the same position follow it.",
@@ -104,7 +98,6 @@
   "plugins.developDeclined": "Atria needs access to localhost to load the plugin.",
   "plugins.developNoAnswer": "Nothing answered at that address. Check that the plugin server is running.",
   "plugins.idTaken": "The id {id} belongs to a plugin that comes with Atria.",
-
   "welcome.title": "Welcome to Atria",
   "welcome.text": "This page starts empty on purpose. Apart from the search bar, everything on it is a plugin you choose, such as a clock, a calendar or notes.",
   "welcome.keep": "If your browser asks whether to keep this new tab page, keep it to go on using Atria.",
@@ -115,6 +108,7 @@
   "news.title": "New in Atria {version}",
   "news.all": "All changes",
   "news.done": "Got it",
+  "news.0.6.0": "Atria is now in Iranian Azerbaijani, as a first draft: Settings → Appearance → Language, تۆرکجه.\nEvery plugin's texts can now be translated in its plugin.json, and the included ones are, into each language.\nEnglish that is not translated yet keeps its full stop and brackets in place in right-to-left text.",
   "news.0.5.0": "Weather is now in the Chrome Web Store and Edge editions too. It asks to reach only Open-Meteo, when you add it.\nEasier with a keyboard, a screen reader or high contrast: headings, larger small buttons, and focus that returns.\nThe page fits a narrow or zoomed window, and text stays readable on any background image or color.\nFound a problem? Settings → Backup → Show details copies what a bug report needs, without your notes or other data.",
   "news.0.4.2": "Calendar, Weather, Focus, Tasks and Quick Notes can be compact: choose Compact in the widget's menu.",
   "news.0.4.0": "New plugins: Calendar, with Iran's official holidays if you want them, Tasks, a Focus timer and Weather.\nPoint at a widget for its menu: options, size, move and remove. The Clock can show other places too.\nUnder Appearance, choose an accent color, and up to five background images that take turns.\nBookmarks can show as tiles, and widgets line up with guides while you drag them.\nSet each widget's background opacity, and see which sites each plugin contacted and how much it stores.",
@@ -147,7 +141,6 @@
   "plugin.remove": "Remove {name}",
   "plugin.removeConfirm": "Remove and delete its data",
   "plugin.keep": "Keep",
-
   "review.declined": "{name} was not added because the browser permission was declined.",
   "review.access": "This plugin will be able to:",
   "review.noAccess": "This plugin asks for no special access.",
@@ -158,7 +151,6 @@
   "permission.network": "Send and receive data with {hosts}",
   "permission.bookmarks": "Read your bookmarks",
   "permission.links": "Open a page when you click in the plugin",
-
   "failure.idChanged": "The plugin’s id changed to {id}. Add it again.",
   "failure.edition": "This edition of Atria runs only its own plugins.",
   "failure.codeMissing": "The plugin code is missing. Add it again.",
@@ -171,7 +163,6 @@
   "widget.remove": "Remove",
   "failure.timeout": "The plugin did not start in time.",
   "failure.leftFrame": "The plugin tried to leave its frame and was stopped.",
-
   "storage.title": "Storage",
   "storage.hint": "What Atria keeps in this browser.",
   "storage.settings": "Settings and options",

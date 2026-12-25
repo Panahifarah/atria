@@ -10,9 +10,22 @@
   "widget": {
     "placement": "above-search",
     "sizes": [
-      { "name": "small", "label": "Small", "width": 320 },
-      { "name": "medium", "label": "Medium", "width": 520, "default": true },
-      { "name": "large", "label": "Large", "width": 640 }
+      {
+        "name": "small",
+        "label": "Small",
+        "width": 320
+      },
+      {
+        "name": "medium",
+        "label": "Medium",
+        "width": 520,
+        "default": true
+      },
+      {
+        "name": "large",
+        "label": "Large",
+        "width": 640
+      }
     ]
   },
   "settings": [
@@ -22,60 +35,202 @@
       "label": "Hours",
       "default": "auto",
       "options": [
-        { "value": "auto", "label": "Automatic" },
-        { "value": "h12", "label": "12-hour" },
-        { "value": "h23", "label": "24-hour" }
+        {
+          "value": "auto",
+          "label": "Automatic"
+        },
+        {
+          "value": "h12",
+          "label": "12-hour"
+        },
+        {
+          "value": "h23",
+          "label": "24-hour"
+        }
       ]
     },
-    { "key": "showDate", "type": "boolean", "label": "Show the date", "default": true },
-    { "key": "showSeconds", "type": "boolean", "label": "Show seconds", "default": false },
+    {
+      "key": "showDate",
+      "type": "boolean",
+      "label": "Show the date",
+      "default": true
+    },
+    {
+      "key": "showSeconds",
+      "type": "boolean",
+      "label": "Show seconds",
+      "default": false
+    },
     {
       "key": "place1",
       "type": "select",
       "label": "Another place",
       "default": "",
       "options": [
-        { "value": "", "label": "None" },
-        { "value": "Pacific/Honolulu", "label": "Honolulu" },
-        { "value": "America/Anchorage", "label": "Anchorage" },
-        { "value": "America/Los_Angeles", "label": "Los Angeles" },
-        { "value": "America/Vancouver", "label": "Vancouver" },
-        { "value": "America/Denver", "label": "Denver" },
-        { "value": "America/Mexico_City", "label": "Mexico City" },
-        { "value": "America/Chicago", "label": "Chicago" },
-        { "value": "America/New_York", "label": "New York" },
-        { "value": "America/Toronto", "label": "Toronto" },
-        { "value": "America/Sao_Paulo", "label": "São Paulo" },
-        { "value": "Europe/London", "label": "London" },
-        { "value": "Europe/Paris", "label": "Paris" },
-        { "value": "Europe/Amsterdam", "label": "Amsterdam" },
-        { "value": "Europe/Berlin", "label": "Berlin" },
-        { "value": "Europe/Stockholm", "label": "Stockholm" },
-        { "value": "Europe/Rome", "label": "Rome" },
-        { "value": "Europe/Athens", "label": "Athens" },
-        { "value": "Europe/Istanbul", "label": "Istanbul" },
-        { "value": "Europe/Moscow", "label": "Moscow" },
-        { "value": "Africa/Cairo", "label": "Cairo" },
-        { "value": "Africa/Lagos", "label": "Lagos" },
-        { "value": "Africa/Johannesburg", "label": "Johannesburg" },
-        { "value": "Asia/Baghdad", "label": "Baghdad" },
-        { "value": "Asia/Riyadh", "label": "Riyadh" },
-        { "value": "Asia/Tehran", "label": "Tehran" },
-        { "value": "Asia/Dubai", "label": "Dubai" },
-        { "value": "Asia/Kabul", "label": "Kabul" },
-        { "value": "Asia/Karachi", "label": "Karachi" },
-        { "value": "Asia/Kolkata", "label": "Delhi" },
-        { "value": "Asia/Dhaka", "label": "Dhaka" },
-        { "value": "Asia/Bangkok", "label": "Bangkok" },
-        { "value": "Asia/Singapore", "label": "Singapore" },
-        { "value": "Asia/Shanghai", "label": "Beijing" },
-        { "value": "Asia/Hong_Kong", "label": "Hong Kong" },
-        { "value": "Asia/Seoul", "label": "Seoul" },
-        { "value": "Asia/Tokyo", "label": "Tokyo" },
-        { "value": "Australia/Perth", "label": "Perth" },
-        { "value": "Australia/Sydney", "label": "Sydney" },
-        { "value": "Pacific/Auckland", "label": "Auckland" },
-        { "value": "UTC", "label": "UTC" }
+        {
+          "value": "",
+          "label": "None"
+        },
+        {
+          "value": "Pacific/Honolulu",
+          "label": "Honolulu"
+        },
+        {
+          "value": "America/Anchorage",
+          "label": "Anchorage"
+        },
+        {
+          "value": "America/Los_Angeles",
+          "label": "Los Angeles"
+        },
+        {
+          "value": "America/Vancouver",
+          "label": "Vancouver"
+        },
+        {
+          "value": "America/Denver",
+          "label": "Denver"
+        },
+        {
+          "value": "America/Mexico_City",
+          "label": "Mexico City"
+        },
+        {
+          "value": "America/Chicago",
+          "label": "Chicago"
+        },
+        {
+          "value": "America/New_York",
+          "label": "New York"
+        },
+        {
+          "value": "America/Toronto",
+          "label": "Toronto"
+        },
+        {
+          "value": "America/Sao_Paulo",
+          "label": "São Paulo"
+        },
+        {
+          "value": "Europe/London",
+          "label": "London"
+        },
+        {
+          "value": "Europe/Paris",
+          "label": "Paris"
+        },
+        {
+          "value": "Europe/Amsterdam",
+          "label": "Amsterdam"
+        },
+        {
+          "value": "Europe/Berlin",
+          "label": "Berlin"
+        },
+        {
+          "value": "Europe/Stockholm",
+          "label": "Stockholm"
+        },
+        {
+          "value": "Europe/Rome",
+          "label": "Rome"
+        },
+        {
+          "value": "Europe/Athens",
+          "label": "Athens"
+        },
+        {
+          "value": "Europe/Istanbul",
+          "label": "Istanbul"
+        },
+        {
+          "value": "Europe/Moscow",
+          "label": "Moscow"
+        },
+        {
+          "value": "Africa/Cairo",
+          "label": "Cairo"
+        },
+        {
+          "value": "Africa/Lagos",
+          "label": "Lagos"
+        },
+        {
+          "value": "Africa/Johannesburg",
+          "label": "Johannesburg"
+        },
+        {
+          "value": "Asia/Baghdad",
+          "label": "Baghdad"
+        },
+        {
+          "value": "Asia/Riyadh",
+          "label": "Riyadh"
+        },
+        {
+          "value": "Asia/Tehran",
+          "label": "Tehran"
+        },
+        {
+          "value": "Asia/Dubai",
+          "label": "Dubai"
+        },
+        {
+          "value": "Asia/Kabul",
+          "label": "Kabul"
+        },
+        {
+          "value": "Asia/Karachi",
+          "label": "Karachi"
+        },
+        {
+          "value": "Asia/Kolkata",
+          "label": "Delhi"
+        },
+        {
+          "value": "Asia/Dhaka",
+          "label": "Dhaka"
+        },
+        {
+          "value": "Asia/Bangkok",
+          "label": "Bangkok"
+        },
+        {
+          "value": "Asia/Singapore",
+          "label": "Singapore"
+        },
+        {
+          "value": "Asia/Shanghai",
+          "label": "Beijing"
+        },
+        {
+          "value": "Asia/Hong_Kong",
+          "label": "Hong Kong"
+        },
+        {
+          "value": "Asia/Seoul",
+          "label": "Seoul"
+        },
+        {
+          "value": "Asia/Tokyo",
+          "label": "Tokyo"
+        },
+        {
+          "value": "Australia/Perth",
+          "label": "Perth"
+        },
+        {
+          "value": "Australia/Sydney",
+          "label": "Sydney"
+        },
+        {
+          "value": "Pacific/Auckland",
+          "label": "Auckland"
+        },
+        {
+          "value": "UTC",
+          "label": "UTC"
+        }
       ]
     },
     {
@@ -84,47 +239,170 @@
       "label": "A second place",
       "default": "",
       "options": [
-        { "value": "", "label": "None" },
-        { "value": "Pacific/Honolulu", "label": "Honolulu" },
-        { "value": "America/Anchorage", "label": "Anchorage" },
-        { "value": "America/Los_Angeles", "label": "Los Angeles" },
-        { "value": "America/Vancouver", "label": "Vancouver" },
-        { "value": "America/Denver", "label": "Denver" },
-        { "value": "America/Mexico_City", "label": "Mexico City" },
-        { "value": "America/Chicago", "label": "Chicago" },
-        { "value": "America/New_York", "label": "New York" },
-        { "value": "America/Toronto", "label": "Toronto" },
-        { "value": "America/Sao_Paulo", "label": "São Paulo" },
-        { "value": "Europe/London", "label": "London" },
-        { "value": "Europe/Paris", "label": "Paris" },
-        { "value": "Europe/Amsterdam", "label": "Amsterdam" },
-        { "value": "Europe/Berlin", "label": "Berlin" },
-        { "value": "Europe/Stockholm", "label": "Stockholm" },
-        { "value": "Europe/Rome", "label": "Rome" },
-        { "value": "Europe/Athens", "label": "Athens" },
-        { "value": "Europe/Istanbul", "label": "Istanbul" },
-        { "value": "Europe/Moscow", "label": "Moscow" },
-        { "value": "Africa/Cairo", "label": "Cairo" },
-        { "value": "Africa/Lagos", "label": "Lagos" },
-        { "value": "Africa/Johannesburg", "label": "Johannesburg" },
-        { "value": "Asia/Baghdad", "label": "Baghdad" },
-        { "value": "Asia/Riyadh", "label": "Riyadh" },
-        { "value": "Asia/Tehran", "label": "Tehran" },
-        { "value": "Asia/Dubai", "label": "Dubai" },
-        { "value": "Asia/Kabul", "label": "Kabul" },
-        { "value": "Asia/Karachi", "label": "Karachi" },
-        { "value": "Asia/Kolkata", "label": "Delhi" },
-        { "value": "Asia/Dhaka", "label": "Dhaka" },
-        { "value": "Asia/Bangkok", "label": "Bangkok" },
-        { "value": "Asia/Singapore", "label": "Singapore" },
-        { "value": "Asia/Shanghai", "label": "Beijing" },
-        { "value": "Asia/Hong_Kong", "label": "Hong Kong" },
-        { "value": "Asia/Seoul", "label": "Seoul" },
-        { "value": "Asia/Tokyo", "label": "Tokyo" },
-        { "value": "Australia/Perth", "label": "Perth" },
-        { "value": "Australia/Sydney", "label": "Sydney" },
-        { "value": "Pacific/Auckland", "label": "Auckland" },
-        { "value": "UTC", "label": "UTC" }
+        {
+          "value": "",
+          "label": "None"
+        },
+        {
+          "value": "Pacific/Honolulu",
+          "label": "Honolulu"
+        },
+        {
+          "value": "America/Anchorage",
+          "label": "Anchorage"
+        },
+        {
+          "value": "America/Los_Angeles",
+          "label": "Los Angeles"
+        },
+        {
+          "value": "America/Vancouver",
+          "label": "Vancouver"
+        },
+        {
+          "value": "America/Denver",
+          "label": "Denver"
+        },
+        {
+          "value": "America/Mexico_City",
+          "label": "Mexico City"
+        },
+        {
+          "value": "America/Chicago",
+          "label": "Chicago"
+        },
+        {
+          "value": "America/New_York",
+          "label": "New York"
+        },
+        {
+          "value": "America/Toronto",
+          "label": "Toronto"
+        },
+        {
+          "value": "America/Sao_Paulo",
+          "label": "São Paulo"
+        },
+        {
+          "value": "Europe/London",
+          "label": "London"
+        },
+        {
+          "value": "Europe/Paris",
+          "label": "Paris"
+        },
+        {
+          "value": "Europe/Amsterdam",
+          "label": "Amsterdam"
+        },
+        {
+          "value": "Europe/Berlin",
+          "label": "Berlin"
+        },
+        {
+          "value": "Europe/Stockholm",
+          "label": "Stockholm"
+        },
+        {
+          "value": "Europe/Rome",
+          "label": "Rome"
+        },
+        {
+          "value": "Europe/Athens",
+          "label": "Athens"
+        },
+        {
+          "value": "Europe/Istanbul",
+          "label": "Istanbul"
+        },
+        {
+          "value": "Europe/Moscow",
+          "label": "Moscow"
+        },
+        {
+          "value": "Africa/Cairo",
+          "label": "Cairo"
+        },
+        {
+          "value": "Africa/Lagos",
+          "label": "Lagos"
+        },
+        {
+          "value": "Africa/Johannesburg",
+          "label": "Johannesburg"
+        },
+        {
+          "value": "Asia/Baghdad",
+          "label": "Baghdad"
+        },
+        {
+          "value": "Asia/Riyadh",
+          "label": "Riyadh"
+        },
+        {
+          "value": "Asia/Tehran",
+          "label": "Tehran"
+        },
+        {
+          "value": "Asia/Dubai",
+          "label": "Dubai"
+        },
+        {
+          "value": "Asia/Kabul",
+          "label": "Kabul"
+        },
+        {
+          "value": "Asia/Karachi",
+          "label": "Karachi"
+        },
+        {
+          "value": "Asia/Kolkata",
+          "label": "Delhi"
+        },
+        {
+          "value": "Asia/Dhaka",
+          "label": "Dhaka"
+        },
+        {
+          "value": "Asia/Bangkok",
+          "label": "Bangkok"
+        },
+        {
+          "value": "Asia/Singapore",
+          "label": "Singapore"
+        },
+        {
+          "value": "Asia/Shanghai",
+          "label": "Beijing"
+        },
+        {
+          "value": "Asia/Hong_Kong",
+          "label": "Hong Kong"
+        },
+        {
+          "value": "Asia/Seoul",
+          "label": "Seoul"
+        },
+        {
+          "value": "Asia/Tokyo",
+          "label": "Tokyo"
+        },
+        {
+          "value": "Australia/Perth",
+          "label": "Perth"
+        },
+        {
+          "value": "Australia/Sydney",
+          "label": "Sydney"
+        },
+        {
+          "value": "Pacific/Auckland",
+          "label": "Auckland"
+        },
+        {
+          "value": "UTC",
+          "label": "UTC"
+        }
       ]
     },
     {
@@ -133,50 +411,215 @@
       "label": "A third place",
       "default": "",
       "options": [
-        { "value": "", "label": "None" },
-        { "value": "Pacific/Honolulu", "label": "Honolulu" },
-        { "value": "America/Anchorage", "label": "Anchorage" },
-        { "value": "America/Los_Angeles", "label": "Los Angeles" },
-        { "value": "America/Vancouver", "label": "Vancouver" },
-        { "value": "America/Denver", "label": "Denver" },
-        { "value": "America/Mexico_City", "label": "Mexico City" },
-        { "value": "America/Chicago", "label": "Chicago" },
-        { "value": "America/New_York", "label": "New York" },
-        { "value": "America/Toronto", "label": "Toronto" },
-        { "value": "America/Sao_Paulo", "label": "São Paulo" },
-        { "value": "Europe/London", "label": "London" },
-        { "value": "Europe/Paris", "label": "Paris" },
-        { "value": "Europe/Amsterdam", "label": "Amsterdam" },
-        { "value": "Europe/Berlin", "label": "Berlin" },
-        { "value": "Europe/Stockholm", "label": "Stockholm" },
-        { "value": "Europe/Rome", "label": "Rome" },
-        { "value": "Europe/Athens", "label": "Athens" },
-        { "value": "Europe/Istanbul", "label": "Istanbul" },
-        { "value": "Europe/Moscow", "label": "Moscow" },
-        { "value": "Africa/Cairo", "label": "Cairo" },
-        { "value": "Africa/Lagos", "label": "Lagos" },
-        { "value": "Africa/Johannesburg", "label": "Johannesburg" },
-        { "value": "Asia/Baghdad", "label": "Baghdad" },
-        { "value": "Asia/Riyadh", "label": "Riyadh" },
-        { "value": "Asia/Tehran", "label": "Tehran" },
-        { "value": "Asia/Dubai", "label": "Dubai" },
-        { "value": "Asia/Kabul", "label": "Kabul" },
-        { "value": "Asia/Karachi", "label": "Karachi" },
-        { "value": "Asia/Kolkata", "label": "Delhi" },
-        { "value": "Asia/Dhaka", "label": "Dhaka" },
-        { "value": "Asia/Bangkok", "label": "Bangkok" },
-        { "value": "Asia/Singapore", "label": "Singapore" },
-        { "value": "Asia/Shanghai", "label": "Beijing" },
-        { "value": "Asia/Hong_Kong", "label": "Hong Kong" },
-        { "value": "Asia/Seoul", "label": "Seoul" },
-        { "value": "Asia/Tokyo", "label": "Tokyo" },
-        { "value": "Australia/Perth", "label": "Perth" },
-        { "value": "Australia/Sydney", "label": "Sydney" },
-        { "value": "Pacific/Auckland", "label": "Auckland" },
-        { "value": "UTC", "label": "UTC" }
+        {
+          "value": "",
+          "label": "None"
+        },
+        {
+          "value": "Pacific/Honolulu",
+          "label": "Honolulu"
+        },
+        {
+          "value": "America/Anchorage",
+          "label": "Anchorage"
+        },
+        {
+          "value": "America/Los_Angeles",
+          "label": "Los Angeles"
+        },
+        {
+          "value": "America/Vancouver",
+          "label": "Vancouver"
+        },
+        {
+          "value": "America/Denver",
+          "label": "Denver"
+        },
+        {
+          "value": "America/Mexico_City",
+          "label": "Mexico City"
+        },
+        {
+          "value": "America/Chicago",
+          "label": "Chicago"
+        },
+        {
+          "value": "America/New_York",
+          "label": "New York"
+        },
+        {
+          "value": "America/Toronto",
+          "label": "Toronto"
+        },
+        {
+          "value": "America/Sao_Paulo",
+          "label": "São Paulo"
+        },
+        {
+          "value": "Europe/London",
+          "label": "London"
+        },
+        {
+          "value": "Europe/Paris",
+          "label": "Paris"
+        },
+        {
+          "value": "Europe/Amsterdam",
+          "label": "Amsterdam"
+        },
+        {
+          "value": "Europe/Berlin",
+          "label": "Berlin"
+        },
+        {
+          "value": "Europe/Stockholm",
+          "label": "Stockholm"
+        },
+        {
+          "value": "Europe/Rome",
+          "label": "Rome"
+        },
+        {
+          "value": "Europe/Athens",
+          "label": "Athens"
+        },
+        {
+          "value": "Europe/Istanbul",
+          "label": "Istanbul"
+        },
+        {
+          "value": "Europe/Moscow",
+          "label": "Moscow"
+        },
+        {
+          "value": "Africa/Cairo",
+          "label": "Cairo"
+        },
+        {
+          "value": "Africa/Lagos",
+          "label": "Lagos"
+        },
+        {
+          "value": "Africa/Johannesburg",
+          "label": "Johannesburg"
+        },
+        {
+          "value": "Asia/Baghdad",
+          "label": "Baghdad"
+        },
+        {
+          "value": "Asia/Riyadh",
+          "label": "Riyadh"
+        },
+        {
+          "value": "Asia/Tehran",
+          "label": "Tehran"
+        },
+        {
+          "value": "Asia/Dubai",
+          "label": "Dubai"
+        },
+        {
+          "value": "Asia/Kabul",
+          "label": "Kabul"
+        },
+        {
+          "value": "Asia/Karachi",
+          "label": "Karachi"
+        },
+        {
+          "value": "Asia/Kolkata",
+          "label": "Delhi"
+        },
+        {
+          "value": "Asia/Dhaka",
+          "label": "Dhaka"
+        },
+        {
+          "value": "Asia/Bangkok",
+          "label": "Bangkok"
+        },
+        {
+          "value": "Asia/Singapore",
+          "label": "Singapore"
+        },
+        {
+          "value": "Asia/Shanghai",
+          "label": "Beijing"
+        },
+        {
+          "value": "Asia/Hong_Kong",
+          "label": "Hong Kong"
+        },
+        {
+          "value": "Asia/Seoul",
+          "label": "Seoul"
+        },
+        {
+          "value": "Asia/Tokyo",
+          "label": "Tokyo"
+        },
+        {
+          "value": "Australia/Perth",
+          "label": "Perth"
+        },
+        {
+          "value": "Australia/Sydney",
+          "label": "Sydney"
+        },
+        {
+          "value": "Pacific/Auckland",
+          "label": "Auckland"
+        },
+        {
+          "value": "UTC",
+          "label": "UTC"
+        }
       ]
     }
   ],
+  "texts": {
+    "place.Pacific/Honolulu": "Honolulu",
+    "place.America/Anchorage": "Anchorage",
+    "place.America/Los_Angeles": "Los Angeles",
+    "place.America/Vancouver": "Vancouver",
+    "place.America/Denver": "Denver",
+    "place.America/Mexico_City": "Mexico City",
+    "place.America/Chicago": "Chicago",
+    "place.America/New_York": "New York",
+    "place.America/Toronto": "Toronto",
+    "place.America/Sao_Paulo": "São Paulo",
+    "place.Europe/London": "London",
+    "place.Europe/Paris": "Paris",
+    "place.Europe/Amsterdam": "Amsterdam",
+    "place.Europe/Berlin": "Berlin",
+    "place.Europe/Stockholm": "Stockholm",
+    "place.Europe/Rome": "Rome",
+    "place.Europe/Athens": "Athens",
+    "place.Europe/Istanbul": "Istanbul",
+    "place.Europe/Moscow": "Moscow",
+    "place.Africa/Cairo": "Cairo",
+    "place.Africa/Lagos": "Lagos",
+    "place.Africa/Johannesburg": "Johannesburg",
+    "place.Asia/Baghdad": "Baghdad",
+    "place.Asia/Riyadh": "Riyadh",
+    "place.Asia/Tehran": "Tehran",
+    "place.Asia/Dubai": "Dubai",
+    "place.Asia/Kabul": "Kabul",
+    "place.Asia/Karachi": "Karachi",
+    "place.Asia/Kolkata": "Delhi",
+    "place.Asia/Dhaka": "Dhaka",
+    "place.Asia/Bangkok": "Bangkok",
+    "place.Asia/Singapore": "Singapore",
+    "place.Asia/Shanghai": "Beijing",
+    "place.Asia/Hong_Kong": "Hong Kong",
+    "place.Asia/Seoul": "Seoul",
+    "place.Asia/Tokyo": "Tokyo",
+    "place.Australia/Perth": "Perth",
+    "place.Australia/Sydney": "Sydney",
+    "place.Pacific/Auckland": "Auckland",
+    "place.UTC": "UTC"
+  },
   "locales": {
     "fa": {
       "name": "ساعت",
@@ -335,7 +778,258 @@
           }
         }
       },
-      "sizes": { "small": "کوچک", "medium": "متوسط", "large": "بزرگ" }
+      "sizes": {
+        "small": "کوچک",
+        "medium": "متوسط",
+        "large": "بزرگ"
+      },
+      "texts": {
+        "place.Pacific/Honolulu": "هونولولو",
+        "place.America/Anchorage": "انکوریج",
+        "place.America/Los_Angeles": "لس‌آنجلس",
+        "place.America/Vancouver": "ونکوور",
+        "place.America/Denver": "دنور",
+        "place.America/Mexico_City": "مکزیکوسیتی",
+        "place.America/Chicago": "شیکاگو",
+        "place.America/New_York": "نیویورک",
+        "place.America/Toronto": "تورنتو",
+        "place.America/Sao_Paulo": "سائوپائولو",
+        "place.Europe/London": "لندن",
+        "place.Europe/Paris": "پاریس",
+        "place.Europe/Amsterdam": "آمستردام",
+        "place.Europe/Berlin": "برلین",
+        "place.Europe/Stockholm": "استکهلم",
+        "place.Europe/Rome": "رم",
+        "place.Europe/Athens": "آتن",
+        "place.Europe/Istanbul": "استانبول",
+        "place.Europe/Moscow": "مسکو",
+        "place.Africa/Cairo": "قاهره",
+        "place.Africa/Lagos": "لاگوس",
+        "place.Africa/Johannesburg": "ژوهانسبورگ",
+        "place.Asia/Baghdad": "بغداد",
+        "place.Asia/Riyadh": "ریاض",
+        "place.Asia/Tehran": "تهران",
+        "place.Asia/Dubai": "دبی",
+        "place.Asia/Kabul": "کابل",
+        "place.Asia/Karachi": "کراچی",
+        "place.Asia/Kolkata": "دهلی",
+        "place.Asia/Dhaka": "داکا",
+        "place.Asia/Bangkok": "بانکوک",
+        "place.Asia/Singapore": "سنگاپور",
+        "place.Asia/Shanghai": "پکن",
+        "place.Asia/Hong_Kong": "هنگ‌کنگ",
+        "place.Asia/Seoul": "سئول",
+        "place.Asia/Tokyo": "توکیو",
+        "place.Australia/Perth": "پرت",
+        "place.Australia/Sydney": "سیدنی",
+        "place.Pacific/Auckland": "اوکلند",
+        "place.UTC": "UTC"
+      }
+    },
+    "azb": {
+      "name": "ساعات",
+      "description": "ساعات و تاریخ سیزین دیلینیزده، و اوچه قدر باشقا یئرده.",
+      "settings": {
+        "hours": {
+          "label": "ساعات",
+          "options": {
+            "auto": "اؤزو",
+            "h12": "۱۲ ساعاتلیق",
+            "h23": "۲۴ ساعاتلیق"
+          }
+        },
+        "showDate": {
+          "label": "تاریخی گؤستر"
+        },
+        "showSeconds": {
+          "label": "ثانیه‌لری گؤستر"
+        },
+        "place1": {
+          "label": "باشقا بیر یئر",
+          "options": {
+            "": "هئچ",
+            "Pacific/Honolulu": "هونولولو",
+            "America/Anchorage": "انکوریج",
+            "America/Los_Angeles": "لس‌آنجلس",
+            "America/Vancouver": "ونکوور",
+            "America/Denver": "دنور",
+            "America/Mexico_City": "مکزیکوسیتی",
+            "America/Chicago": "شیکاگو",
+            "America/New_York": "نیویورک",
+            "America/Toronto": "تورنتو",
+            "America/Sao_Paulo": "سائوپائولو",
+            "Europe/London": "لندن",
+            "Europe/Paris": "پاریس",
+            "Europe/Amsterdam": "آمستردام",
+            "Europe/Berlin": "برلین",
+            "Europe/Stockholm": "استکهلم",
+            "Europe/Rome": "رم",
+            "Europe/Athens": "آتن",
+            "Europe/Istanbul": "استانبول",
+            "Europe/Moscow": "مسکو",
+            "Africa/Cairo": "قاهره",
+            "Africa/Lagos": "لاگوس",
+            "Africa/Johannesburg": "ژوهانسبورگ",
+            "Asia/Baghdad": "بغداد",
+            "Asia/Riyadh": "ریاض",
+            "Asia/Tehran": "تهران",
+            "Asia/Dubai": "دبی",
+            "Asia/Kabul": "کابل",
+            "Asia/Karachi": "کراچی",
+            "Asia/Kolkata": "دهلی",
+            "Asia/Dhaka": "داکا",
+            "Asia/Bangkok": "بانکوک",
+            "Asia/Singapore": "سنگاپور",
+            "Asia/Shanghai": "پکن",
+            "Asia/Hong_Kong": "هنگ‌کنگ",
+            "Asia/Seoul": "سئول",
+            "Asia/Tokyo": "توکیو",
+            "Australia/Perth": "پرت",
+            "Australia/Sydney": "سیدنی",
+            "Pacific/Auckland": "اوکلند",
+            "UTC": "UTC"
+          }
+        },
+        "place2": {
+          "label": "ایکینجی یئر",
+          "options": {
+            "": "هئچ",
+            "Pacific/Honolulu": "هونولولو",
+            "America/Anchorage": "انکوریج",
+            "America/Los_Angeles": "لس‌آنجلس",
+            "America/Vancouver": "ونکوور",
+            "America/Denver": "دنور",
+            "America/Mexico_City": "مکزیکوسیتی",
+            "America/Chicago": "شیکاگو",
+            "America/New_York": "نیویورک",
+            "America/Toronto": "تورنتو",
+            "America/Sao_Paulo": "سائوپائولو",
+            "Europe/London": "لندن",
+            "Europe/Paris": "پاریس",
+            "Europe/Amsterdam": "آمستردام",
+            "Europe/Berlin": "برلین",
+            "Europe/Stockholm": "استکهلم",
+            "Europe/Rome": "رم",
+            "Europe/Athens": "آتن",
+            "Europe/Istanbul": "استانبول",
+            "Europe/Moscow": "مسکو",
+            "Africa/Cairo": "قاهره",
+            "Africa/Lagos": "لاگوس",
+            "Africa/Johannesburg": "ژوهانسبورگ",
+            "Asia/Baghdad": "بغداد",
+            "Asia/Riyadh": "ریاض",
+            "Asia/Tehran": "تهران",
+            "Asia/Dubai": "دبی",
+            "Asia/Kabul": "کابل",
+            "Asia/Karachi": "کراچی",
+            "Asia/Kolkata": "دهلی",
+            "Asia/Dhaka": "داکا",
+            "Asia/Bangkok": "بانکوک",
+            "Asia/Singapore": "سنگاپور",
+            "Asia/Shanghai": "پکن",
+            "Asia/Hong_Kong": "هنگ‌کنگ",
+            "Asia/Seoul": "سئول",
+            "Asia/Tokyo": "توکیو",
+            "Australia/Perth": "پرت",
+            "Australia/Sydney": "سیدنی",
+            "Pacific/Auckland": "اوکلند",
+            "UTC": "UTC"
+          }
+        },
+        "place3": {
+          "label": "اوچونجو یئر",
+          "options": {
+            "": "هئچ",
+            "Pacific/Honolulu": "هونولولو",
+            "America/Anchorage": "انکوریج",
+            "America/Los_Angeles": "لس‌آنجلس",
+            "America/Vancouver": "ونکوور",
+            "America/Denver": "دنور",
+            "America/Mexico_City": "مکزیکوسیتی",
+            "America/Chicago": "شیکاگو",
+            "America/New_York": "نیویورک",
+            "America/Toronto": "تورنتو",
+            "America/Sao_Paulo": "سائوپائولو",
+            "Europe/London": "لندن",
+            "Europe/Paris": "پاریس",
+            "Europe/Amsterdam": "آمستردام",
+            "Europe/Berlin": "برلین",
+            "Europe/Stockholm": "استکهلم",
+            "Europe/Rome": "رم",
+            "Europe/Athens": "آتن",
+            "Europe/Istanbul": "استانبول",
+            "Europe/Moscow": "مسکو",
+            "Africa/Cairo": "قاهره",
+            "Africa/Lagos": "لاگوس",
+            "Africa/Johannesburg": "ژوهانسبورگ",
+            "Asia/Baghdad": "بغداد",
+            "Asia/Riyadh": "ریاض",
+            "Asia/Tehran": "تهران",
+            "Asia/Dubai": "دبی",
+            "Asia/Kabul": "کابل",
+            "Asia/Karachi": "کراچی",
+            "Asia/Kolkata": "دهلی",
+            "Asia/Dhaka": "داکا",
+            "Asia/Bangkok": "بانکوک",
+            "Asia/Singapore": "سنگاپور",
+            "Asia/Shanghai": "پکن",
+            "Asia/Hong_Kong": "هنگ‌کنگ",
+            "Asia/Seoul": "سئول",
+            "Asia/Tokyo": "توکیو",
+            "Australia/Perth": "پرت",
+            "Australia/Sydney": "سیدنی",
+            "Pacific/Auckland": "اوکلند",
+            "UTC": "UTC"
+          }
+        }
+      },
+      "sizes": {
+        "small": "کیچیک",
+        "medium": "اورتا",
+        "large": "بؤیوک"
+      },
+      "texts": {
+        "place.Pacific/Honolulu": "هونولولو",
+        "place.America/Anchorage": "انکوریج",
+        "place.America/Los_Angeles": "لس‌آنجلس",
+        "place.America/Vancouver": "ونکوور",
+        "place.America/Denver": "دنور",
+        "place.America/Mexico_City": "مکزیکوسیتی",
+        "place.America/Chicago": "شیکاگو",
+        "place.America/New_York": "نیویورک",
+        "place.America/Toronto": "تورنتو",
+        "place.America/Sao_Paulo": "سائوپائولو",
+        "place.Europe/London": "لندن",
+        "place.Europe/Paris": "پاریس",
+        "place.Europe/Amsterdam": "آمستردام",
+        "place.Europe/Berlin": "برلین",
+        "place.Europe/Stockholm": "استکهلم",
+        "place.Europe/Rome": "رم",
+        "place.Europe/Athens": "آتن",
+        "place.Europe/Istanbul": "استانبول",
+        "place.Europe/Moscow": "مسکو",
+        "place.Africa/Cairo": "قاهره",
+        "place.Africa/Lagos": "لاگوس",
+        "place.Africa/Johannesburg": "ژوهانسبورگ",
+        "place.Asia/Baghdad": "بغداد",
+        "place.Asia/Riyadh": "ریاض",
+        "place.Asia/Tehran": "تهران",
+        "place.Asia/Dubai": "دبی",
+        "place.Asia/Kabul": "کابل",
+        "place.Asia/Karachi": "کراچی",
+        "place.Asia/Kolkata": "دهلی",
+        "place.Asia/Dhaka": "داکا",
+        "place.Asia/Bangkok": "بانکوک",
+        "place.Asia/Singapore": "سنگاپور",
+        "place.Asia/Shanghai": "پکن",
+        "place.Asia/Hong_Kong": "هنگ‌کنگ",
+        "place.Asia/Seoul": "سئول",
+        "place.Asia/Tokyo": "توکیو",
+        "place.Australia/Perth": "پرت",
+        "place.Australia/Sydney": "سیدنی",
+        "place.Pacific/Auckland": "اوکلند",
+        "place.UTC": "UTC"
+      }
     }
   }
 }

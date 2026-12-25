@@ -26,11 +26,6 @@ const STYLE = `
   .label { width: 100%; overflow: hidden; text-overflow: ellipsis; font-size: 13px; text-align: center; }
 `;
 
-const TEXTS = {
-  en: { name: 'Bookmarks', empty: 'Add pages to your bookmarks bar to see them here.' },
-  fa: { name: 'نشانک‌ها', empty: 'صفحه‌ها را به نوار نشانک‌ها اضافه کنید تا اینجا دیده شوند.' },
-};
-
 /** The same color for a site every time, without asking anyone for its icon. */
 export function hueOf(/** @type {string} */ host) {
   let hash = 0;
@@ -48,8 +43,6 @@ export function initial(/** @type {string} */ text) {
 /** @type {AtriaPlugin} */
 export default {
   async activate(atria) {
-    const language = /** @type {keyof typeof TEXTS} */ (atria.language.split('-')[0]);
-    const texts = TEXTS[language] ?? TEXTS.en;
     const root = atria.ui.registerWidget();
     const style = document.createElement('style');
     style.textContent = STYLE;
@@ -60,11 +53,11 @@ export default {
       const { limit, style } = atria.settings.get();
       if (!bookmarks.length) {
         const empty = document.createElement('p');
-        empty.textContent = texts.empty;
+        empty.textContent = atria.text('empty');
         return root.replaceChildren(empty);
       }
       const nav = document.createElement('nav');
-      nav.setAttribute('aria-label', texts.name);
+      nav.setAttribute('aria-label', atria.text('name'));
       if (style === 'tiles') nav.className = 'tiles';
       for (const { title, url } of bookmarks.slice(0, Number(limit))) {
         const link = document.createElement('a');
