@@ -47,7 +47,10 @@ its sky changes with the time of day.
 
 **Arch Linux:** install [`firefox-extension-atria`](https://aur.archlinux.org/packages/firefox-extension-atria)
 or [`chromium-extension-atria`](https://aur.archlinux.org/packages/chromium-extension-atria) from the AUR.
-The second one is for Google Chrome and Brave too.
+The second one is for Google Chrome and Brave too. To get each pre-release as soon as it is out,
+install [`firefox-extension-atria-rc`](https://aur.archlinux.org/packages/firefox-extension-atria-rc)
+or [`chromium-extension-atria-rc`](https://aur.archlinux.org/packages/chromium-extension-atria-rc)
+instead: they replace the stable package, keep your settings, and are never older than it.
 
 **Everywhere else:** until Atria is in your browser's store, build it first; this needs Node.js 24 or
 later.
