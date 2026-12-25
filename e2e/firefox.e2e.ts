@@ -459,3 +459,30 @@ test('firefox: nothing moves with reduced motion', () =>
     },
     { 'ui.prefersReducedMotion': 1 },
   ));
+
+for (const edition of ['firefox', 'firefox-store']) {
+  test(`${edition}: the details for a bug report name Firefox and hold no notes`, () =>
+    withAtria(edition, async (firefox) => {
+      await firefox.click('Settings');
+      await firefox.click('Plugins');
+      await firefox.click('Add Quick Notes');
+      await firefox.click('Add plugin');
+      await firefox.find('[role="switch"][aria-label="Turn on Quick Notes"]');
+      await firefox.run(
+        "await browser.storage.local.set({ 'plugin-data:quick-notes': { note: 'a private note' } });",
+      );
+      await firefox.click('Backup');
+      await firefox.click('Show details');
+      await firefox.find('textarea.details');
+      const text: string = await retry(async () => {
+        const value: string = await firefox.run(
+          'return document.querySelector("textarea.details").value;',
+        );
+        assert.match(value, /^- quick-notes \S+, bundled, running, /m);
+        return value;
+      });
+      const store = edition === 'firefox-store' ? ', store edition' : '';
+      assert.match(text, new RegExp(`^Atria \\d+\\.\\d+\\.\\d+ \\(Firefox${store}\\)$`, 'm'));
+      assert.ok(!text.includes('a private note'), text);
+    }));
+}
