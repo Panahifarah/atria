@@ -75,7 +75,7 @@ for pkg in "${packages[@]}"; do
     { cat "$work/verify.log"; echo "::error::$pkg: the sources do not match"; exit 1; }
   rm -f -- *.tar.gz
 
-  git diff --stat
+  git --no-pager diff --stat
   if git diff --quiet; then
     echo "$pkg is at $version already."
   elif [ -n "$DRY_RUN" ]; then
@@ -87,7 +87,7 @@ for pkg in "${packages[@]}"; do
     git add PKGBUILD .SRCINFO
     git -c user.name="${maintainer%%$'\t'*}" -c user.email="${maintainer#*$'\t'}" \
       commit --quiet -m "Update $pkg to $version"
-    git log --oneline -1
+    git --no-pager log --oneline -1
     git push --quiet origin HEAD:master
   fi
   cd - >/dev/null
