@@ -44,7 +44,8 @@ export function Choice<T extends string>(props: {
     const observer = new ResizeObserver(place);
     observer.observe(element);
     return () => observer.disconnect();
-  }, [props.value]);
+    // Placed after every render: a change of language mirrors the options without resizing the row.
+  });
   useEffect(() => () => clearTimeout(moving.current), []);
 
   return (

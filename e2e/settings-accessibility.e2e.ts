@@ -154,6 +154,30 @@ test('settings panel reflows at 320px in English and Persian', async (t) => {
   );
 });
 
+test('the mark stays under the chosen option when the direction changes', async (t) => {
+  const page = await freshTab();
+  t.after(() => page.close());
+  await openSettings(page, 'Appearance');
+  // How far each mark is from its chosen option, in pixels.
+  const offsets = () =>
+    page.locator('.choice').evaluateAll((rows) =>
+      rows.map((row) => {
+        const chosen = row.querySelector(':checked + span')!.getBoundingClientRect();
+        const left = parseFloat((row as HTMLElement).style.getPropertyValue('--mark-left'));
+        return Math.abs(row.getBoundingClientRect().left + 3 + left - chosen.left);
+      }),
+    );
+  for (const [label, language, direction] of [
+    ['Language', 'fa', 'rtl'],
+    ['زبان', 'en', 'ltr'],
+  ] as const) {
+    await page.getByLabel(label).selectOption(language);
+    await page.locator(`html[dir="${direction}"]`).waitFor();
+    const found = await offsets();
+    assert.ok(found.length > 0 && found.every((offset) => offset < 1), `${direction}: ${found}`);
+  }
+});
+
 test('normal-width settings tabs stay on one row and keep the close button at 40px', async (t) => {
   const page = await freshTab();
   t.after(() => page.close());
