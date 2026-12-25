@@ -96,6 +96,12 @@ test('debug mode logs nothing until it is turned on', async () => {
       }
     });
   }
+  const lines = logged.filter((text) => text.startsWith('[atria]'));
+  assert.deepEqual(
+    lines.filter((text) => text.endsWith(' ')),
+    [],
+    'no line ends in a space',
+  );
   // Only the key: the note itself never reaches the console.
   assert.ok(!logged.some((text) => text.includes(NOTE)));
   await debugging.close();

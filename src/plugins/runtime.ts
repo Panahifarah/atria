@@ -381,7 +381,7 @@ export class PluginRuntime {
     port.onmessage = ({ data }: MessageEvent<PluginMessage>) => {
       // The pointer and the focus come with every move, too often to read in the console.
       if (data?.type !== 'pointer' && data?.type !== 'focus') {
-        debug('from', id, data?.type, data?.type === 'request' ? data.method : '');
+        debug('from', id, data?.type, ...(data?.type === 'request' ? [data.method] : []));
       }
       switch (data?.type) {
         case 'request':
