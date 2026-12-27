@@ -146,6 +146,8 @@ The same few moves cover every widget, so they are used the same way everywhere:
 - **Nothing waits for a move.** It plays once, and everything can be used while it plays.
 - **In a plugin**, `--duration-appear` is one and a half times `--atria-duration`. With JavaScript,
   check `matchMedia('(prefers-reduced-motion: reduce)')` first, since that stops CSS motion only.
+- **Parallax** on the open sky is off until the user turns it on, follows only the mouse, and stays
+  still with reduced motion.
 
 ## Direction and languages
 

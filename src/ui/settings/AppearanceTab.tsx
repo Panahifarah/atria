@@ -6,6 +6,7 @@ import {
   ACCENTS,
   MAX_IMAGES,
   MAX_VEIL,
+  PARALLAX_STRENGTHS,
   type BackgroundImage,
   type BackgroundSettings,
   type Settings,
@@ -103,6 +104,20 @@ export function AppearanceTab({ settings, onChange }: Props) {
             if (next !== 'image' || background.imageId) setBackground({ kind: next });
           }}
         />
+        {kind === 'default' && (
+          <ParallaxFields
+            parallax={background.parallax}
+            onChange={(values) =>
+              onChange((current) => ({
+                ...current,
+                background: {
+                  ...current.background,
+                  parallax: { ...current.background.parallax, ...values },
+                },
+              }))
+            }
+          />
+        )}
         {kind === 'color' && (
           <ColorField color={background.color} onChange={(color) => setBackground({ color })} />
         )}
@@ -133,6 +148,49 @@ export function AppearanceTab({ settings, onChange }: Props) {
           }
         />
       </Section>
+    </>
+  );
+}
+
+function ParallaxFields(props: {
+  parallax: BackgroundSettings['parallax'];
+  onChange: (values: Partial<BackgroundSettings['parallax']>) => void;
+}) {
+  const { parallax, onChange } = props;
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const [still, setStill] = useState(reduced.matches);
+  useEffect(() => {
+    const update = () => setStill(reduced.matches);
+    reduced.addEventListener('change', update);
+    return () => reduced.removeEventListener('change', update);
+  }, []);
+  return (
+    <>
+      <Toggle
+        label={t('parallax')}
+        hint={t(still ? 'parallax.reduced' : 'parallax.hint')}
+        checked={parallax.enabled && !still}
+        disabled={still}
+        onChange={(enabled) => onChange({ enabled })}
+      />
+      {parallax.enabled && !still && (
+        <>
+          <Choice
+            label={t('parallax.strength')}
+            value={parallax.strength}
+            options={PARALLAX_STRENGTHS.map((value) => ({
+              value,
+              label: t(`parallax.${value}`),
+            }))}
+            onChange={(strength) => onChange({ strength })}
+          />
+          <Toggle
+            label={t('parallax.follow')}
+            checked={parallax.follow}
+            onChange={(follow) => onChange({ follow })}
+          />
+        </>
+      )}
     </>
   );
 }

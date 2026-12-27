@@ -66,10 +66,13 @@ label {
 .open-sky {
   --w: clamp(150px, 39vw, 560px);
   --h: clamp(130px, 33vh, 340px);
-  --l: calc(50% - var(--w));
-  --r: calc(50% + var(--w));
-  --t: calc(50% - var(--h));
-  --b: calc(50% + var(--h));
+  /* Parallax moves the opening, never past the edge of a window with narrow walls. */
+  --dx: calc(var(--px, 0) * min(var(--depth, 0px), 50% - var(--w)));
+  --dy: calc(var(--py, 0) * min(var(--depth, 0px), 50% - var(--h)));
+  --l: calc(50% - var(--w) + var(--dx));
+  --r: calc(50% + var(--w) + var(--dx));
+  --t: calc(50% - var(--h) + var(--dy));
+  --b: calc(50% + var(--h) + var(--dy));
   /* Shows through the hairlines where two walls meet. */
   background: var(--wall-top);
 }
@@ -89,13 +92,13 @@ label {
 .wall-right {
   --wall: var(--wall-right);
   --toward: to left;
-  --reach: var(--l);
+  --reach: calc(100% - var(--r));
   clip-path: polygon(100% 0, 100% 100%, var(--r) var(--b), var(--r) var(--t));
 }
 .wall-bottom {
   --wall: var(--wall-bottom);
   --toward: to top;
-  --reach: var(--t);
+  --reach: calc(100% - var(--b));
   clip-path: polygon(0 100%, 100% 100%, var(--r) var(--b), var(--l) var(--b));
 }
 .wall-left {
@@ -106,7 +109,7 @@ label {
 }
 .sky {
   position: absolute;
-  inset: var(--t) var(--l);
+  inset: var(--t) calc(100% - var(--r)) calc(100% - var(--b)) var(--l);
   background: linear-gradient(in oklab, var(--sky-high), var(--sky-low));
 }
 

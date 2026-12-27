@@ -1,5 +1,14 @@
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { imagesOf, shownIndex, tabSeed } from '../core/backgrounds.ts';
+import {
+  AWAY_EASE,
+  easeToward,
+  FOLLOW_EASE,
+  PARALLAX_DEPTH,
+  parallaxTarget,
+  type Offset,
+} from '../core/parallax.ts';
+import { FRAME_POINTER, type FramePointer } from '../core/pointer.ts';
 import type { BackgroundSettings } from '../core/settings.ts';
 import { useBackgroundImage } from './hooks.ts';
 
@@ -18,7 +27,7 @@ export function Background({ settings }: { settings: BackgroundSettings }) {
   const shown = images[shownIndex(rotate, images.length, now, tabSeed())];
   const image = useBackgroundImage(kind === 'image' ? (shown?.id ?? null) : null);
 
-  if (kind === 'default') return <OpenSky />;
+  if (kind === 'default') return <OpenSky parallax={settings.parallax} />;
   return (
     <div class="background" aria-hidden="true">
       {kind === 'image' && image && shown && (
@@ -39,9 +48,16 @@ export function Background({ settings }: { settings: BackgroundSettings }) {
 }
 
 /** The view looking up through an atrium: four walls around an opening to the sky. */
-function OpenSky() {
+function OpenSky({ parallax }: { parallax: BackgroundSettings['parallax'] }) {
+  const sky = useRef<HTMLDivElement>(null);
+  useParallax(sky, parallax);
   return (
-    <div class="background open-sky" aria-hidden="true">
+    <div
+      ref={sky}
+      class="background open-sky"
+      aria-hidden="true"
+      style={{ '--depth': `${PARALLAX_DEPTH[parallax.strength]}px` }}
+    >
       <div class="wall wall-top" />
       <div class="wall wall-right" />
       <div class="wall wall-bottom" />
@@ -49,4 +65,116 @@ function OpenSky() {
       <div class="sky" />
     </div>
   );
+}
+
+/**
+ * Moves the opening with the mouse by setting --px and --py, see page.css. Frames are only asked
+ * for while it is on its way, and nothing moves when the system asks for reduced motion.
+ */
+function useParallax(
+  ref: { current: HTMLElement | null },
+  { enabled, follow }: BackgroundSettings['parallax'],
+) {
+  useEffect(() => {
+    const element = ref.current;
+    if (!enabled || !element) return;
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+    let at: Offset = { x: 0, y: 0 };
+    let target = at;
+    let frame = 0;
+    let last = 0;
+    let ease = FOLLOW_EASE;
+    let away = false;
+
+    const show = () => {
+      element.style.setProperty('--px', at.x.toFixed(4));
+      element.style.setProperty('--py', at.y.toFixed(4));
+    };
+    const step = (now: number) => {
+      // The first frame counts as one of 60 a second.
+      const passed = last ? now - last : 16;
+      // After the mouse is back, the pace picks up again little by little.
+      if (!away) ease = FOLLOW_EASE + (ease - FOLLOW_EASE) * Math.exp(-passed / 600);
+      at = easeToward(at, target, passed, ease);
+      last = at === target ? 0 : now;
+      frame = at === target ? 0 : requestAnimationFrame(step);
+      show();
+    };
+    const moveTo = (next: Offset) => {
+      target = next;
+      frame ||= requestAnimationFrame(step);
+    };
+    // When the mouse was last seen, and the wait before taking it as gone.
+    let seen = 0;
+    let gone = 0;
+    // Waits a moment first, so that a quick trip out and back hardly moves anything.
+    const slow = () => {
+      away = true;
+      ease = AWAY_EASE;
+    };
+    const leave = (wait: number) => {
+      clearTimeout(gone);
+      gone = window.setTimeout(() => {
+        slow();
+        if (!reduced.matches) moveTo({ x: 0, y: 0 });
+      }, wait);
+    };
+    // The page knows for sure that the mouse or the focus left the window.
+    const center = () => {
+      slow();
+      leave(500);
+    };
+    const point = (at: { x: number; y: number }, when: number) => {
+      clearTimeout(gone);
+      seen = when;
+      away = false;
+      if (reduced.matches) return;
+      moveTo(parallaxTarget(at, { width: innerWidth, height: innerHeight }, follow));
+    };
+    const move = (event: PointerEvent) => {
+      if (event.pointerType !== 'mouse') return;
+      point({ x: event.clientX, y: event.clientY }, performance.timeOrigin + event.timeStamp);
+    };
+    const framed = (event: Event) => {
+      const { point: at, at: when } = (event as CustomEvent<FramePointer>).detail;
+      // A message can arrive after the page has seen the mouse again.
+      if (when < seen) return;
+      if (at) return point(at, when);
+      // Out of a frame is either back onto the page, which says so at once, or out of the window.
+      leave(650);
+    };
+    // Focus moving into a plugin frame blurs the window too, but the page keeps the focus.
+    const blur = () => {
+      if (!document.hasFocus()) center();
+    };
+    const reset = () => {
+      clearTimeout(gone);
+      cancelAnimationFrame(frame);
+      frame = last = 0;
+      at = target = { x: 0, y: 0 };
+      away = false;
+      ease = FOLLOW_EASE;
+      element.style.removeProperty('--px');
+      element.style.removeProperty('--py');
+    };
+
+    // While it is captured, so that nothing on the page can keep a move from reaching here.
+    const options = { capture: true, passive: true };
+    addEventListener('pointermove', move, options);
+    addEventListener(FRAME_POINTER, framed);
+    addEventListener('blur', blur);
+    // A tab that comes back starts from the middle, not from where the mouse was.
+    document.addEventListener('visibilitychange', reset);
+    document.documentElement.addEventListener('mouseleave', center);
+    reduced.addEventListener('change', reset);
+    return () => {
+      removeEventListener('pointermove', move, options);
+      removeEventListener(FRAME_POINTER, framed);
+      removeEventListener('blur', blur);
+      document.removeEventListener('visibilitychange', reset);
+      document.documentElement.removeEventListener('mouseleave', center);
+      reduced.removeEventListener('change', reset);
+      reset();
+    };
+  }, [enabled, follow]);
 }

@@ -12,11 +12,15 @@ export const MAX_IMAGES = 5;
 /** Which image a new tab shows: the first, one for each day, or one for each new tab. */
 export const ROTATIONS = ['off', 'daily', 'tab'] as const;
 
+/** How far the open sky's opening moves with the mouse, see src/core/parallax.ts. */
+export const PARALLAX_STRENGTHS = ['subtle', 'medium', 'strong'] as const;
+
 export type Theme = (typeof THEMES)[number];
 export type Accent = (typeof ACCENTS)[number];
 export type BackgroundKind = (typeof BACKGROUND_KINDS)[number];
 export type BackgroundFit = (typeof BACKGROUND_FITS)[number];
 export type Rotation = (typeof ROTATIONS)[number];
+export type ParallaxStrength = (typeof PARALLAX_STRENGTHS)[number];
 
 /** One of the user's images, with its own brightness, size and focal point. */
 export interface BackgroundImage {
@@ -48,6 +52,8 @@ export interface BackgroundSettings {
    */
   more: BackgroundImage[];
   rotate: Rotation;
+  /** Depth for the open sky as the mouse moves. `follow` moves it with the mouse, not against. */
+  parallax: { enabled: boolean; strength: ParallaxStrength; follow: boolean };
 }
 
 export interface Settings {
@@ -84,6 +90,7 @@ export const DEFAULT_SETTINGS: Settings = {
     veil: 20,
     more: [],
     rotate: 'off',
+    parallax: { enabled: false, strength: 'medium', follow: false },
   },
   interface: { quietSettingsButton: false },
   welcome: false,
@@ -119,6 +126,7 @@ export function normalizeSettings(stored: unknown): Settings {
   const search = asObject(raw.search);
   const background = asObject(raw.background);
   const position = asObject(background.position);
+  const parallax = asObject(background.parallax);
   const ui = asObject(raw.interface);
 
   const customUrl = isSearchTemplate(search.customUrl) ? search.customUrl : '';
@@ -151,6 +159,11 @@ export function normalizeSettings(stored: unknown): Settings {
       veil: inRange(background.veil, 0, MAX_VEIL, d.background.veil),
       more: imageId ? moreImages(background.more, imageId) : [],
       rotate: oneOf(ROTATIONS, background.rotate, d.background.rotate),
+      parallax: {
+        enabled: asBoolean(parallax.enabled, d.background.parallax.enabled),
+        strength: oneOf(PARALLAX_STRENGTHS, parallax.strength, d.background.parallax.strength),
+        follow: asBoolean(parallax.follow, d.background.parallax.follow),
+      },
     },
     interface: {
       quietSettingsButton: asBoolean(ui.quietSettingsButton, d.interface.quietSettingsButton),

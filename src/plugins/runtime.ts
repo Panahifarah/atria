@@ -1,3 +1,4 @@
+import { FRAME_POINTER, framePointer } from '../core/pointer.ts';
 import { locale, t } from '../core/i18n.ts';
 import { debug, traceError, traceStart } from '../core/debug.ts';
 import { canonicalJson, sameJson } from '../core/json.ts';
@@ -381,7 +382,7 @@ export class PluginRuntime {
 
     port.onmessage = ({ data }: MessageEvent<PluginMessage>) => {
       // The pointer and the focus come with every move, too often to read in the console.
-      if (data?.type !== 'pointer' && data?.type !== 'focus') {
+      if (data?.type !== 'pointer' && data?.type !== 'move' && data?.type !== 'focus') {
         debug('from', id, data?.type, ...(data?.type === 'request' ? [data.method] : []));
       }
       switch (data?.type) {
@@ -401,6 +402,11 @@ export class PluginRuntime {
         case 'pointer':
           if (Number(data.at) > pointerOnPage) widget.classList.add('is-pointed');
           break;
+        case 'move': {
+          const detail = framePointer(data, frame.getBoundingClientRect());
+          if (detail) dispatchEvent(new CustomEvent(FRAME_POINTER, { detail }));
+          break;
+        }
         case 'focus':
           widget.classList.toggle('has-focus', data.inside === true);
           break;

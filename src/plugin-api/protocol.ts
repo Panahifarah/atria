@@ -33,6 +33,8 @@ export type PluginMessage =
   | { type: 'resize'; height: number }
   /** The pointer moved over the frame at this time, which the page around it cannot tell. */
   | { type: 'pointer'; at: number }
+  /** Where the mouse is in the frame's own window, or null when it left that window. */
+  | { type: 'move'; point: { x: number; y: number } | null; at: number }
   /** Whether the focus is in the frame, which the page cannot always tell. */
   | { type: 'focus'; inside: boolean }
   | { type: 'error'; message: string }
