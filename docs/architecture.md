@@ -133,7 +133,9 @@ Plugins are treated as hostile. The layers are:
 3. **Broker.** The only exit is a message port to `broker.ts`, which checks the method, the permission
    the user granted and the arguments of each request.
 4. **Browser permissions.** Bookmarks and hosts are optional permissions that the browser asks about
-   when a plugin needs them. They are given back when no plugin uses them.
+   when a plugin needs them. They are given back when no plugin uses them. In Firefox, the same question
+   covers the personal data a plugin says it sends. The user can take that back in Firefox's settings,
+   so it is checked before a plugin starts and before each request.
 5. **Consent.** Permissions are shown before a plugin is added. A version that wants more does not run
    until the user agrees.
 
@@ -167,7 +169,8 @@ At worst a plugin could keep its own menu button from showing; it can still be r
 - **Free widgets can still meet** where the page has no free place left for one of them. Then it only
   keeps clear of the search bar, as before.
 - **Firefox is tested less.** Its browser test covers the plugins, the sandbox and restoring a backup. The
-  rest runs in Chromium only, and neither can click the browser's own permission prompts.
+  rest runs in Chromium only. Firefox's own permission question is answered in the test for Weather;
+  Chromium's cannot be.
 
 ## Towards a registry
 

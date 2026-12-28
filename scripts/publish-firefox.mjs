@@ -12,7 +12,9 @@ const NOTES = `No account is needed. Open a new tab. The settings button is at t
 
 Build (Linux, Node.js 24, npm 11): npm ci && npm run build:store. The result is in dist/firefox-store.
 
-The included plugins are built into sandbox.js from plugins/<name>/main.js in the source. Each one runs in its own sandboxed iframe without network access. No code is loaded from outside the package.`;
+The included plugins are built into sandbox.js from plugins/<name>/main.js in the source. Each one runs in its own sandboxed iframe without network access. No code is loaded from outside the package.
+
+Only Weather reaches a site. When it is added, it asks for the hosts api.open-meteo.com and geocoding-api.open-meteo.com and for the optional data permission locationInfo in one permissions.request, because it sends the city the user types and its coordinates to Open-Meteo. If the user declines, it is not added. If they take the consent back in about:addons, it stops, and nothing is sent. Nothing is sent to the developer.`;
 
 const {
   AMO_JWT_ISSUER: issuer,

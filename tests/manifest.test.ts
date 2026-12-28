@@ -90,6 +90,16 @@ test('network access needs exact hosts', () => {
   assert.deepEqual(parse({ ...network, hosts }).hosts, hosts);
 });
 
+test('a plugin says which personal data it sends', () => {
+  const network = { permissions: ['network'], hosts: ['https://api.example.com'] };
+  assert.equal(parse(network).sends, undefined);
+  assert.equal(parse({ ...network, sends: [] }).sends, undefined);
+  assert.deepEqual(parse({ ...network, sends: ['locationInfo'] }).sends, ['locationInfo']);
+  rejects({ sends: ['locationInfo'] }, /"network"/);
+  rejects({ ...network, sends: ['healthInfo'] }, /"sends"/);
+  rejects({ ...network, sends: 'locationInfo' }, /"sends"/);
+});
+
 test('settings are validated and merged with stored values', () => {
   const { settings } = parse({
     settings: [

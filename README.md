@@ -57,15 +57,15 @@ plugins and layout.
 Everything except the search bar is a plugin. These are included, and none is on until you add it. A
 new install opens with a short welcome that adds the clock in one click, or nothing.
 
-| Plugin          | What it adds                                                                           |
-| :-------------- | :------------------------------------------------------------------------------------- |
-| **Clock**       | The time and date, also in up to three other places                                    |
-| **Calendar**    | The Gregorian or Persian calendar, with Iran's official holidays and Hijri dates       |
-| **Weather**     | Now and the next days, from Open-Meteo, without an account. Not in Firefox's store yet |
-| **Bookmarks**   | The pages on your bookmarks bar                                                        |
-| **Quick Notes** | A place to jot things down                                                             |
-| **Tasks**       | A short to-do list                                                                     |
-| **Focus**       | A timer with short and long breaks                                                     |
+| Plugin          | What it adds                                                                     |
+| :-------------- | :------------------------------------------------------------------------------- |
+| **Clock**       | The time and date, also in up to three other places                              |
+| **Calendar**    | The Gregorian or Persian calendar, with Iran's official holidays and Hijri dates |
+| **Weather**     | Now and the next days, from Open-Meteo, without an account                       |
+| **Bookmarks**   | The pages on your bookmarks bar                                                  |
+| **Quick Notes** | A place to jot things down                                                       |
+| **Tasks**       | A short to-do list                                                               |
+| **Focus**       | A timer with short and long breaks                                               |
 
 ## Install
 

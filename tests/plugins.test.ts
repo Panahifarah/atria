@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { beforeEach, mock, test } from 'node:test';
-import { removedPermissions, stored } from './fake-chrome.ts';
+import { consent, removedPermissions, stored } from './fake-chrome.ts';
 import {
   ACTIVATION_WAIT,
   handleRequest,
@@ -9,6 +9,7 @@ import {
   type Caller,
 } from '../src/plugins/broker.ts';
 import { parseManifest } from '../src/plugins/manifest.ts';
+import { requestBrowserPermissions } from '../src/plugins/permissions.ts';
 import {
   install,
   listInstalled,
@@ -69,6 +70,7 @@ async function holdLock(name: string) {
 beforeEach(() => {
   stored.clear();
   removedPermissions.length = 0;
+  Object.assign(consent, { declared: [], allowed: false, asked: [] });
   mock.restoreAll();
 });
 
@@ -462,6 +464,59 @@ test('network requests stay on listed hosts and never carry cookies', async () =
 
   fetchMock.mock.mockImplementation(async () => respond('https://evil.test/'));
   await assert.rejects(handleRequest(net, 'network.fetch', ['https://api.test/x']), /redirected/);
+});
+
+const SENDS = {
+  permissions: ['network'],
+  hosts: ['https://api.test'],
+  sends: ['locationInfo'],
+};
+
+test('Firefox asks about the data a plugin sends together with its hosts', async () => {
+  consent.declared = ['locationInfo'];
+  assert.equal(await requestBrowserPermissions(pkg('a', SENDS).manifest), false);
+  consent.allowed = true;
+  assert.equal(await requestBrowserPermissions(pkg('a', SENDS).manifest), true);
+  const wanted = {
+    data_collection: ['locationInfo'],
+    permissions: [],
+    origins: ['https://api.test/*'],
+  };
+  assert.deepEqual(consent.asked, [wanted, wanted]);
+
+  // It is given back with the last plugin that needs it.
+  await install(pkg('a', SENDS), FOLDER);
+  await install(pkg('b', SENDS), FOLDER);
+  await uninstall('a');
+  assert.deepEqual(removedPermissions, []);
+  await uninstall('b');
+  assert.deepEqual(removedPermissions, [wanted]);
+});
+
+test('a plugin neither starts nor sends once the user takes the consent back', async () => {
+  consent.declared = ['locationInfo'];
+  consent.allowed = true;
+  await install(pkg('a', SENDS), FOLDER);
+  const [installed] = await listInstalled();
+  assert.equal((await load(installed!)).approved, true);
+
+  consent.allowed = false;
+  assert.equal((await load(installed!)).approved, false);
+  const fetchMock = mock.method(globalThis, 'fetch', async () => new Response());
+  const running: Caller = { ...caller('a', installed!.granted), sends: ['locationInfo'] };
+  await assert.rejects(
+    handleRequest(running, 'network.fetch', ['https://api.test/x']),
+    /no longer allows/,
+  );
+  assert.equal(fetchMock.mock.callCount(), 0);
+  assert.ok(![...stored.keys()].includes('plugin-network:a'), 'it is not counted as sent');
+});
+
+test('a browser without that question starts such a plugin as before', async () => {
+  await install(pkg('a', SENDS), FOLDER);
+  assert.equal((await load((await listInstalled())[0]!)).approved, true);
+  await requestBrowserPermissions(pkg('a', SENDS).manifest);
+  assert.deepEqual(consent.asked, [{ permissions: [], origins: ['https://api.test/*'] }]);
 });
 
 test('a response is read only up to the limit', async () => {

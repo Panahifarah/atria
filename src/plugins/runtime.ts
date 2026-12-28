@@ -7,6 +7,7 @@ import type { HostMessage, InitMessage, PluginMessage } from '../plugin-api/prot
 import type { Placement, PluginTheme } from '../plugin-api/types.ts';
 import { handleRequest } from './broker.ts';
 import { localizeManifest, resolveConfig, sizeOf, textsFor, WIDGET_WIDTH } from './manifest.ts';
+import { onBrowserPermissionsChange } from './permissions.ts';
 import { load, type FreePosition, type InstalledPlugin, type LoadedPlugin } from './registry.ts';
 
 export type PluginStatus =
@@ -98,6 +99,10 @@ export class PluginRuntime {
 
   constructor(options: Options) {
     this.#options = options;
+    // Allowing or taking back access starts or stops the plugins that need it, in every tab.
+    onBrowserPermissionsChange(() => {
+      if (this.#locale) void this.sync(this.#plugins);
+    });
     onStorageChange((key, { oldValue, newValue }) => {
       for (const [id, running] of this.#running) {
         if (key === KEYS.pluginConfig(id)) {
@@ -386,7 +391,7 @@ export class PluginRuntime {
       }
       switch (data?.type) {
         case 'request':
-          void respond(port, { id, granted }, data);
+          void respond(port, { id, granted, sends: manifest.sends }, data);
           break;
         case 'ready':
           clearTimeout(timer);

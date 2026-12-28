@@ -1,7 +1,7 @@
 {
   "id": "weather",
   "name": "Weather",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "apiVersion": 1,
   "description": "The weather now and in the next days, for a city you choose. From Open-Meteo, no account needed.",
   "author": "Atria",
@@ -9,6 +9,7 @@
   "entry": "main.js",
   "permissions": ["network", "links"],
   "hosts": ["https://api.open-meteo.com", "https://geocoding-api.open-meteo.com"],
+  "sends": ["locationInfo"],
   "widget": {
     "placement": "top-left",
     "width": 300,

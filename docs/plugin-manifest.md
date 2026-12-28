@@ -35,6 +35,7 @@ Every plugin has a `plugin.json` at the top of its folder.
 | `icon`        | no       | An SVG, PNG or WebP file, up to 64 KB                                                                                                                            |
 | `permissions` | no       | See below                                                                                                                                                        |
 | `hosts`       | no       | Required with the `network` permission                                                                                                                           |
+| `sends`       | no       | Personal data the plugin sends to `hosts`, see below                                                                                                             |
 | `widget`      | no       | Where the widget appears at first, and how wide it is                                                                                                            |
 | `texts`       | no       | The plugin's own texts, for `atria.text`, see below                                                                                                              |
 | `locales`     | no       | Translations, see below                                                                                                                                          |
@@ -58,6 +59,11 @@ Storage, settings, theme and the widget need no permission.
 Each entry in `hosts` is an origin without a path: `https://api.example.com`, or
 `https://*.example.com` for all subdomains (but not `example.com` itself). Plain `http` is only
 possible for `http://localhost` and `http://127.0.0.1`, with an optional port.
+
+`sends` lists personal data that the plugin sends to those hosts, so that Firefox can ask the user
+about it: `"sends": ["locationInfo"]` for where the user is, or a place they choose. That is the only
+kind so far. Without the user's consent the plugin does not run, and they can take it back at any time.
+Other browsers have no such question, and Atria ignores the field there.
 
 ## Widget
 

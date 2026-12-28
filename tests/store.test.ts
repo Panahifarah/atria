@@ -15,14 +15,7 @@ const pluginFolders = readdirSync('plugins', { withFileTypes: true })
   .filter((entry) => entry.isDirectory())
   .map(({ name }) => name)
   .sort();
-/** The Firefox store edition reaches no host, so it leaves out the included plugins that need one. */
-const offlineFolders = pluginFolders.filter(
-  (folder) =>
-    !(JSON.parse(readFileSync(`plugins/${folder}/plugin.json`, 'utf8')).permissions ?? []).includes(
-      'network',
-    ),
-);
-/** The hosts the included plugins declare, which only the Chromium store edition may reach. */
+/** The hosts the included plugins declare, the only ones a store edition may reach. */
 const includedHosts = pluginFolders.flatMap(
   (folder) =>
     (JSON.parse(readFileSync(`plugins/${folder}/plugin.json`, 'utf8')).hosts ?? []) as string[],
@@ -72,7 +65,8 @@ function checkTargetManifest(manifest: Record<string, any>, target: Target) {
       gecko: {
         id: 'atria@panahifarah.github.io',
         strict_min_version: '154.0',
-        data_collection_permissions: { required: ['none'] },
+        // Weather sends a city, so Firefox asks about location when it is added, and not before.
+        data_collection_permissions: { required: ['none'], optional: ['locationInfo'] },
       },
     });
     assert.ok(!('minimum_chrome_version' in manifest));
@@ -83,11 +77,7 @@ function checkTargetManifest(manifest: Record<string, any>, target: Target) {
 }
 
 for (const target of TARGETS) {
-  const name =
-    target === 'firefox'
-      ? `the ${target} store edition has no outside code and no site access`
-      : `the ${target} store edition has no outside code and reaches only its plugins' hosts`;
-  test(name, () => {
+  test(`the ${target} store edition has no outside code and reaches only its plugins' hosts`, () => {
     const dir = dirOf(target, true);
     const read = (file: string) => readFileSync(`${dir}/${file}`, 'utf8');
     const manifest = JSON.parse(read('manifest.json'));
@@ -98,18 +88,15 @@ for (const target of TARGETS) {
     assert.deepEqual(manifest.permissions, ['storage', 'search']);
     assert.deepEqual(manifest.optional_permissions, ['bookmarks']);
     assert.ok(!('host_permissions' in manifest));
-    // Chrome and Edge allow only the included plugins' own hosts, and ask when such a plugin is added.
-    const hosts = target === 'firefox' ? [] : includedHosts;
-    assert.ok(target === 'firefox' || hosts.length > 0, 'Weather declares its hosts');
-    if (hosts.length) {
-      assert.deepEqual(
-        manifest.optional_host_permissions,
-        hosts.map((host) => `${host}/*`),
-      );
-    } else assert.ok(!('optional_host_permissions' in manifest));
+    // Only the included plugins' own hosts, asked for when such a plugin is added.
+    assert.ok(includedHosts.length > 0, 'Weather declares its hosts');
+    assert.deepEqual(
+      manifest.optional_host_permissions,
+      includedHosts.map((host) => `${host}/*`),
+    );
     assert.match(
       manifest.content_security_policy.extension_pages,
-      new RegExp(`connect-src ${["'self'", ...hosts].join(' ')};`),
+      new RegExp(`connect-src ${["'self'", ...includedHosts].join(' ')};`),
     );
     checkTargetManifest(manifest, target);
     checkLocales(read, (file) => existsSync(`${dir}/${file}`));
@@ -133,16 +120,9 @@ for (const target of TARGETS) {
     assert.match(policy, /script-src 'self';/);
     assert.ok(read('sandbox.html').includes(policy.replace(/^sandbox [^;]+; /, '')));
 
-    const kept = target === 'firefox' ? offlineFolders : pluginFolders;
-    if (target === 'firefox') {
-      assert.ok(offlineFolders.length < pluginFolders.length, 'Weather is left out');
-      assert.ok(!sandbox.includes('open-meteo'), 'Weather is not in sandbox.js');
-    } else assert.ok(sandbox.includes('open-meteo'), 'Weather is in sandbox.js');
-    assert.deepEqual(JSON.parse(read('plugins/index.json')).sort(), kept);
-    for (const folder of pluginFolders.filter((folder) => !kept.includes(folder))) {
-      assert.ok(!existsSync(`${dir}/plugins/${folder}`), `${folder} is left out`);
-    }
-    for (const folder of kept) {
+    assert.ok(sandbox.includes('open-meteo'), 'Weather is in sandbox.js');
+    assert.deepEqual(JSON.parse(read('plugins/index.json')).sort(), pluginFolders);
+    for (const folder of pluginFolders) {
       assert.ok(existsSync(`${dir}/plugins/${folder}/plugin.json`), `${folder}/plugin.json`);
       const entry = pluginEntry(folder);
       assert.ok(!existsSync(`${dir}/plugins/${folder}/${entry}`), `${folder}/${entry}`);
