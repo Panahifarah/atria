@@ -244,6 +244,16 @@ small {
   margin-block: -2px;
   accent-color: var(--accent);
 }
+/* The hues to choose from are the track itself, inside an area that is large enough to press. */
+.panel input[type='range'].hue {
+  appearance: none;
+  width: 100%;
+  height: 24px;
+  margin-inline: 0;
+  padding: 5px 0;
+  border-radius: var(--radius);
+  background: var(--hues) content-box;
+}
 
 .choice {
   position: relative;
@@ -688,7 +698,8 @@ small {
   /* A color to choose shows as itself, and the chosen one has a ring in the user's highlight. */
   .swatch,
   .accent,
-  .thumbnail {
+  .thumbnail,
+  .panel input[type='range'].hue {
     forced-color-adjust: none;
     border-color: CanvasText;
   }

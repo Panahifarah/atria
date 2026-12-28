@@ -1,5 +1,6 @@
 import { LANGUAGE_SETTINGS, type LanguageSetting } from './i18n.ts';
 import { ENGINE_IDS, isSearchTemplate, type EngineId } from './engines.ts';
+import { TONES, type Tone } from './tone.ts';
 
 export const THEMES = ['system', 'light', 'dark'] as const;
 /** Defined in src/ui/tokens.css, where each is tested for contrast. The first is the default. */
@@ -29,6 +30,10 @@ export interface BackgroundImage {
 
 export interface BackgroundSettings {
   kind: BackgroundKind;
+  /** The color of panels and widgets on an image or a color. The open sky is always violet. */
+  tone: Tone;
+  /** The hue of the custom tone, 0 to 359, kept while another tone is chosen. */
+  toneHue: number;
   /** Used for `color`, and behind an image that does not fill the page. */
   color: string;
   /** Key of the stored image. It changes on every upload so other tabs notice. */
@@ -75,6 +80,8 @@ export const DEFAULT_SETTINGS: Settings = {
   search: { engine: 'browser', customUrl: '', newTab: false },
   background: {
     kind: 'default',
+    tone: 'violet',
+    toneHue: 200,
     color: '#2e4a66',
     imageId: null,
     imageLuminance: 0.5,
@@ -138,6 +145,8 @@ export function normalizeSettings(stored: unknown): Settings {
     },
     background: {
       kind: kind === 'image' && !imageId ? 'default' : kind,
+      tone: oneOf(TONES, background.tone, d.background.tone),
+      toneHue: inRange(background.toneHue, 0, 359, d.background.toneHue),
       color: isHexColor(background.color) ? background.color : d.background.color,
       imageId,
       imageLuminance: inRange(background.imageLuminance, 0, 1, d.background.imageLuminance),

@@ -27,7 +27,8 @@ its sky changes with the time of day.
   searched. Ctrl+Enter opens a new tab.
 - **Your background.** The open sky, a color, or up to five of your own images, which can take turns
   each day or in each new tab.
-- **Your theme.** Light, dark or the system's. Text stays readable on whatever background you pick.
+- **Your theme.** Light, dark or the system's. On an image or a color, the panels and widgets can take
+  another tone: blue, green, warm, gray or a hue of your own. Text stays readable on whatever background you pick.
 - **Your layout.** Put widgets in six places, in any order, or drag them anywhere on the page.
 - **Your language.** English, Persian and Iranian Azerbaijani (a first draft), with right-to-left
   layout. You can [add yours](docs/translating.md).
