@@ -37,13 +37,15 @@ its sky changes with the time of day.
 <a href="https://chromewebstore.google.com/detail/atria/hplogaoampnoipmmpfgkpdbedaakikaf"><img src="docs/badges/chrome-web-store.png" alt="Available in the Chrome Web Store" height="58"></a>
 &nbsp;&nbsp;
 <a href="https://microsoftedge.microsoft.com/addons/detail/atria/loekclapjolniakmcmkiilbdgeklcdaj"><img src="docs/badges/microsoft-edge.png" alt="Get it from Microsoft Edge" height="58"></a>
+&nbsp;&nbsp;
+<a href="https://addons.mozilla.org/firefox/addon/atria/"><img src="docs/badges/firefox-add-ons.svg" alt="Get the add-on for Firefox" height="58"></a>
 
 **Chrome, Brave and other Chromium browsers:** install Atria from the
 [Chrome Web Store](https://chromewebstore.google.com/detail/atria/hplogaoampnoipmmpfgkpdbedaakikaf).
 
 **Microsoft Edge:** install Atria from [Microsoft Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/atria/loekclapjolniakmcmkiilbdgeklcdaj).
 
-**Firefox:** coming soon to Firefox Add-ons. Until then, build it as below.
+**Firefox 154 or later, on a computer:** install Atria from [Firefox Add-ons](https://addons.mozilla.org/firefox/addon/atria/).
 
 **Arch Linux:** install [`firefox-extension-atria`](https://aur.archlinux.org/packages/firefox-extension-atria)
 or [`chromium-extension-atria`](https://aur.archlinux.org/packages/chromium-extension-atria) from the AUR.
@@ -52,8 +54,8 @@ install [`firefox-extension-atria-rc`](https://aur.archlinux.org/packages/firefo
 or [`chromium-extension-atria-rc`](https://aur.archlinux.org/packages/chromium-extension-atria-rc)
 instead: they replace the stable package, keep your settings, and are never older than it.
 
-**Everywhere else:** until Atria is in your browser's store, build it first; this needs Node.js 24 or
-later.
+**The full edition, or a browser without a store:** the edition from GitHub also runs plugins by other
+authors and lets you choose the search engine. Build it yourself; this needs Node.js 24 or later.
 
 ```sh
 npm ci
@@ -70,8 +72,8 @@ Add-on** and select `dist/firefox/manifest.json`. Firefox removes temporary add-
 Chrome, Chromium and Brave show a footer with the extension's name on new tab pages. To hide it,
 right-click it and choose **Hide footer on new tab page**.
 
-`npm run build:store` builds the edition for the extension stores, the one in the Chrome Web Store and
-Microsoft Edge Add-ons.
+`npm run build:store` builds the edition for the extension stores, the one in the Chrome Web Store,
+Microsoft Edge Add-ons and Firefox Add-ons.
 Because of their rules, it runs only the included plugins and always searches with your browser's
 default engine.
 
