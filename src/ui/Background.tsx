@@ -8,7 +8,7 @@ import {
   parallaxTarget,
   type Offset,
 } from '../core/parallax.ts';
-import { FRAME_POINTER, type FramePointer } from '../core/pointer.ts';
+import { FRAME_POINTER, wantFramePointer, type FramePointer } from '../core/pointer.ts';
 import type { BackgroundSettings } from '../core/settings.ts';
 import { useBackgroundImage } from './hooks.ts';
 
@@ -157,6 +157,12 @@ function useParallax(
       element.style.removeProperty('--px');
       element.style.removeProperty('--py');
     };
+    // Frames only report the mouse while the sky can move.
+    const ask = () => wantFramePointer(!reduced.matches);
+    const motionChanged = () => {
+      reset();
+      ask();
+    };
 
     // While it is captured, so that nothing on the page can keep a move from reaching here.
     const options = { capture: true, passive: true };
@@ -166,14 +172,16 @@ function useParallax(
     // A tab that comes back starts from the middle, not from where the mouse was.
     document.addEventListener('visibilitychange', reset);
     document.documentElement.addEventListener('mouseleave', center);
-    reduced.addEventListener('change', reset);
+    reduced.addEventListener('change', motionChanged);
+    ask();
     return () => {
       removeEventListener('pointermove', move, options);
       removeEventListener(FRAME_POINTER, framed);
       removeEventListener('blur', blur);
       document.removeEventListener('visibilitychange', reset);
       document.documentElement.removeEventListener('mouseleave', center);
-      reduced.removeEventListener('change', reset);
+      reduced.removeEventListener('change', motionChanged);
+      wantFramePointer(false);
       reset();
     };
   }, [enabled, follow]);

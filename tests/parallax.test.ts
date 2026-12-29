@@ -34,3 +34,10 @@ test('a frame cannot place the mouse outside itself, and damaged reports are dro
   assert.equal(framePointer({ point: { x: NaN, y: 0 }, at: 1 }, frame), null);
   assert.equal(framePointer({ point: { x: 0, y: 0 } }, frame), null);
 });
+
+test('a frame cannot report from the future, which would silence later reports', () => {
+  const frame = { left: 0, top: 0, width: 10, height: 10 };
+  assert.equal(framePointer({ point: null, at: 1e300 }, frame, 5000)?.at, 5000);
+  assert.equal(framePointer({ point: { x: 1, y: 1 }, at: 1e300 }, frame, 5000)?.at, 5000);
+  assert.equal(framePointer({ point: null, at: 4000 }, frame, 5000)?.at, 4000);
+});

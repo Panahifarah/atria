@@ -24,6 +24,8 @@ export type HostMessage =
   | {
       [K in keyof AtriaEvents]: { type: 'event'; name: K; data: AtriaEvents[K] };
     }[keyof AtriaEvents]
+  /** Whether to report where the mouse is, with `move` messages. */
+  | { type: 'follow'; pointer: boolean }
   | { type: 'deactivate' };
 
 export type PluginMessage =

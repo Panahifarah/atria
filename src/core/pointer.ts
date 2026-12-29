@@ -8,16 +8,34 @@ export interface FramePointer {
   at: number;
 }
 
+let wanted = false;
+const listeners = new Set<(wanted: boolean) => void>();
+
+/** Whether something follows the mouse now. Until then, frames do not report where it is. */
+export const framePointerWanted = () => wanted;
+
+export function wantFramePointer(next: boolean): void {
+  if (next === wanted) return;
+  wanted = next;
+  for (const listener of listeners) listener(next);
+}
+
+export function onFramePointerWanted(listener: (wanted: boolean) => void): void {
+  listeners.add(listener);
+}
+
 /**
  * Checks what a frame says, which a plugin can write itself, and places it in the page. The point
- * is held inside the frame, so no plugin can claim the mouse is elsewhere. Null when damaged.
+ * is held inside the frame, so no plugin can claim the mouse is elsewhere, and the time is never
+ * later than `now`, so none can make later reports look old. Null when damaged.
  */
 export function framePointer(
   message: { point?: unknown; at?: unknown },
   frame: { left: number; top: number; width: number; height: number },
+  now = performance.timeOrigin + performance.now(),
 ): FramePointer | null {
-  const { at } = message;
-  if (typeof at !== 'number' || !Number.isFinite(at)) return null;
+  if (typeof message.at !== 'number' || !Number.isFinite(message.at)) return null;
+  const at = Math.min(message.at, now);
   if (message.point === null) return { point: null, at };
   const { x, y } = (message.point ?? {}) as { x?: unknown; y?: unknown };
   if (typeof x !== 'number' || typeof y !== 'number') return null;

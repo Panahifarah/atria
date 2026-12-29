@@ -40,12 +40,14 @@ async function start(port: MessagePort, init: InitMessage): Promise<void> {
     true,
   );
   // For what follows the mouse across the page: at most one position a frame, and when it leaves.
+  // Only while the page asks, which it does while something there follows the mouse.
+  let following = false;
   let moved: PointerEvent | undefined;
   const time = (event: Event) => performance.timeOrigin + event.timeStamp;
   window.addEventListener(
     'pointermove',
     (event) => {
-      if (!event.isTrusted || event.pointerType !== 'mouse') return;
+      if (!following || !event.isTrusted || event.pointerType !== 'mouse') return;
       if (!moved) {
         requestAnimationFrame(() => {
           if (!moved) return;
@@ -59,7 +61,8 @@ async function start(port: MessagePort, init: InitMessage): Promise<void> {
     true,
   );
   window.addEventListener('pointerout', (event) => {
-    if (!event.isTrusted || event.pointerType !== 'mouse' || event.relatedTarget) return;
+    if (!following || !event.isTrusted || event.pointerType !== 'mouse') return;
+    if (event.relatedTarget) return;
     moved = undefined;
     send({ type: 'move', point: null, at: time(event) });
   });
@@ -117,6 +120,10 @@ async function start(port: MessagePort, init: InitMessage): Promise<void> {
         if (data.name === 'size') size = data.data;
         if (data.name === 'compact') applyCompact((compact = data.data));
         emit(data.name, data.data as never);
+        break;
+      case 'follow':
+        following = data.pointer;
+        if (!following) moved = undefined;
         break;
       case 'deactivate':
         try {
