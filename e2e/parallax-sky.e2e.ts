@@ -19,12 +19,20 @@ let page: Page;
 const shift = () =>
   page.locator('.open-sky').evaluate((sky: HTMLElement) => sky.style.getPropertyValue('--px'));
 
-/** Waits until the opening has gone to `x`, from -1 to 1. */
-const reaches = (x: number) =>
-  page.waitForFunction((x) => {
-    const px = document.querySelector<HTMLElement>('.open-sky')!.style.getPropertyValue('--px');
-    return px !== '' && Math.abs(Number(px) - x) < 0.01;
-  }, x);
+/**
+ * Moves the mouse about `x`, `y` until the opening has gone to `px`, from -1 to 1. One move is not
+ * enough, as the page may only start to follow just after it.
+ */
+async function follows({ x, y }: { x: number; y: number }, px: number) {
+  const end = Date.now() + 10_000;
+  let now = await shift();
+  for (let i = 0; (now === '' || Math.abs(Number(now) - px) >= 0.01) && Date.now() < end; i++) {
+    await page.mouse.move(x, y + (i % 2));
+    await page.waitForTimeout(50);
+    now = await shift();
+  }
+  assert.ok(now !== '' && Math.abs(Number(now) - px) < 0.01, `${now || 'still'} instead of ${px}`);
+}
 
 /** A point near the right edge of the widget, which only its frame sees the mouse reach. */
 async function overWidget() {
@@ -79,11 +87,9 @@ test('the sky follows the mouse only when on, and never with reduced motion', as
   await page.keyboard.press('Escape');
 
   // Against the mouse: at the left edge of the window, the opening goes right.
-  await page.mouse.move(0, 400);
-  await reaches(1);
-  const { x, y } = await overWidget();
-  await page.mouse.move(x, y);
-  await reaches(1 - (x / viewport.width) * 2);
+  await follows({ x: 0, y: 400 }, 1);
+  const over = await overWidget();
+  await follows(over, 1 - (over.x / viewport.width) * 2);
   assert.ok((await reports()) > 0);
 
   await page.emulateMedia({ reducedMotion: 'reduce' });
