@@ -1,3 +1,9 @@
+import {
+  FRAME_POINTER,
+  framePointer,
+  framePointerWanted,
+  onFramePointerWanted,
+} from '../core/pointer.ts';
 import { locale, t } from '../core/i18n.ts';
 import { debug, traceError, traceStart } from '../core/debug.ts';
 import { canonicalJson, sameJson } from '../core/json.ts';
@@ -102,6 +108,9 @@ export class PluginRuntime {
     // Allowing or taking back access starts or stops the plugins that need it, in every tab.
     onBrowserPermissionsChange(() => {
       if (this.#locale) void this.sync(this.#plugins);
+    });
+    onFramePointerWanted((pointer) => {
+      for (const { port } of this.#running.values()) send(port, { type: 'follow', pointer });
     });
     onStorageChange((key, { oldValue, newValue }) => {
       for (const [id, running] of this.#running) {
@@ -386,7 +395,7 @@ export class PluginRuntime {
 
     port.onmessage = ({ data }: MessageEvent<PluginMessage>) => {
       // The pointer and the focus come with every move, too often to read in the console.
-      if (data?.type !== 'pointer' && data?.type !== 'focus') {
+      if (data?.type !== 'pointer' && data?.type !== 'move' && data?.type !== 'focus') {
         debug('from', id, data?.type, ...(data?.type === 'request' ? [data.method] : []));
       }
       switch (data?.type) {
@@ -406,6 +415,13 @@ export class PluginRuntime {
         case 'pointer':
           if (Number(data.at) > pointerOnPage) widget.classList.add('is-pointed');
           break;
+        case 'move': {
+          // A plugin can send this unasked. Measuring the frame is only worth it when wanted.
+          if (!framePointerWanted()) break;
+          const detail = framePointer(data, frame.getBoundingClientRect());
+          if (detail) dispatchEvent(new CustomEvent(FRAME_POINTER, { detail }));
+          break;
+        }
         case 'focus':
           widget.classList.toggle('has-focus', data.inside === true);
           break;
@@ -441,6 +457,8 @@ export class PluginRuntime {
         dispose();
       },
     });
+    // Waits in the port until the frame listens. Later changes reach it as they happen.
+    if (framePointerWanted()) send(port, { type: 'follow', pointer: true });
     this.#options.slot(placementOf(installed)).append(widget);
     if (installed.position) this.#options.place(widget, installed.position);
   }

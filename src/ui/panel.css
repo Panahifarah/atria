@@ -714,3 +714,8 @@ small {
     border: 1px solid ButtonBorder;
   }
 }
+
+.switch:disabled {
+  opacity: 0.4;
+  cursor: default;
+}

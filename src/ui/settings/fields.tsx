@@ -102,6 +102,7 @@ export function Toggle(props: {
   label: string;
   hint?: string;
   checked: boolean;
+  disabled?: boolean;
   onChange: (checked: boolean) => void;
 }) {
   return (
@@ -115,6 +116,7 @@ export function Toggle(props: {
         role="switch"
         class="switch"
         checked={props.checked}
+        disabled={props.disabled}
         onChange={(event) => props.onChange(event.currentTarget.checked)}
       />
     </label>
