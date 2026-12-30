@@ -11,6 +11,7 @@ import {
   type BackgroundSettings,
   type Settings,
 } from '../../core/settings.ts';
+import { TONES, tintOf, toneSample } from '../../core/tone.ts';
 import { useBackgroundImage, type ChangeSettings } from '../hooks.ts';
 import { Choice, Section, Select, Toggle } from './fields.tsx';
 import { useListMotion } from '../motion.ts';
@@ -124,6 +125,7 @@ export function AppearanceTab({ settings, onChange }: Props) {
         {kind === 'image' && (
           <ImageFields background={background} onChange={setBackground} onImages={setImages} />
         )}
+        {kind !== 'default' && <ToneField background={background} onChange={setBackground} />}
       </Section>
 
       <Section title={t('page')}>
@@ -148,6 +150,57 @@ export function AppearanceTab({ settings, onChange }: Props) {
           }
         />
       </Section>
+    </>
+  );
+}
+
+/** One hue for the violet of panels and widgets: a few to pick from, or any from the slider. */
+function ToneField(props: {
+  background: BackgroundSettings;
+  onChange: (values: Partial<BackgroundSettings>) => void;
+}) {
+  const { background, onChange } = props;
+  const hues = Array.from({ length: 13 }, (_, i) => toneSample(i * 30)).join(', ');
+  return (
+    <>
+      <fieldset class="field">
+        <legend>{t('tone')}</legend>
+        <div class="accents">
+          {TONES.map((tone) => (
+            <button
+              key={tone}
+              type="button"
+              class="accent"
+              style={{
+                background:
+                  tone === 'custom'
+                    ? `conic-gradient(${hues})`
+                    : toneSample(tintOf(tone, background.toneHue)),
+              }}
+              aria-label={t(`tone.${tone}`)}
+              title={t(`tone.${tone}`)}
+              aria-pressed={tone === background.tone}
+              onClick={() => onChange({ tone })}
+            />
+          ))}
+        </div>
+        <small>{t('tone.hint')}</small>
+      </fieldset>
+      {background.tone === 'custom' && (
+        <label class="field">
+          <span>{t('tone.hue')}</span>
+          <input
+            type="range"
+            class="hue"
+            min="0"
+            max="359"
+            step="1"
+            style={{ '--hues': `linear-gradient(to right, ${hues})` }}
+            value={background.toneHue}
+            onInput={(event) => onChange({ toneHue: event.currentTarget.valueAsNumber })}
+          />
+        </label>
+      )}
     </>
   );
 }

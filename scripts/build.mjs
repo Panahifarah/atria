@@ -22,42 +22,36 @@ if (!['chromium', 'firefox', 'e2e'].includes(target)) throw new Error(`Unknown t
 const out = `${outRoot}/${target}${store ? '-store' : ''}`;
 const readJson = async (path) => JSON.parse(await readFile(path, 'utf8'));
 
-// Bundled plugins are whatever folders exist, so the core never names one of them. The store
-// edition for Firefox reaches no host, so it leaves out those that need one, such as Weather:
-// addons.mozilla.org wants the data they send declared and agreed to first. See PRIVACY.md.
-const folders = (await readdir('plugins', { withFileTypes: true }))
+// Bundled plugins are whatever folders exist, so the core never names one of them.
+const plugins = (await readdir('plugins', { withFileTypes: true }))
   .filter((entry) => entry.isDirectory())
   .map(({ name }) => name);
-const needsNetwork = async (name) =>
-  ((await readJson(`plugins/${name}/plugin.json`)).permissions ?? []).includes('network');
-const plugins =
-  store && target === 'firefox'
-    ? (
-        await Promise.all(folders.map(async (name) => ((await needsNetwork(name)) ? [] : [name])))
-      ).flat()
-    : folders;
 
 async function writeStaticFiles() {
   const version = values.version ?? (await readJson('package.json')).version;
   const manifest = { ...(await readJson('src/manifest.json')), version };
 
+  const included = await Promise.all(
+    plugins.map((name) => readJson(`plugins/${name}/plugin.json`)),
+  );
   if (target === 'firefox') {
+    // Personal data that an included plugin sends. Firefox asks about it when the plugin is added.
+    const sends = [...new Set(included.flatMap(({ sends = [] }) => sends))];
     manifest.browser_specific_settings = {
       gecko: {
         id: 'atria@panahifarah.github.io',
         strict_min_version: '154.0',
-        data_collection_permissions: { required: ['none'] },
+        data_collection_permissions: {
+          required: ['none'],
+          ...(sends.length && { optional: sends }),
+        },
       },
     };
   } else {
     manifest.minimum_chrome_version = '126';
   }
   // The hosts that the included plugins declare, such as the weather service, for the tests.
-  const includedHosts = (
-    await Promise.all(
-      plugins.map(async (name) => (await readJson(`plugins/${name}/plugin.json`)).hosts ?? []),
-    )
-  ).flat();
+  const includedHosts = included.flatMap(({ hosts = [] }) => hosts);
   if (target === 'e2e') {
     // Automated browsers cannot click the browser's own permission prompts.
     manifest.permissions.push(...manifest.optional_permissions);
@@ -93,9 +87,6 @@ async function writeStaticFiles() {
   }
   await writeBrowserTexts();
   await cp('plugins', `${out}/plugins`, { recursive: true });
-  for (const name of folders.filter((name) => !plugins.includes(name))) {
-    await rm(`${out}/plugins/${name}`, { recursive: true });
-  }
 
   for (const name of plugins) {
     const { id, entry } = await readJson(`plugins/${name}/plugin.json`);

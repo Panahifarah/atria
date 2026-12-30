@@ -8,6 +8,7 @@ import {
   THEMES,
   type Settings,
 } from './settings.ts';
+import { tinted, tintOf, type Tint } from './tone.ts';
 
 export type Scheme = 'light' | 'dark';
 export type Phase = 'dawn' | 'day' | 'dusk' | 'night';
@@ -19,6 +20,8 @@ export interface Paint {
   accent?: Settings['accent'];
   kind: Settings['background']['kind'];
   color: string;
+  /** The hue of panels and widgets, or missing for the violet of tokens.css. */
+  tint?: Exclude<Tint, null>;
   /** Brightness of the background on its own, or null when it follows the theme. */
   luminance: number | null;
   veil: number;
@@ -40,7 +43,9 @@ export function paintFrom({ theme, accent, background }: Settings): Paint {
   );
   const luminance =
     kind === 'image' ? (images[0] ?? null) : kind === 'color' ? hexLuminance(color) : null;
+  const tint = kind === 'default' ? null : tintOf(background.tone, background.toneHue);
   return {
+    ...(tint !== null && { tint }),
     theme,
     accent,
     kind,
@@ -119,6 +124,50 @@ export const GROUND_COLORS = {
   }
 >;
 
+/**
+ * The colors in tokens.css for panels and the search bar, which another tone gives its hue. A test
+ * keeps these in step.
+ */
+export const PANEL_COLORS = {
+  light: {
+    '--ink': '#25213b',
+    '--ink-soft': '#5d5875',
+    '--surface': '#fbfafd',
+    '--surface-sunk': '#eeebf3',
+    '--line': '#d6d1e0',
+    '--on-accent': '#ffffff',
+  },
+  dark: {
+    '--ink': '#ece9f7',
+    '--ink-soft': '#aea8c8',
+    '--surface': '#231f3a',
+    '--surface-sunk': '#312c4e',
+    '--line': '#474066',
+    '--on-accent': '#1c1838',
+  },
+} as const;
+
+/** The ground colors in the tone of the page, with soft ink that reads over any part of a photo. */
+export function paletteOf({ tint, kind }: Paint, ground: Scheme) {
+  const palette = GROUND_COLORS[ground];
+  if (tint === undefined) return palette;
+  const surface = tinted(palette.surface, tint);
+  const worst = ground === 'light' ? 0 : 255;
+  const under = hex(
+    channelsOf(surface).map((value) => value * IMAGE_SURFACE + worst * (1 - IMAGE_SURFACE)),
+  );
+  const away = ground === 'light' ? '#000000' : '#ffffff';
+  const soft = tinted(palette.inkSoft, tint);
+  return {
+    ...palette,
+    ink: tinted(palette.ink, tint),
+    // A little more than needed, as the surface is rounded again when it is mixed with the photo.
+    inkSoft: kind === 'image' ? readableOn(soft, under, TEXT_CONTRAST + 0.1, away) : soft,
+    onAccent: tinted(palette.onAccent, tint),
+    surface,
+  };
+}
+
 /** WCAG relative luminance of the two ground inks: dark on the light ground, light on the dark. */
 export const GROUND_INK = {
   light: relativeLuminance(GROUND_COLORS.light.ink),
@@ -172,7 +221,7 @@ export function veilFor(paint: Paint, scheme: Scheme): number {
   if (paint.kind !== 'image' || luminance === null) return paint.veil;
   const accent = paint.accent ?? ACCENTS[0];
   const reads = (veil: number) => {
-    const palette = GROUND_COLORS[resolveGround({ ...paint, veil }, scheme)];
+    const palette = paletteOf(paint, resolveGround({ ...paint, veil }, scheme));
     const background = linear(veiled(luminance, veil, scheme));
     const against = (color: string) => contrast(background, relativeLuminance(color));
     return (
@@ -245,11 +294,11 @@ export type GroundColors = Partial<Record<(typeof GROUND_PROPERTIES)[number], st
  */
 export function groundColorsFor(paint: Paint, ground: Scheme): GroundColors {
   if (paint.kind === 'image') {
-    const [r, g, b] = channelsOf(GROUND_COLORS[ground].surface);
+    const [r, g, b] = channelsOf(paletteOf(paint, ground).surface);
     return { '--ground-surface': `rgb(${r} ${g} ${b} / ${IMAGE_SURFACE})` };
   }
   if (paint.kind !== 'color') return {};
-  const palette = GROUND_COLORS[ground];
+  const palette = paletteOf(paint, ground);
   const background = paint.color;
   const away = ground === 'light' ? '#000000' : '#ffffff';
   const ink = readableOn(palette.ink, background, TEXT_CONTRAST, away);
@@ -291,6 +340,20 @@ export function phaseAt(hour: number): Phase {
   return 'night';
 }
 
+/** Every ground color in another tone, which tokens.css does not have. */
+function tonedGround(paint: Paint, ground: Scheme): GroundColors {
+  if (paint.tint === undefined) return {};
+  const { ink, inkSoft, onAccent, surface } = paletteOf(paint, ground);
+  const see = (color: string, share: number) => `rgb(${channelsOf(color).join(' ')} / ${share})`;
+  return {
+    '--ground-ink': ink,
+    '--ground-ink-soft': inkSoft,
+    '--ground-on-accent': onAccent,
+    '--ground-surface': see(surface, ground === 'light' ? 0.55 : 0.45),
+    '--ground-line': see(ink, ground === 'light' ? 0.22 : 0.24),
+  };
+}
+
 export function applyPaint(paint: Paint): void {
   const root = document.documentElement;
   const scheme = resolveScheme(paint.theme, matchMedia('(prefers-color-scheme: dark)').matches);
@@ -300,7 +363,12 @@ export function applyPaint(paint: Paint): void {
   root.style.setProperty('--veil-opacity', String(veil));
   root.dataset.scheme = scheme;
   root.dataset.ground = ground;
-  const colors = groundColorsFor(paint, ground);
+  const { tint } = paint;
+  for (const [property, value] of Object.entries(PANEL_COLORS[scheme])) {
+    if (tint === undefined) root.style.removeProperty(property);
+    else root.style.setProperty(property, tinted(value, tint));
+  }
+  const colors = { ...tonedGround(paint, ground), ...groundColorsFor(paint, ground) };
   for (const property of GROUND_PROPERTIES) {
     const value = colors[property];
     if (value) root.style.setProperty(property, value);
@@ -345,6 +413,9 @@ function isPaint(value: unknown): value is Paint {
     (paint.accent === undefined || ACCENTS.includes(paint.accent as Settings['accent'])) &&
     BACKGROUND_KINDS.includes(paint.kind as Paint['kind']) &&
     isHexColor(paint.color) &&
+    (paint.tint === undefined ||
+      paint.tint === 'gray' ||
+      (typeof paint.tint === 'number' && paint.tint >= 0 && paint.tint < 360)) &&
     (paint.luminance === null || isShare(paint.luminance)) &&
     isShare(paint.veil) &&
     (paint.images === undefined ||

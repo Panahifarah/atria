@@ -1,9 +1,9 @@
 import { openUrl } from '../core/navigate.ts';
 import { KEYS, read, write } from '../core/storage.ts';
 import { dataSize, STORAGE_LIMIT } from '../core/usage.ts';
-import type { Bookmark, NetworkResponse, Permission } from '../plugin-api/types.ts';
+import type { Bookmark, NetworkResponse, Permission, SentData } from '../plugin-api/types.ts';
 import { recordRequest } from './activity.ts';
-import type { Grant } from './permissions.ts';
+import { maySend, type Grant } from './permissions.ts';
 import { listInstalled } from './registry.ts';
 
 /**
@@ -13,6 +13,8 @@ import { listInstalled } from './registry.ts';
 export interface Caller {
   id: string;
   granted: Grant;
+  /** The personal data its manifest says it sends. */
+  sends?: SentData[] | undefined;
 }
 
 type Method = (caller: Caller, params: unknown[]) => Promise<unknown>;
@@ -111,6 +113,9 @@ async function networkFetch(caller: Caller, [address, request]: unknown[]) {
   if (!url || !isAllowedUrl(url, hosts)) {
     if (url) recordRequest(caller.id, url, 'refused');
     throw new Error(`${url?.origin ?? 'This address'} is not listed under "hosts" in plugin.json.`);
+  }
+  if (!(await maySend(caller.sends))) {
+    throw new Error('The browser no longer allows this plugin to send its data.');
   }
   const { method, headers, body } = (request ?? {}) as Record<string, unknown>;
   recordRequest(caller.id, url, 'sent');

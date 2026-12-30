@@ -17,6 +17,10 @@ export type Placement = (typeof PLACEMENTS)[number];
 export const PERMISSIONS = ['network', 'bookmarks', 'links'] as const;
 export type Permission = (typeof PERMISSIONS)[number];
 
+/** Personal data a plugin can say it sends, under the names Firefox uses for its own question. */
+export const SENT_DATA = ['locationInfo'] as const;
+export type SentData = (typeof SENT_DATA)[number];
+
 interface SettingBase<Type extends string, Value> {
   key: string;
   type: Type;
@@ -47,6 +51,8 @@ export interface PluginManifest {
   permissions: Permission[];
   /** Origins that `atria.network.fetch` may reach. Requires the `network` permission. */
   hosts: string[];
+  /** Personal data the plugin sends to `hosts`. Firefox asks the user about it. */
+  sends?: SentData[];
   widget?: {
     placement: Placement;
     /** With sizes, the width of the default one. */

@@ -4,11 +4,13 @@ import {
   PERMISSIONS,
   PLACEMENTS,
   PLURAL_FORMS,
+  SENT_DATA,
   type ManifestTranslation,
   type Permission,
   type Placement,
   type PluginManifest,
   type PluginText,
+  type SentData,
   type SettingField,
   type SettingValues,
   type WidgetSize,
@@ -79,6 +81,7 @@ export function parseManifest(json: unknown): ManifestResult {
 
   const permissions = parsePermissions(json.permissions, errors);
   const hosts = parseHosts(json.hosts, permissions, errors);
+  const sends = parseSends(json.sends, permissions, errors);
   const widget = parseWidget(json.widget, errors);
   const settings = parseSettings(json.settings, errors);
   const texts = parseTexts(json.texts, '"texts"', errors);
@@ -111,6 +114,7 @@ export function parseManifest(json: unknown): ManifestResult {
       settings,
       ...(homepage && { homepage }),
       ...(icon && { icon }),
+      ...(sends && { sends }),
       ...(widget && { widget }),
       ...(texts && { texts }),
       ...(locales && { locales }),
@@ -145,6 +149,22 @@ function parseHosts(value: unknown, permissions: Permission[], errors: string[])
     }
   }
   return [...new Set(value as string[])];
+}
+
+function parseSends(
+  value: unknown,
+  permissions: Permission[],
+  errors: string[],
+): SentData[] | undefined {
+  if (value === undefined) return undefined;
+  if (!Array.isArray(value) || !value.every((item) => SENT_DATA.includes(item))) {
+    errors.push(`"sends" must be a list of ${SENT_DATA.join(', ')}.`);
+    return undefined;
+  }
+  if (value.length && !permissions.includes('network')) {
+    errors.push('"sends" needs the "network" permission.');
+  }
+  return value.length ? [...new Set(value as SentData[])] : undefined;
 }
 
 function parseWidget(value: unknown, errors: string[]): PluginManifest['widget'] {

@@ -486,3 +486,81 @@ for (const edition of ['firefox', 'firefox-store']) {
       assert.ok(!text.includes('a private note'), text);
     }));
 }
+
+/** Presses a button of the question that Firefox itself asks, once it shows. */
+async function answerFirefox(firefox: Firefox, button: 'Allow' | 'Deny'): Promise<string> {
+  return retry(() =>
+    firefox.runInBrowser<string>(
+      `const notice = document.getElementById('addon-webext-permissions-notification');
+       if (!notice || PopupNotifications.panel.state !== 'open') throw new Error('no question');
+       const text = PopupNotifications.panel.textContent + notice.textContent;
+       notice[args[0]].click();
+       return text;`,
+      button === 'Allow' ? 'button' : 'secondaryButton',
+    ),
+  );
+}
+
+const consentIn = (firefox: Firefox) =>
+  firefox.run<{ data_collection: string[]; origins: string[] }>(
+    'return browser.permissions.getAll();',
+  );
+
+for (const edition of ['firefox', 'firefox-store']) {
+  test(`${edition}: Weather asks to send a location, and stops when that is taken back`, () =>
+    withAtria(
+      edition,
+      async (firefox) => {
+        const asked = async () =>
+          Object.keys((await stored(firefox, 'plugin-network:weather')) ?? {});
+        await firefox.click('Settings');
+        await firefox.click('Plugins');
+        await firefox.click('Add Weather');
+        assert.deepEqual((await consentIn(firefox)).data_collection, []);
+
+        await firefox.click('Add plugin');
+        const question = await answerFirefox(firefox, 'Deny');
+        assert.match(question, /location/i);
+        await firefox.find('.review [role=alert]');
+        assert.equal(await stored(firefox, 'plugins'), null);
+        assert.deepEqual((await consentIn(firefox)).data_collection, []);
+
+        await firefox.click('Add plugin');
+        await answerFirefox(firefox, 'Allow');
+        await firefox.find(frame('weather'));
+        const allowed = await consentIn(firefox);
+        assert.deepEqual(allowed.data_collection, ['locationInfo']);
+        assert.deepEqual(allowed.origins.sort(), [
+          'https://api.open-meteo.com/*',
+          'https://geocoding-api.open-meteo.com/*',
+        ]);
+        await firefox.inFrame(frame('weather'), () => firefox.type('input', 'Shiraz'));
+        await retry(async () => assert.notDeepEqual(await asked(), []));
+
+        // As the switch in about:addons does it.
+        await firefox.runInBrowser(
+          `const { ExtensionPermissions } = ChromeUtils.importESModule(
+             'resource://gre/modules/ExtensionPermissions.sys.mjs');
+           const { extension } = WebExtensionPolicy.getByID(args[0]);
+           await ExtensionPermissions.remove(args[0],
+             { permissions: [], origins: [], data_collection: ['locationInfo'] }, extension);`,
+          'atria@panahifarah.github.io',
+        );
+        await retry(async () =>
+          assert.equal(
+            await firefox.run('return document.querySelectorAll("[data-plugin=weather]").length;'),
+            0,
+          ),
+        );
+        // Settings says why, and the review asks again.
+        await firefox.click('Review');
+        await firefox.click('Replace plugin');
+        await answerFirefox(firefox, 'Allow');
+        await firefox.find(frame('weather'));
+
+        await firefox.run('await chrome.storage.local.set({ plugins: [] });');
+      },
+      // Nothing here reaches the real service.
+      { 'network.dns.localDomains': 'api.open-meteo.com,geocoding-api.open-meteo.com' },
+    ));
+}

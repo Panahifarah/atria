@@ -5,8 +5,10 @@ import type { Placement, PluginManifest, SettingValue } from '../plugin-api/type
 import {
   grantFor,
   isCovered,
+  maySend,
   narrowGrant,
   releaseBrowserPermissions,
+  type Access,
   type Grant,
 } from './permissions.ts';
 import {
@@ -184,10 +186,13 @@ export async function releaseAll(removed: InstalledPlugin[]): Promise<void> {
 }
 
 /** Browser access the plugin relies on, including the server a development plugin loads from. */
-const accessOf = ({ granted, source }: InstalledPlugin): Grant =>
-  source.type === 'development'
-    ? { ...granted, hosts: [...granted.hosts, new URL(source.url).origin] }
-    : granted;
+const accessOf = ({ granted, manifest: { sends }, source }: InstalledPlugin): Access => ({
+  ...granted,
+  ...(source.type === 'development' && {
+    hosts: [...granted.hosts, new URL(source.url).origin],
+  }),
+  ...(sends && { sends }),
+});
 
 export const setConfigValue = (id: string, key: string, value: SettingValue) =>
   update(KEYS.pluginConfig(id), (current) => ({
@@ -196,7 +201,7 @@ export const setConfigValue = (id: string, key: string, value: SettingValue) =>
   }));
 
 export interface LoadedPlugin extends PluginPackage {
-  /** False when this version wants more than the user agreed to. It must not run until then. */
+  /** False when this version wants more than the user agrees to. It must not run until then. */
   approved: boolean;
   /** What the user allowed, narrowed to what the current manifest still asks for. */
   granted: Grant;
@@ -218,7 +223,8 @@ export async function load(plugin: InstalledPlugin): Promise<LoadedPlugin> {
     if (manifestChanged || grantChanged)
       await releaseBrowserPermissions(accessOf(plugin), plugins.map(accessOf));
   }
-  return { ...pkg, granted, approved: isCovered(pkg.manifest, granted) };
+  const approved = isCovered(pkg.manifest, granted) && (await maySend(pkg.manifest.sends));
+  return { ...pkg, granted, approved };
 }
 
 async function loadPackage(plugin: InstalledPlugin): Promise<PluginPackage> {

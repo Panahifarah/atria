@@ -60,6 +60,9 @@ Rules:
 - **One accent.** Red is only for `--danger`. There is no second highlight color. The user chooses the
   accent from five in `tokens.css`, each defined for both themes and both grounds, with only the hue
   differing. A test checks every one of them on the panels and on every color of the default sky.
+- **One tone.** Panels and widgets are violet. On an image or a color the user can choose another hue
+  for them, which `src/core/tone.ts` gives to the same colors at the same lightness, so nothing needs
+  a second set of values. The open sky is always violet. A test checks the contrast in every hue.
 - **Content colors are the exception.** When the color itself carries information, such as the tile
   of a bookmark, it may be generated, as long as all colors share one lightness and the text on them
   keeps 4.5:1. Write down why in the code.
