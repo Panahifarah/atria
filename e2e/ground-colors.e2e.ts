@@ -41,13 +41,18 @@ after(async () => {
 });
 
 async function useColor(color: string) {
-  await page.evaluate(async (color) => {
-    const { settings } = (await chrome.storage.local.get('settings')) as {
-      settings?: Record<string, unknown>;
-    };
-    const background = { ...((settings?.background as object) ?? {}), kind: 'color', color };
-    await chrome.storage.local.set({ settings: { ...settings, background } });
-  }, color);
+  // In turn with the page, which may be saving its own settings and would write over the color.
+  await page.evaluate(
+    (color) =>
+      navigator.locks.request('atria:settings', async () => {
+        const { settings } = (await chrome.storage.local.get('settings')) as {
+          settings?: Record<string, unknown>;
+        };
+        const background = { ...((settings?.background as object) ?? {}), kind: 'color', color };
+        await chrome.storage.local.set({ settings: { ...settings, background } });
+      }),
+    color,
+  );
   for (const end = Date.now() + 10_000; (await pageColor('--background-color')) !== color;) {
     assert.ok(Date.now() < end, `the page did not take ${color}`);
     await page.waitForTimeout(50);
