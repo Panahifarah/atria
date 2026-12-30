@@ -125,6 +125,7 @@
   "news.title": "New in Atria {version}",
   "news.all": "All changes",
   "news.done": "Got it",
+  "news.0.7.0": "The open sky can gain depth and shift as you move the mouse: Settings → Appearance → Parallax.\nOn a color or an image, panels and widgets can be blue, green, warm, gray or a color of your own, under Tone.\nWeather is now in the Firefox Add-ons edition too. Firefox asks you before it can send a location to Open-Meteo.",
   "news.0.6.0": "Atria is now in Iranian Azerbaijani, as a first draft: Settings → Appearance → Language, تۆرکجه.\nEvery plugin's texts can now be translated in its plugin.json, and the included ones are, into each language.\nEnglish that is not translated yet keeps its full stop and brackets in place in right-to-left text.",
   "news.0.5.0": "Weather is now in the Chrome Web Store and Edge editions too. It asks to reach only Open-Meteo, when you add it.\nEasier with a keyboard, a screen reader or high contrast: headings, larger small buttons, and focus that returns.\nThe page fits a narrow or zoomed window, and text stays readable on any background image or color.\nFound a problem? Settings → Backup → Show details copies what a bug report needs, without your notes or other data.",
   "news.0.4.2": "Calendar, Weather, Focus, Tasks and Quick Notes can be compact: choose Compact in the widget's menu.",
