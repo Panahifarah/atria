@@ -325,6 +325,20 @@ test('the next background image takes the place of the old one without a gap', a
   await page.close();
 });
 
+test('a plugin can draw in the open sky, and it goes with the plugin', async () => {
+  const page = await openTab();
+  await openSettings(page, 'Plugins');
+  await addFolder(page, 'sky');
+  await page.locator('.sky-weather[data-sky=rain]').waitFor({ state: 'attached' });
+  await shoot(page, 'sky-rain');
+  await page.getByRole('switch', { name: 'Turn on Sky' }).click();
+  await page.locator('.sky-weather:not([data-sky])').waitFor({ state: 'attached' });
+  await page.getByLabel('Options for Sky').click();
+  await page.getByRole('button', { name: 'Remove Sky' }).click();
+  await page.getByRole('button', { name: 'Remove and delete its data' }).click();
+  await page.close();
+});
+
 test('bundled plugins run, keep data and can be removed', async () => {
   const page = await openTab();
   await page.evaluate(async () => {

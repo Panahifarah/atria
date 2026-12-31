@@ -10,7 +10,9 @@ import {
 } from '../core/parallax.ts';
 import { FRAME_POINTER, wantFramePointer, type FramePointer } from '../core/pointer.ts';
 import type { BackgroundSettings } from '../core/settings.ts';
+import { currentSky, onSkyChange } from '../plugins/sky.ts';
 import { useBackgroundImage } from './hooks.ts';
+import { SkyParticles } from './SkyParticles.tsx';
 
 const SIZES = { cover: 'cover', contain: 'contain', tile: 'auto' } as const;
 
@@ -51,6 +53,19 @@ export function Background({ settings }: { settings: BackgroundSettings }) {
 function OpenSky({ parallax }: { parallax: BackgroundSettings['parallax'] }) {
   const sky = useRef<HTMLDivElement>(null);
   useParallax(sky, parallax);
+  const [weather, setWeather] = useState(currentSky);
+  useEffect(() => {
+    const stop = onSkyChange(() => setWeather(currentSky()));
+    // A plugin may have spoken between the first render and now.
+    setWeather(currentSky());
+    return stop;
+  }, []);
+  const falls =
+    weather?.condition === 'snow'
+      ? 'snow'
+      : weather?.condition === 'rain' || weather?.condition === 'storm'
+        ? 'rain'
+        : null;
   return (
     <div
       ref={sky}
@@ -62,7 +77,23 @@ function OpenSky({ parallax }: { parallax: BackgroundSettings['parallax'] }) {
       <div class="wall wall-right" />
       <div class="wall wall-bottom" />
       <div class="wall wall-left" />
-      <div class="sky" />
+      <div class="sky">
+        {/* Far and near, so that parallax can tell them apart. */}
+        <div class="sky-weather" data-sky={weather?.condition}>
+          {[false, true].map((near) => (
+            <div class={near ? 'sky-near' : 'sky-far'} key={near}>
+              {falls && (
+                <SkyParticles
+                  kind={falls}
+                  near={near}
+                  heavy={weather?.condition === 'storm'}
+                  moving={weather!.moving}
+                />
+              )}
+            </div>
+          ))}
+        </div>
+      </div>
     </div>
   );
 }

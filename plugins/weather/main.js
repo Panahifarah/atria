@@ -163,6 +163,22 @@ export function searchUrl(name, language) {
   return `${SEARCH}?${query}`;
 }
 
+/**
+ * What the sky shows for a code.
+ * @param {number} code
+ * @returns {import('../../src/plugin-api/types.ts').SkyCondition}
+ */
+export function skyFor(code) {
+  const { shape } = conditionOf(code);
+  if (shape === 'sun') return 'clear';
+  if (shape === 'partly') return 'partly';
+  if (shape === 'fog' || shape === 'rain' || shape === 'snow' || shape === 'storm') return shape;
+  return 'cloudy';
+}
+
+/** Older weather than this is no longer what it looks like outside. */
+export const SKY_FOR = 3 * 60 * 60_000;
+
 const isNumber = (/** @type {unknown} */ value) =>
   typeof value === 'number' && Number.isFinite(value);
 
@@ -318,7 +334,16 @@ export default {
     const unit = () => String(atria.settings.get().unit ?? 'celsius');
     const key = () => (city ? cacheKey(city, unit()) : '');
 
+    function updateSky() {
+      const current = cached?.key === key() && Date.now() - cached.at < SKY_FOR ? cached : null;
+      const shown = current && atria.settings.get().sky !== false;
+      // Older versions of Atria have no sky to draw in.
+      const moving = atria.settings.get().skyMoving === true;
+      void atria.sky?.set(shown ? skyFor(current.weather.code) : null, { moving });
+    }
+
     function render() {
+      updateSky();
       weatherView.hidden = searching;
       searchView.hidden = !searching;
       $('.cancel').hidden = !city;

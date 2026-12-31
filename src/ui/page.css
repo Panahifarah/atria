@@ -113,6 +113,86 @@ label {
   background: linear-gradient(in oklab, var(--sky-high), var(--sky-low));
 }
 
+/* Weather in the opening: soft washes of color, with rain and snow drawn as particles over them.
+   With parallax on, the near and far layers shift by different amounts as the opening moves. */
+.sky {
+  overflow: hidden;
+}
+.sky-weather {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity var(--duration-slow) ease;
+}
+.sky-weather[data-sky] {
+  opacity: 1;
+}
+/* Larger than the opening, so that a shifted layer never shows its edge. */
+.sky-weather > * {
+  position: absolute;
+  inset: -24px;
+  translate: calc(var(--px, 0) * var(--shift)) calc(var(--py, 0) * var(--shift));
+}
+.sky-weather canvas {
+  width: 100%;
+  height: 100%;
+}
+.sky-far {
+  --shift: 6px;
+}
+.sky-near {
+  --shift: 16px;
+}
+[data-sky='rain'] > *,
+[data-sky='storm'] > * {
+  color: var(--particle-rain);
+}
+[data-sky='snow'] > * {
+  color: var(--particle-snow);
+}
+[data-sky='partly'] .sky-far {
+  background:
+    radial-gradient(55% 30% at 18% 22%, var(--sky-cloud), transparent),
+    radial-gradient(45% 24% at 84% 38%, var(--sky-cloud), transparent);
+}
+:is([data-sky='cloudy'], [data-sky='rain'], [data-sky='snow']) .sky-far {
+  background: linear-gradient(var(--sky-overcast), transparent 85%);
+}
+[data-sky='storm'] .sky-far {
+  background: linear-gradient(var(--sky-overcast) 20%, transparent);
+}
+[data-sky='fog'] .sky-far {
+  background: linear-gradient(transparent 5%, var(--sky-cloud) 80%);
+}
+@media (forced-colors: active) {
+  .sky-weather {
+    display: none;
+  }
+}
+
+/* The sky preview of debug mode. */
+.sky-debug {
+  position: fixed;
+  z-index: 2;
+  bottom: 20px;
+  left: 50%;
+  translate: -50%;
+  display: flex;
+  gap: 16px;
+  margin: 0;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+  white-space: nowrap;
+}
+.sky-debug label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
 /* Layout: the search bar stays in the exact middle whatever surrounds it. */
 .page {
   min-height: 100dvh;

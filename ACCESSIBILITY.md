@@ -19,7 +19,7 @@ conformance: the checks below are mostly automated, and they cannot find every b
 - **Contrast.** Every text has at least 4.5:1 contrast, and every mark and outline 3:1. Text on the
   background takes its color from what is behind it: a light or dark color, or how bright your
   image is.
-- **Motion.** Things move only when you do something. When your system asks for reduced motion,
+- **Motion.** Things move only when you do something, apart from rain and snow in the sky if you let them fall. When your system asks for reduced motion,
   Atria turns off every transition and animation, inside the included plugins too.
 - **Languages.** English and Persian, with a right-to-left layout for Persian.
 - **Color.** A choice never shows by color alone where a shape or weight can show it too.

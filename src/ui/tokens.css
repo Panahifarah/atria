@@ -134,6 +134,12 @@
   --spill: 45%;
   --sky-high: #a5c4e6;
   --sky-low: #dbe9f4;
+  /* What a plugin's condition draws with. Text must read on the washes; particles are too small
+     to be a background. */
+  --sky-cloud: #eef0f5;
+  --sky-overcast: #c6c4d6;
+  --particle-rain: #6f8fbe;
+  --particle-snow: #ffffff;
   transition-property:
     --wall-top, --wall-right, --wall-bottom, --wall-left, --sky-high, --sky-low, --spill;
   transition-duration: var(--duration-slow);
@@ -152,6 +158,10 @@
   --sky-low: #cbd0ee;
 }
 :root[data-scheme='dark'] {
+  --sky-cloud: #3d4260;
+  --sky-overcast: #23253a;
+  --particle-rain: #a3b4df;
+  --particle-snow: #e1e5f7;
   --wall-top: #1b1730;
   --wall-right: #262040;
   --wall-bottom: #302849;

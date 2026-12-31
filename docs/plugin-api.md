@@ -187,6 +187,15 @@ Needs `bookmarks`. Resolves to `[{ title, url }]` from the bookmarks bar, withou
 Needs `links`. Opens an `http` or `https` page. It only works in response to a click or key press.
 Normal links do nothing, because a plugin cannot navigate.
 
+### `atria.sky.set(condition, options)`
+
+Draws the weather in the open sky, the default background: `'clear'`, `'partly'`, `'cloudy'`,
+`'fog'`, `'rain'`, `'snow'` or `'storm'`, or `null` to take it away. It needs no permission. `'clear'`
+leaves the sky as it is. Rain, snow and storms are drawn still unless `options.moving`
+is `true`; pass that only when the user asked for it. They are always still with reduced motion. It lasts only while the plugin runs, and does not show on a color or an image.
+When several plugins set one, the latest change wins. Older versions of Atria do not have
+`atria.sky`, so call it as `atria.sky?.set(…)`.
+
 ### `atria.on(event, listener)`
 
 Returns a function that removes the listener.

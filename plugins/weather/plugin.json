@@ -37,6 +37,18 @@
       "type": "boolean",
       "label": "Show the next days",
       "default": true
+    },
+    {
+      "key": "sky",
+      "type": "boolean",
+      "label": "Show the weather in the sky",
+      "default": true
+    },
+    {
+      "key": "skyMoving",
+      "type": "boolean",
+      "label": "Let rain and snow fall",
+      "default": false
     }
   ],
   "texts": {
@@ -94,6 +106,12 @@
         },
         "forecast": {
           "label": "نمایش روزهای آینده"
+        },
+        "sky": {
+          "label": "نمایش وضعیت هوا در آسمان"
+        },
+        "skyMoving": {
+          "label": "بارش متحرک باران و برف"
         }
       },
       "texts": {
@@ -150,6 +168,12 @@
         },
         "forecast": {
           "label": "گله‌جک گونلری گؤستر"
+        },
+        "sky": {
+          "label": "هاوانی گؤیده گؤستر"
+        },
+        "skyMoving": {
+          "label": "یاغیش و قار حرکتلی اولسون"
         }
       },
       "texts": {

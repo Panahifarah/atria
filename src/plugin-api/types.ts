@@ -21,6 +21,18 @@ export type Permission = (typeof PERMISSIONS)[number];
 export const SENT_DATA = ['locationInfo'] as const;
 export type SentData = (typeof SENT_DATA)[number];
 
+/** What the open sky, the default background, can show. */
+export const SKY_CONDITIONS = [
+  'clear',
+  'partly',
+  'cloudy',
+  'fog',
+  'rain',
+  'snow',
+  'storm',
+] as const;
+export type SkyCondition = (typeof SKY_CONDITIONS)[number];
+
 interface SettingBase<Type extends string, Value> {
   key: string;
   type: Type;
@@ -185,6 +197,13 @@ export interface AtriaApi {
   readonly bookmarks: { list(): Promise<Bookmark[]> };
   /** Needs the `links` permission, and only works in response to a click or key press. */
   readonly links: { open(url: string, options?: { newTab?: boolean }): Promise<void> };
+  /**
+   * Draws a condition in the open sky, or takes it away with null. It lasts while the plugin
+   * runs and shows only on the default background. Older versions of Atria do not have it.
+   */
+  readonly sky?: {
+    set(condition: SkyCondition | null, options?: { moving?: boolean }): Promise<void>;
+  };
   /** Subscribes to an event and returns a function that unsubscribes. */
   on<K extends keyof AtriaEvents>(event: K, listener: (data: AtriaEvents[K]) => void): () => void;
 }

@@ -156,6 +156,7 @@ test('ground ink, soft ink and every accent are readable on every color of the d
         checked++;
       }
   }
-  // Four walls and two sky colors in each theme, and two more for each other time of day.
-  assert.equal(checked, 24);
+  // Four walls and two sky colors in each theme, two more for each other time of day, and two for the
+  // weather in each theme.
+  assert.equal(checked, 28);
 });

@@ -20,7 +20,8 @@ Plugins get the same values as `--atria-*` variables, see [the plugin API](plugi
 3. **Readable on anything.** Text on the background takes its color from what is behind it, not from
    the theme. Every text has at least 4.5:1 contrast, and every mark and outline 3:1.
 4. **Motion answers the user.** Things move because someone did something, briefly and only once.
-   Nothing loops or moves on its own, except the sky turning with the hours.
+   Nothing loops or moves on its own, except the sky turning with the hours, and rain and snow
+   falling in it once the user lets them.
 5. **Both directions.** Everything works from left to right and from right to left, in Latin and
    Persian letters, and in the light and the dark theme.
 
@@ -125,7 +126,7 @@ tile, uses the same tint, `rgb(20 14 50 / …)`, never black.
 | ------------------- | -------- | -------------------------------------------------------- |
 | `--duration`        | 160ms    | A change of state: hover, a selection, a slide in a list |
 | `--duration-appear` | 240ms    | Something that appears, such as a widget or a new image  |
-| `--duration-slow`   | 700ms    | Only the sky changing with the theme or the hour         |
+| `--duration-slow`   | 700ms    | Only the sky changing with the theme, hour or weather    |
 | `--ease`            | ease-out |                                                          |
 
 The panel slides in with its own curve. Animate opacity, color and `transform`, not sizes. Atria turns
@@ -150,7 +151,8 @@ The same few moves cover every widget, so they are used the same way everywhere:
 - **In a plugin**, `--duration-appear` is one and a half times `--atria-duration`. With JavaScript,
   check `matchMedia('(prefers-reduced-motion: reduce)')` first, since that stops CSS motion only.
 - **Parallax** on the open sky is off until the user turns it on, follows only the mouse, and stays
-  still with reduced motion.
+  still with reduced motion. Weather in the opening
+  has a near and a far layer that shift by different amounts.
 
 ## Direction and languages
 

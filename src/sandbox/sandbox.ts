@@ -169,6 +169,7 @@ async function start(port: MessagePort, init: InitMessage): Promise<void> {
     network: { fetch: (url, request) => call('network.fetch', url, request) },
     bookmarks: { list: () => call('bookmarks.list') },
     links: { open: (url, options) => call('links.open', url, options) },
+    sky: { set: (condition, options) => call('sky.set', condition, options?.moving) },
     on(event, listener) {
       listeners[event].add(listener);
       return () => void listeners[event].delete(listener);

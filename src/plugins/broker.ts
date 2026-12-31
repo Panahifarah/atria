@@ -5,6 +5,7 @@ import type { Bookmark, NetworkResponse, Permission, SentData } from '../plugin-
 import { recordRequest } from './activity.ts';
 import { maySend, type Grant } from './permissions.ts';
 import { listInstalled } from './registry.ts';
+import { setSky } from './sky.ts';
 
 /**
  * The only way out of a plugin's sandbox. Every request arrives here from untrusted code, so the
@@ -29,6 +30,7 @@ const METHODS = new Map<string, { permission?: Permission; run: Method }>([
   ['storage.keys', { run: async ({ id }) => Object.keys(await readData(id)) }],
   ['network.fetch', { permission: 'network', run: networkFetch }],
   ['bookmarks.list', { permission: 'bookmarks', run: listBookmarks }],
+  ['sky.set', { run: async ({ id }, [condition, moving]) => setSky(id, condition, moving) }],
   ['links.open', { permission: 'links', run: openLink }],
 ]);
 

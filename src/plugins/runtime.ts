@@ -15,6 +15,7 @@ import { handleRequest } from './broker.ts';
 import { localizeManifest, resolveConfig, sizeOf, textsFor, WIDGET_WIDTH } from './manifest.ts';
 import { onBrowserPermissionsChange } from './permissions.ts';
 import { load, type FreePosition, type InstalledPlugin, type LoadedPlugin } from './registry.ts';
+import { setSky } from './sky.ts';
 
 export type PluginStatus =
   { state: 'running' } | { state: 'needs-approval' } | { state: 'failed'; message: string };
@@ -358,6 +359,7 @@ export class PluginRuntime {
     const dispose = () => {
       clearTimeout(timer);
       port.close();
+      setSky(id, null);
       widget.remove();
       stopped?.();
     };

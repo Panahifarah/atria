@@ -1,6 +1,8 @@
+import { isDebug } from '../core/debug.ts';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { markFirstRun } from '../core/first-run.ts';
 import { setLanguage, t } from '../core/i18n.ts';
+import { SkyDebug } from './SkyDebug.tsx';
 import { Arrange } from './Arrange.tsx';
 import { Background } from './Background.tsx';
 import { usePaint, usePlugins, useSettings } from './hooks.ts';
@@ -139,6 +141,7 @@ export function App() {
   return (
     <>
       {settings && <Background settings={settings.background} />}
+      {isDebug() && settings?.background.kind === 'default' && <SkyDebug />}
       <main class="page" ref={page}>
         {/* For moving around by headings with a screen reader. Each widget has its own below it. */}
         <h1 class="visually-hidden">{t('page.title')}</h1>
