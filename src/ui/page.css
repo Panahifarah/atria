@@ -186,6 +186,14 @@ label {
   background: var(--surface);
   color: var(--ink);
   white-space: nowrap;
+  flex-wrap: wrap;
+  justify-content: center;
+  width: max-content;
+  max-width: calc(100% - 32px);
+}
+.sky-debug output {
+  min-width: 5ch;
+  font-variant-numeric: tabular-nums;
 }
 .sky-debug label {
   display: flex;

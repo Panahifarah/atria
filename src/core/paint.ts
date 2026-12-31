@@ -340,6 +340,16 @@ export function phaseAt(hour: number): Phase {
   return 'night';
 }
 
+let previewedHour: number | null = null;
+
+const shownPhase = () => phaseAt(previewedHour ?? new Date().getHours());
+
+/** Debug mode only: the sky of another hour, or of the clock again with null. */
+export function previewHour(hour: number | null): void {
+  previewedHour = hour;
+  document.documentElement.dataset.phase = shownPhase();
+}
+
 /** Every ground color in another tone, which tokens.css does not have. */
 function tonedGround(paint: Paint, ground: Scheme): GroundColors {
   if (paint.tint === undefined) return {};
@@ -376,7 +386,7 @@ export function applyPaint(paint: Paint): void {
   }
   root.dataset.background = paint.kind;
   root.dataset.accent = paint.accent ?? ACCENTS[0];
-  root.dataset.phase = phaseAt(new Date().getHours());
+  root.dataset.phase = shownPhase();
   root.style.setProperty('--background-color', paint.color);
 }
 
