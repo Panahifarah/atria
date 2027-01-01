@@ -189,15 +189,14 @@ Normal links do nothing, because a plugin cannot navigate.
 
 ### `atria.sky.set(condition, options)`
 
+Rain and snow also take `intensity`: `drizzle`, `light`, `moderate` (the default) or `heavy`.
+
 Draws the weather in the open sky, the default background: `'clear'`, `'partly'`, `'cloudy'`,
 `'fog'`, `'rain'`, `'snow'` or `'storm'`, or `null` to take it away. It needs no permission. `'clear'`
-leaves the sky as it is. Rain, snow and storms also take `options.intensity`: `'drizzle'`,
-`'light'`, `'moderate'` or `'heavy'`. Without one, a storm is heavy and the others are moderate.
-
-Rain, snow and clouds are still unless `options.moving` is `true` and the user turned on Animate the
-sky in Appearance. They are always still with reduced motion. The sky lasts only while the plugin
-runs, and does not show on a color or an image. When several plugins set one, the latest change
-wins. Older versions of Atria do not have `atria.sky`, so call it as `atria.sky?.set(…)`.
+leaves the sky as it is. Rain, snow and storms are drawn still unless `options.moving`
+is `true`; pass that only when the user asked for it. They are always still with reduced motion. It lasts only while the plugin runs, and does not show on a color or an image.
+When several plugins set one, the latest change wins. Older versions of Atria do not have
+`atria.sky`, so call it as `atria.sky?.set(…)`.
 
 ### `atria.on(event, listener)`
 
