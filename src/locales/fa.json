@@ -43,6 +43,8 @@
   "tone.hue": "رنگ دلخواه",
   "background": "پس‌زمینه",
   "background.openSky": "آسمان باز",
+  "background.animateSky": "آسمان متحرک",
+  "background.animateSky.hint": "باران، برف و ابرها حرکت می‌کنند. اگر سیستم شما کاهش حرکت را بخواهد، ثابت می‌مانند.",
   "background.skyFrom": "آسمان را «{name}» تعیین می‌کند.",
   "parallax": "جلوهٔ عمق",
   "parallax.hint": "زاویهٔ دید با حرکت ماوس تغییر می‌کند.",

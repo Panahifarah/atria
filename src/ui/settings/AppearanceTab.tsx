@@ -136,6 +136,19 @@ export function AppearanceTab({ settings, onChange, plugins, onOpenPlugin }: Pro
         />
         {kind === 'default' && <SkyOwner plugins={plugins} onOpenPlugin={onOpenPlugin} />}
         {kind === 'default' && (
+          <Toggle
+            label={t('background.animateSky')}
+            hint={t('background.animateSky.hint')}
+            checked={background.animateSky}
+            onChange={(animateSky) =>
+              onChange((current) => ({
+                ...current,
+                background: { ...current.background, animateSky },
+              }))
+            }
+          />
+        )}
+        {kind === 'default' && (
           <ParallaxFields
             parallax={background.parallax}
             onChange={(values) =>

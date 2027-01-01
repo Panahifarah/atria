@@ -43,6 +43,8 @@
   "tone.hue": "Custom color",
   "background": "Background",
   "background.openSky": "Open sky",
+  "background.animateSky": "Animate the sky",
+  "background.animateSky.hint": "Lets rain, snow and clouds move. They stay still if your system asks for reduced motion.",
   "background.skyFrom": "The sky is set by {name}.",
   "parallax": "Parallax",
   "parallax.hint": "The viewing angle changes as you move the mouse.",

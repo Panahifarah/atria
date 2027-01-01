@@ -59,6 +59,8 @@ export interface BackgroundSettings {
   rotate: Rotation;
   /** Depth for the open sky as the mouse moves. `follow` moves it with the mouse, not against. */
   parallax: { enabled: boolean; strength: ParallaxStrength; follow: boolean };
+  /** Lets rain, snow and clouds in the open sky move. */
+  animateSky: boolean;
 }
 
 export interface Settings {
@@ -98,6 +100,7 @@ export const DEFAULT_SETTINGS: Settings = {
     more: [],
     rotate: 'off',
     parallax: { enabled: false, strength: 'medium', follow: false },
+    animateSky: false,
   },
   interface: { quietSettingsButton: false },
   welcome: false,
@@ -168,6 +171,7 @@ export function normalizeSettings(stored: unknown): Settings {
       veil: inRange(background.veil, 0, MAX_VEIL, d.background.veil),
       more: imageId ? moreImages(background.more, imageId) : [],
       rotate: oneOf(ROTATIONS, background.rotate, d.background.rotate),
+      animateSky: asBoolean(background.animateSky, d.background.animateSky),
       parallax: {
         enabled: asBoolean(parallax.enabled, d.background.parallax.enabled),
         strength: oneOf(PARALLAX_STRENGTHS, parallax.strength, d.background.parallax.strength),

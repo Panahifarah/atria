@@ -11,7 +11,7 @@ import {
 import { FRAME_POINTER, wantFramePointer, type FramePointer } from '../core/pointer.ts';
 import type { BackgroundSettings } from '../core/settings.ts';
 import type { SkyCondition } from '../plugin-api/types.ts';
-import { currentSky, onSkyChange } from '../plugins/sky.ts';
+import { currentSky, onSkyChange, skyOwner } from '../plugins/sky.ts';
 import { useBackgroundImage } from './hooks.ts';
 import { SkyClouds } from './SkyClouds.tsx';
 import { SkyParticles } from './SkyParticles.tsx';
@@ -40,7 +40,8 @@ export function Background({ settings }: { settings: BackgroundSettings }) {
   const shown = images[shownIndex(rotate, images.length, now, tabSeed())];
   const image = useBackgroundImage(kind === 'image' ? (shown?.id ?? null) : null);
 
-  if (kind === 'default') return <OpenSky parallax={settings.parallax} />;
+  if (kind === 'default')
+    return <OpenSky parallax={settings.parallax} animate={settings.animateSky} />;
   return (
     <div class="background" aria-hidden="true">
       {kind === 'image' && image && shown && (
@@ -61,7 +62,13 @@ export function Background({ settings }: { settings: BackgroundSettings }) {
 }
 
 /** The view looking up through an atrium: four walls around an opening to the sky. */
-function OpenSky({ parallax }: { parallax: BackgroundSettings['parallax'] }) {
+function OpenSky({
+  parallax,
+  animate,
+}: {
+  parallax: BackgroundSettings['parallax'];
+  animate: boolean;
+}) {
   const sky = useRef<HTMLDivElement>(null);
   useParallax(sky, parallax);
   const [weather, setWeather] = useState(currentSky);
@@ -77,6 +84,8 @@ function OpenSky({ parallax }: { parallax: BackgroundSettings['parallax'] }) {
       : weather?.condition === 'rain' || weather?.condition === 'storm'
         ? 'rain'
         : null;
+  // A plugin's sky moves only once the user lets it. Debug mode, which owns no plugin, has its own.
+  const moving = weather?.moving === true && (animate || skyOwner() === null);
   return (
     <div
       ref={sky}
@@ -94,7 +103,7 @@ function OpenSky({ parallax }: { parallax: BackgroundSettings['parallax'] }) {
           {[false, true].map((near) => (
             <div class={near ? 'sky-near' : 'sky-far'} key={near}>
               {!near && weather && CLOUDS[weather.condition] && (
-                <SkyClouds cover={CLOUDS[weather.condition]!} moving={weather.moving} />
+                <SkyClouds cover={CLOUDS[weather.condition]!} moving={moving} />
               )}
               {falls && (
                 <SkyParticles
@@ -103,7 +112,7 @@ function OpenSky({ parallax }: { parallax: BackgroundSettings['parallax'] }) {
                   intensity={
                     weather!.intensity ?? (weather?.condition === 'storm' ? 'heavy' : 'moderate')
                   }
-                  moving={weather!.moving}
+                  moving={moving}
                 />
               )}
             </div>
