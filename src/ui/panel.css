@@ -719,3 +719,13 @@ small {
   opacity: 0.4;
   cursor: default;
 }
+
+.text-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}

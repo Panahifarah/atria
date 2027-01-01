@@ -43,6 +43,7 @@
   "tone.hue": "Custom color",
   "background": "Background",
   "background.openSky": "Open sky",
+  "background.skyFrom": "The sky is set by {name}.",
   "parallax": "Parallax",
   "parallax.hint": "The viewing angle changes as you move the mouse.",
   "parallax.reduced": "Off while your system reduces motion.",

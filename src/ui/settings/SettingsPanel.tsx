@@ -86,6 +86,13 @@ export function SettingsPanel(props: Props) {
   const { settings, onChange, plugins, pluginStatus, onArrange, onClose } = props;
   const dialog = useRef<HTMLDialogElement>(null);
   const [tab, setTab] = useState<Tab>(props.tab ?? 'appearance');
+  const [opened, setOpened] = useState(props.plugin);
+  const openPlugin = (id: string) => {
+    setOpened(id);
+    setTab('plugins');
+    // The link goes away with its section, so the focus moves to the tab it led to.
+    document.getElementById(tabId('plugins'))?.focus();
+  };
   /** Whether the button of the current click went down beside the panel. */
   const pressedBeside = useRef(false);
   useLayoutEffect(() => dialog.current?.showModal(), []);
@@ -115,7 +122,14 @@ export function SettingsPanel(props: Props) {
           </button>
         </header>
         <div role="tabpanel" id={PANEL_ID} aria-labelledby={tabId(tab)}>
-          {tab === 'appearance' && <AppearanceTab settings={settings} onChange={onChange} />}
+          {tab === 'appearance' && (
+            <AppearanceTab
+              settings={settings}
+              onChange={onChange}
+              plugins={plugins}
+              onOpenPlugin={openPlugin}
+            />
+          )}
           {tab === 'search' && <SearchTab search={settings.search} onChange={onChange} />}
           {tab === 'plugins' && (
             <PluginsTab
@@ -123,7 +137,7 @@ export function SettingsPanel(props: Props) {
               status={pluginStatus}
               onArrange={onArrange}
               onRestoreFocus={restoreFocus}
-              opened={props.plugin}
+              opened={opened}
             />
           )}
           {tab === 'backup' && (

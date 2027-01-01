@@ -11,6 +11,9 @@ import {
   type BackgroundSettings,
   type Settings,
 } from '../../core/settings.ts';
+import { localizeManifest } from '../../plugins/manifest.ts';
+import type { InstalledPlugin } from '../../plugins/registry.ts';
+import { onSkyChange, skyOwner } from '../../plugins/sky.ts';
 import { TONES, tintOf, toneSample } from '../../core/tone.ts';
 import { useBackgroundImage, type ChangeSettings } from '../hooks.ts';
 import { Choice, Section, Select, Toggle } from './fields.tsx';
@@ -24,9 +27,35 @@ const ROWS = { 0: 'top', 50: 'middle', 100: 'bottom' } as const;
 interface Props {
   settings: Settings;
   onChange: ChangeSettings;
+  plugins: InstalledPlugin[];
+  onOpenPlugin: (id: string) => void;
 }
 
-export function AppearanceTab({ settings, onChange }: Props) {
+/** Says which plugin is drawing in the open sky, since any of them may. */
+function SkyOwner({ plugins, onOpenPlugin }: Pick<Props, 'plugins' | 'onOpenPlugin'>) {
+  const [owner, setOwner] = useState(skyOwner);
+  useEffect(() => {
+    const stop = onSkyChange(() => setOwner(skyOwner()));
+    setOwner(skyOwner());
+    return stop;
+  }, []);
+  const plugin = plugins.find(({ manifest }) => manifest.id === owner);
+  if (!plugin) return null;
+  const { name } = localizeManifest(plugin.manifest);
+  // The name is a link, so the sentence is split where each language puts it.
+  const [before, after] = t('background.skyFrom', { name: '\n' }).split('\n');
+  return (
+    <p class="hint">
+      {before}
+      <button type="button" class="text-link" onClick={() => onOpenPlugin(owner!)}>
+        {name}
+      </button>
+      {after}
+    </p>
+  );
+}
+
+export function AppearanceTab({ settings, onChange, plugins, onOpenPlugin }: Props) {
   const { background } = settings;
   // "Image" only takes effect once there is one, so that choice is kept as a draft until then.
   // A kind stored by another tab clears the draft.
@@ -105,6 +134,7 @@ export function AppearanceTab({ settings, onChange }: Props) {
             if (next !== 'image' || background.imageId) setBackground({ kind: next });
           }}
         />
+        {kind === 'default' && <SkyOwner plugins={plugins} onOpenPlugin={onOpenPlugin} />}
         {kind === 'default' && (
           <ParallaxFields
             parallax={background.parallax}

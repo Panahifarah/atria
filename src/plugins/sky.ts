@@ -21,6 +21,9 @@ let preview: Sky | null = null;
 /** The latest request wins, and taking it away brings back the one before. */
 export const currentSky = (): Sky | null => preview ?? [...asked.values()].at(-1) ?? null;
 
+/** The plugin whose sky is showing. Null with no request, or while debug mode shows its own. */
+export const skyOwner = (): string | null => (preview ? null : ([...asked.keys()].at(-1) ?? null));
+
 const changed = () => {
   for (const listener of listeners) listener();
 };

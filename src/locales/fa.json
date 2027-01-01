@@ -43,6 +43,7 @@
   "tone.hue": "رنگ دلخواه",
   "background": "پس‌زمینه",
   "background.openSky": "آسمان باز",
+  "background.skyFrom": "آسمان را «{name}» تعیین می‌کند.",
   "parallax": "جلوهٔ عمق",
   "parallax.hint": "زاویهٔ دید با حرکت ماوس تغییر می‌کند.",
   "parallax.reduced": "تا وقتی کاهش حرکت در سیستم روشن است، غیرفعال می‌ماند.",
