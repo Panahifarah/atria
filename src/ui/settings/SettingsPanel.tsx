@@ -87,7 +87,7 @@ export function SettingsPanel(props: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [tab, setTab] = useState<Tab>(props.tab ?? 'appearance');
   const [opened, setOpened] = useState(props.plugin);
-  const openPlugin = (id: string) => {
+  const openPlugin = (id?: string) => {
     setOpened(id);
     setTab('plugins');
     // The link goes away with its section, so the focus moves to the tab it led to.

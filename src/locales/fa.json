@@ -43,7 +43,7 @@
   "tone.hue": "رنگ دلخواه",
   "background": "پس‌زمینه",
   "background.openSky": "آسمان باز",
-  "background.skyOffer": "وضعیت هوا هم می‌تواند اینجا دیده شود. آن را در تنظیمات «{name}» روشن کنید.",
+  "background.skyOffer": "یک افزونه می‌تواند وضعیت هوا را اینجا نشان دهد. آن را در بخش «{name}» روشن کنید.",
   "background.skyFrom": "آسمان را «{name}» تعیین می‌کند.",
   "parallax": "جلوهٔ عمق",
   "parallax.hint": "زاویهٔ دید با حرکت ماوس تغییر می‌کند.",

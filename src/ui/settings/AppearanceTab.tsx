@@ -28,7 +28,8 @@ interface Props {
   settings: Settings;
   onChange: ChangeSettings;
   plugins: InstalledPlugin[];
-  onOpenPlugin: (id: string) => void;
+  /** Opens the plugins section, at the options of one if it is named. */
+  onOpenPlugin: (id?: string) => void;
 }
 
 /** Says which plugin is drawing in the open sky, since any of them may. */
@@ -39,17 +40,16 @@ function SkyOwner({ plugins, onOpenPlugin }: Pick<Props, 'plugins' | 'onOpenPlug
     setOwner(skyOwner());
     return stop;
   }, []);
-  // With no plugin in the sky, say where the weather can be turned on.
-  const plugin = plugins.find(({ manifest }) => manifest.id === (owner ?? 'weather'));
-  if (!plugin) return null;
-  const { name } = localizeManifest(plugin.manifest);
-  const text = owner ? 'background.skyFrom' : 'background.skyOffer';
+  const plugin = plugins.find(({ manifest }) => manifest.id === owner);
+  // With no plugin in the sky, say where one can be let in.
+  const name = plugin ? localizeManifest(plugin.manifest).name : t('tab.plugins');
+  const text = plugin ? 'background.skyFrom' : 'background.skyOffer';
   // The name is a link, so the sentence is split where each language puts it.
   const [before, after] = t(text, { name: '\n' }).split('\n');
   return (
     <p class="hint">
       {before}
-      <button type="button" class="text-link" onClick={() => onOpenPlugin(plugin.manifest.id)}>
+      <button type="button" class="text-link" onClick={() => onOpenPlugin(plugin?.manifest.id)}>
         {name}
       </button>
       {after}
