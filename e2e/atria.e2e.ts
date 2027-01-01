@@ -334,6 +334,12 @@ test('a plugin can draw in the open sky, and it goes with the plugin', async () 
   await addFolder(page, 'sky');
   await page.locator('.sky-weather[data-sky=rain]').waitFor({ state: 'attached' });
   await shoot(page, 'sky-rain');
+  // Appearance names the plugin, and the name leads to its options.
+  await page.getByRole('tab', { name: 'Appearance', exact: true }).click();
+  await page.getByRole('button', { name: 'Sky', exact: true }).click();
+  await page.getByRole('button', { name: 'Remove Sky' }).waitFor();
+  // Closed again, for the steps below.
+  await page.getByLabel('Options for Sky').click();
   await page.getByRole('switch', { name: 'Turn on Sky' }).click();
   await page.locator('.sky-weather:not([data-sky])').waitFor({ state: 'attached' });
   await page.getByLabel('Options for Sky').click();

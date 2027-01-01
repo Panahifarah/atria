@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { particlesFor, positionAt } from '../src/core/particles.ts';
-import { skyFor } from '../plugins/weather/main.js';
+import { skyFor, skyIntensity } from '../plugins/weather/main.js';
 import { currentSky, onSkyChange, previewSky, setSky } from '../src/plugins/sky.ts';
 
 test('the latest change wins, and each plugin takes back only its own', () => {
@@ -63,4 +63,13 @@ test('particles fall, and stay inside the sky', () => {
     particlesFor('rain', false, 100_000, 'heavy').length >
       particlesFor('rain', false, 100_000).length,
   );
+});
+
+test('rain and snow take a known intensity, from the weather code or a plugin', () => {
+  assert.deepEqual([53, 61, 63, 65].map(skyIntensity), ['drizzle', 'light', undefined, 'heavy']);
+  setSky('a', 'rain', true, 'heavy');
+  assert.equal(currentSky()?.intensity, 'heavy');
+  setSky('a', 'rain', true, 'biblical');
+  assert.equal(currentSky()?.intensity, undefined);
+  setSky('a', null);
 });
