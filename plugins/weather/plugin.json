@@ -43,12 +43,6 @@
       "type": "boolean",
       "label": "Show the weather in the sky",
       "default": true
-    },
-    {
-      "key": "skyMoving",
-      "type": "boolean",
-      "label": "Let rain and snow fall",
-      "default": false
     }
   ],
   "texts": {
@@ -109,9 +103,6 @@
         },
         "sky": {
           "label": "نمایش وضعیت هوا در آسمان"
-        },
-        "skyMoving": {
-          "label": "بارش متحرک باران و برف"
         }
       },
       "texts": {
@@ -171,9 +162,6 @@
         },
         "sky": {
           "label": "هاوانی گؤیده گؤستر"
-        },
-        "skyMoving": {
-          "label": "یاغیش و قار حرکتلی اولسون"
         }
       },
       "texts": {

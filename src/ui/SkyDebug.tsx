@@ -1,6 +1,11 @@
 import { useState } from 'preact/hooks';
 import { previewHour } from '../core/paint.ts';
-import { SKY_CONDITIONS, type SkyCondition } from '../plugin-api/types.ts';
+import {
+  SKY_CONDITIONS,
+  SKY_INTENSITIES,
+  type SkyCondition,
+  type SkyIntensity,
+} from '../plugin-api/types.ts';
 import { previewSky } from '../plugins/sky.ts';
 
 /**
@@ -15,10 +20,16 @@ export function SkyDebug() {
     setHour(next);
     previewHour(next);
   };
-  const show = (next: SkyCondition | '', move: boolean) => {
+  const [intensity, setIntensity] = useState<SkyIntensity>('moderate');
+  const show = (next: SkyCondition | '', move: boolean, hard = intensity) => {
+    setIntensity(hard);
     setCondition(next);
     setMoving(move);
-    previewSky(next ? { condition: next, moving: move } : null);
+    // A storm starts out heavy, as it shows without an intensity.
+    const falls = next === 'rain' || next === 'snow' || next === 'storm';
+    previewSky(
+      next ? { condition: next, moving: move, intensity: falls ? hard : undefined } : null,
+    );
   };
   return (
     <fieldset class="sky-debug" lang="en" dir="ltr">
@@ -27,7 +38,10 @@ export function SkyDebug() {
         Sky
         <select
           value={condition}
-          onChange={(event) => show(event.currentTarget.value as SkyCondition | '', moving)}
+          onChange={(event) => {
+            const next = event.currentTarget.value as SkyCondition | '';
+            show(next, moving, next === 'storm' ? 'heavy' : 'moderate');
+          }}
         >
           <option value="">From plugins</option>
           {SKY_CONDITIONS.map((value) => (
@@ -37,6 +51,21 @@ export function SkyDebug() {
           ))}
         </select>
       </label>
+      {(condition === 'rain' || condition === 'snow' || condition === 'storm') && (
+        <label>
+          Intensity
+          <select
+            value={intensity}
+            onChange={(event) => show(condition, moving, event.currentTarget.value as SkyIntensity)}
+          >
+            {SKY_INTENSITIES.map((value) => (
+              <option key={value} value={value}>
+                {value}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
       <label>
         <input
           type="checkbox"

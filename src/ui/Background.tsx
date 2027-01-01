@@ -10,9 +10,20 @@ import {
 } from '../core/parallax.ts';
 import { FRAME_POINTER, wantFramePointer, type FramePointer } from '../core/pointer.ts';
 import type { BackgroundSettings } from '../core/settings.ts';
+import type { SkyCondition } from '../plugin-api/types.ts';
 import { currentSky, onSkyChange } from '../plugins/sky.ts';
 import { useBackgroundImage } from './hooks.ts';
+import { SkyClouds } from './SkyClouds.tsx';
 import { SkyParticles } from './SkyParticles.tsx';
+
+/** How much sky stays open between the clouds. Fog and a clear sky have none. */
+const CLOUDS: Partial<Record<SkyCondition, number>> = {
+  partly: 0.52,
+  cloudy: 0.4,
+  rain: 0.38,
+  snow: 0.38,
+  storm: 0.34,
+};
 
 const SIZES = { cover: 'cover', contain: 'contain', tile: 'auto' } as const;
 
@@ -82,11 +93,16 @@ function OpenSky({ parallax }: { parallax: BackgroundSettings['parallax'] }) {
         <div class="sky-weather" data-sky={weather?.condition}>
           {[false, true].map((near) => (
             <div class={near ? 'sky-near' : 'sky-far'} key={near}>
+              {!near && weather && CLOUDS[weather.condition] && (
+                <SkyClouds cover={CLOUDS[weather.condition]!} moving={weather.moving} />
+              )}
               {falls && (
                 <SkyParticles
                   kind={falls}
                   near={near}
-                  heavy={weather?.condition === 'storm'}
+                  intensity={
+                    weather!.intensity ?? (weather?.condition === 'storm' ? 'heavy' : 'moderate')
+                  }
                   moving={weather!.moving}
                 />
               )}

@@ -30,7 +30,13 @@ const METHODS = new Map<string, { permission?: Permission; run: Method }>([
   ['storage.keys', { run: async ({ id }) => Object.keys(await readData(id)) }],
   ['network.fetch', { permission: 'network', run: networkFetch }],
   ['bookmarks.list', { permission: 'bookmarks', run: listBookmarks }],
-  ['sky.set', { run: async ({ id }, [condition, moving]) => setSky(id, condition, moving) }],
+  [
+    'sky.set',
+    {
+      run: async ({ id }, [condition, moving, intensity]) =>
+        setSky(id, condition, moving, intensity),
+    },
+  ],
   ['links.open', { permission: 'links', run: openLink }],
 ]);
 

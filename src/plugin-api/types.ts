@@ -32,6 +32,9 @@ export const SKY_CONDITIONS = [
   'storm',
 ] as const;
 export type SkyCondition = (typeof SKY_CONDITIONS)[number];
+/** How hard it rains or snows. Other conditions look the same at every intensity. */
+export const SKY_INTENSITIES = ['drizzle', 'light', 'moderate', 'heavy'] as const;
+export type SkyIntensity = (typeof SKY_INTENSITIES)[number];
 
 interface SettingBase<Type extends string, Value> {
   key: string;
@@ -202,7 +205,10 @@ export interface AtriaApi {
    * runs and shows only on the default background. Older versions of Atria do not have it.
    */
   readonly sky?: {
-    set(condition: SkyCondition | null, options?: { moving?: boolean }): Promise<void>;
+    set(
+      condition: SkyCondition | null,
+      options?: { moving?: boolean; intensity?: SkyIntensity },
+    ): Promise<void>;
   };
   /** Subscribes to an event and returns a function that unsubscribes. */
   on<K extends keyof AtriaEvents>(event: K, listener: (data: AtriaEvents[K]) => void): () => void;

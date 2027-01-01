@@ -176,6 +176,18 @@ export function skyFor(code) {
   return 'cloudy';
 }
 
+/**
+ * How hard it comes down for a code, or undefined for in between.
+ * @param {number} code
+ * @returns {import('../../src/plugin-api/types.ts').SkyIntensity | undefined}
+ */
+export function skyIntensity(code) {
+  if ([51, 53, 55, 56, 57].includes(code)) return 'drizzle';
+  if ([61, 66, 71, 77, 80, 85].includes(code)) return 'light';
+  if ([65, 67, 75, 82, 86, 95, 96, 99].includes(code)) return 'heavy';
+  return undefined;
+}
+
 /** Older weather than this is no longer what it looks like outside. */
 export const SKY_FOR = 3 * 60 * 60_000;
 
@@ -338,8 +350,10 @@ export default {
       const current = cached?.key === key() && Date.now() - cached.at < SKY_FOR ? cached : null;
       const shown = current && atria.settings.get().sky !== false;
       // Older versions of Atria have no sky to draw in.
-      const moving = atria.settings.get().skyMoving === true;
-      void atria.sky?.set(shown ? skyFor(current.weather.code) : null, { moving });
+      void atria.sky?.set(shown ? skyFor(current.weather.code) : null, {
+        moving: true,
+        intensity: shown ? skyIntensity(current.weather.code) : undefined,
+      });
     }
 
     function render() {

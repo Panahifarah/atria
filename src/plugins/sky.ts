@@ -1,9 +1,15 @@
-import { SKY_CONDITIONS, type SkyCondition } from '../plugin-api/types.ts';
+import {
+  SKY_CONDITIONS,
+  SKY_INTENSITIES,
+  type SkyCondition,
+  type SkyIntensity,
+} from '../plugin-api/types.ts';
 
 export interface Sky {
   condition: SkyCondition;
   /** Whether rain and snow fall, or are drawn still. */
   moving: boolean;
+  intensity?: SkyIntensity;
 }
 
 /** What running plugins ask the sky to show. Kept in memory only: it ends with the plugin. */
@@ -19,7 +25,12 @@ const changed = () => {
   for (const listener of listeners) listener();
 };
 
-export function setSky(id: string, condition: unknown, moving?: unknown): void {
+export function setSky(
+  id: string,
+  condition: unknown,
+  moving?: unknown,
+  intensity?: unknown,
+): void {
   if (condition === null) {
     if (asked.delete(id)) changed();
     return;
@@ -27,10 +38,19 @@ export function setSky(id: string, condition: unknown, moving?: unknown): void {
   if (!SKY_CONDITIONS.includes(condition as SkyCondition)) {
     throw new Error(`The sky shows ${SKY_CONDITIONS.join(', ')} or null.`);
   }
-  const next = { condition: condition as SkyCondition, moving: moving === true };
+  const next: Sky = { condition: condition as SkyCondition, moving: moving === true };
+  // One that is not known is left out, and shows as moderate.
+  if (SKY_INTENSITIES.includes(intensity as SkyIntensity)) {
+    next.intensity = intensity as SkyIntensity;
+  }
   const before = asked.get(id);
   // Saying the same again keeps its turn, so a plugin that refreshes does not take over.
-  if (before?.condition === next.condition && before.moving === next.moving) return;
+  if (
+    before?.condition === next.condition &&
+    before.moving === next.moving &&
+    before.intensity === next.intensity
+  )
+    return;
   asked.delete(id);
   asked.set(id, next);
   changed();

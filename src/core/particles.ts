@@ -3,7 +3,17 @@
  * time alone, so a still picture and a moving one are drawn the same way.
  */
 
+import type { SkyIntensity } from '../plugin-api/types.ts';
+
 export type Precipitation = 'rain' | 'snow';
+
+/** How many, how large and how fast, against moderate. */
+const VARIANTS = {
+  drizzle: { count: 0.7, size: 0.4, speed: 0.6 },
+  light: { count: 0.55, size: 0.8, speed: 0.85 },
+  moderate: { count: 1, size: 1, speed: 1 },
+  heavy: { count: 1.6, size: 1.15, speed: 1.15 },
+} as const;
 
 export interface Particle {
   /** Where it starts, from 0 to 1 across and down. */
@@ -17,6 +27,8 @@ export interface Particle {
   alpha: number;
   /** Where a flake is in its sway. */
   phase: number;
+  /** How far beyond the window it is. The window itself is at 1. */
+  depth: number;
 }
 
 /** The same numbers on every run, so the sky does not jump when it is drawn again. */
@@ -37,11 +49,12 @@ export function particlesFor(
   kind: Precipitation,
   near: boolean,
   area: number,
-  heavy = false,
+  intensity: SkyIntensity = 'moderate',
 ): Particle[] {
+  const variant = VARIANTS[intensity];
   const count = Math.min(
     400,
-    Math.round((area / ROOM[kind]) * (near ? 0.35 : 0.65) * (heavy ? 1.6 : 1)),
+    Math.round((area / ROOM[kind]) * (near ? 0.35 : 0.65) * variant.count),
   );
   const next = random(near ? 7 : 11);
   const between = (from: number, to: number) => from + next() * (to - from);
@@ -49,16 +62,20 @@ export function particlesFor(
     x: next(),
     y: next(),
     size:
-      kind === 'rain'
+      variant.size *
+      (kind === 'rain'
         ? between(near ? 12 : 6, near ? 22 : 11)
-        : between(near ? 1.4 : 0.7, near ? 2.8 : 1.4),
+        : between(near ? 1.4 : 0.7, near ? 2.8 : 1.4)),
     speed:
-      kind === 'rain'
-        ? between(near ? 520 : 320, near ? 700 : 430)
-        : between(near ? 34 : 18, near ? 55 : 30),
-    alpha: between(near ? 0.55 : 0.3, near ? 0.95 : 0.65),
+      variant.speed *
+      (kind === 'rain'
+        ? between(near ? 360 : 230, near ? 480 : 300)
+        : between(near ? 34 : 18, near ? 55 : 30)),
+    // In four steps, so that particles of one strength are drawn together.
+    alpha: Math.round(between(near ? 0.55 : 0.3, near ? 0.95 : 0.65) * 5) / 5,
     phase: between(0, Math.PI * 2),
-  }));
+    depth: near ? between(3, 5) : between(6, 12),
+  })).sort((a, b) => a.alpha - b.alpha);
 }
 
 /** Sideways pixels for each pixel a drop falls. */

@@ -114,7 +114,7 @@ label {
 }
 
 /* Weather in the opening: soft washes of color, with rain and snow drawn as particles over them.
-   With parallax on, the near and far layers shift by different amounts as the opening moves. */
+   With parallax on, the farther a thing is, the less it goes along with the opening. */
 .sky {
   overflow: hidden;
 }
@@ -127,21 +127,62 @@ label {
 .sky-weather[data-sky] {
   opacity: 1;
 }
-/* Larger than the opening, so that a shifted layer never shows its edge. */
+/* Larger than the opening, so that nothing shifted by parallax leaves an edge bare. */
 .sky-weather > * {
   position: absolute;
-  inset: -24px;
-  translate: calc(var(--px, 0) * var(--shift)) calc(var(--py, 0) * var(--shift));
+  inset: -40px;
 }
 .sky-weather canvas {
   width: 100%;
   height: 100%;
 }
-.sky-far {
-  --shift: 6px;
+/* Clouds are very far off: they stay put while the window moves over them. Fog hangs at the
+   window and goes with it. */
+.sky-far::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  translate: calc(-1 * var(--dx)) calc(-1 * var(--dy));
 }
-.sky-near {
-  --shift: 16px;
+[data-sky='fog'] .sky-far::before {
+  translate: none;
+}
+/* Each sheet is one tile wider than the sky and slides by one tile, which repeats without a seam
+   and only takes the compositor. */
+.clouds {
+  --cloud: var(--sky-cloud);
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  translate: calc(-1 * var(--dx)) calc(-1 * var(--dy));
+}
+:is([data-sky='cloudy'], [data-sky='rain'], [data-sky='snow'], [data-sky='storm']) .clouds {
+  --cloud: color-mix(in oklab, var(--sky-overcast), var(--sky-cloud));
+}
+.cloud-sheet {
+  --tile: 520px;
+  position: absolute;
+  inset: 0 0 0 calc(-1 * var(--tile));
+  background: var(--cloud);
+  mask-size: var(--tile) calc(var(--tile) * 0.6);
+  opacity: 0.6;
+}
+.cloud-sheet + .cloud-sheet {
+  --tile: 900px;
+  opacity: 0.85;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .clouds[data-moving] .cloud-sheet {
+    animation: drift 150s linear infinite;
+  }
+  .clouds[data-moving] .cloud-sheet + .cloud-sheet {
+    animation-duration: 180s;
+  }
+}
+@keyframes drift {
+  to {
+    translate: var(--tile) 0;
+  }
 }
 [data-sky='rain'] > *,
 [data-sky='storm'] > * {
@@ -150,18 +191,13 @@ label {
 [data-sky='snow'] > * {
   color: var(--particle-snow);
 }
-[data-sky='partly'] .sky-far {
-  background:
-    radial-gradient(55% 30% at 18% 22%, var(--sky-cloud), transparent),
-    radial-gradient(45% 24% at 84% 38%, var(--sky-cloud), transparent);
-}
-:is([data-sky='cloudy'], [data-sky='rain'], [data-sky='snow']) .sky-far {
+:is([data-sky='cloudy'], [data-sky='rain'], [data-sky='snow']) .sky-far::before {
   background: linear-gradient(var(--sky-overcast), transparent 85%);
 }
-[data-sky='storm'] .sky-far {
+[data-sky='storm'] .sky-far::before {
   background: linear-gradient(var(--sky-overcast) 20%, transparent);
 }
-[data-sky='fog'] .sky-far {
+[data-sky='fog'] .sky-far::before {
   background: linear-gradient(transparent 5%, var(--sky-cloud) 80%);
 }
 @media (forced-colors: active) {

@@ -189,6 +189,8 @@ Normal links do nothing, because a plugin cannot navigate.
 
 ### `atria.sky.set(condition, options)`
 
+Rain and snow also take `intensity`: `drizzle`, `light`, `moderate` (the default) or `heavy`.
+
 Draws the weather in the open sky, the default background: `'clear'`, `'partly'`, `'cloudy'`,
 `'fog'`, `'rain'`, `'snow'` or `'storm'`, or `null` to take it away. It needs no permission. `'clear'`
 leaves the sky as it is. Rain, snow and storms are drawn still unless `options.moving`

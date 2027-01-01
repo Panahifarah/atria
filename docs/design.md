@@ -20,7 +20,7 @@ Plugins get the same values as `--atria-*` variables, see [the plugin API](plugi
 3. **Readable on anything.** Text on the background takes its color from what is behind it, not from
    the theme. Every text has at least 4.5:1 contrast, and every mark and outline 3:1.
 4. **Motion answers the user.** Things move because someone did something, briefly and only once.
-   Nothing loops or moves on its own, except the sky turning with the hours, and rain and snow
+   Nothing loops or moves on its own, except the sky turning with the hours, and rain, snow and clouds
    falling in it once the user lets them.
 5. **Both directions.** Everything works from left to right and from right to left, in Latin and
    Persian letters, and in the light and the dark theme.

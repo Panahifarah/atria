@@ -60,6 +60,7 @@ test('particles fall, and stay inside the sky', () => {
     }
   }
   assert.ok(
-    particlesFor('rain', false, 100_000, true).length > particlesFor('rain', false, 100_000).length,
+    particlesFor('rain', false, 100_000, 'heavy').length >
+      particlesFor('rain', false, 100_000).length,
   );
 });
