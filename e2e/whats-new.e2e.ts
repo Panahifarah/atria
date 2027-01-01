@@ -19,7 +19,12 @@ const { source: axe } = createRequire(import.meta.url)('axe-core') as { source: 
 /** WCAG 2.2 A and AA problems on the page, as in accessibility-scan.e2e.ts, one line each. */
 async function problems(page: Page): Promise<string[]> {
   await page.evaluate(() =>
-    Promise.all(document.getAnimations().map(({ finished }) => finished.catch(() => {}))),
+    Promise.all(
+      document
+        .getAnimations()
+        .filter((a) => a.effect?.getComputedTiming().iterations !== Infinity)
+        .map(({ finished }) => finished.catch(() => {})),
+    ),
   );
   await page.evaluate(axe);
   return page.evaluate(async () => {

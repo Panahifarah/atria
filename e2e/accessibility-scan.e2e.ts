@@ -54,7 +54,12 @@ async function scanFrame(frame: Frame, plugin: boolean): Promise<Problem[]> {
 async function scan(where: string): Promise<string[]> {
   // Colors move for 700ms when the theme changes, and the panel slides in.
   await page.evaluate(() =>
-    Promise.all(document.getAnimations().map(({ finished }) => finished.catch(() => {}))),
+    Promise.all(
+      document
+        .getAnimations()
+        .filter((a) => a.effect?.getComputedTiming().iterations !== Infinity)
+        .map(({ finished }) => finished.catch(() => {})),
+    ),
   );
   await page.waitForTimeout(800);
   const lines: string[] = [];

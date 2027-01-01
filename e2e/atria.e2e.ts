@@ -255,7 +255,10 @@ test('the open sky fades to a new theme or time of day, unless motion is reduced
       root.dataset.scheme = root.dataset.scheme === 'dark' ? 'light' : 'dark';
       root.dataset.phase = root.dataset.phase === 'night' ? 'day' : 'night';
       getComputedStyle(root).getPropertyValue('--sky-high');
-      return document.getAnimations().map((each) => (each as CSSTransition).transitionProperty);
+      return document
+        .getAnimations()
+        .filter((a) => a.effect?.getComputedTiming().iterations !== Infinity)
+        .map((each) => (each as CSSTransition).transitionProperty);
     });
   const changed = await fading();
   for (const property of ['--wall-top', '--wall-left', '--sky-high', '--sky-low', '--spill']) {

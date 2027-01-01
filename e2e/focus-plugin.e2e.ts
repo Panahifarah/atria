@@ -32,7 +32,12 @@ async function toFront(page: Page) {
   await page.bringToFront();
   await page.evaluate(async () => {
     await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
-    await Promise.all(document.getAnimations().map((each) => each.finished));
+    await Promise.all(
+      document
+        .getAnimations()
+        .filter((a) => a.effect?.getComputedTiming().iterations !== Infinity)
+        .map((each) => each.finished),
+    );
   });
 }
 

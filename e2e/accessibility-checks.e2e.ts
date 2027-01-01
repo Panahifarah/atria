@@ -119,7 +119,10 @@ async function settle() {
       now.push(
         await frame.evaluate(async () => {
           await Promise.all(
-            document.getAnimations().map(({ finished }) => finished.catch(() => {})),
+            document
+              .getAnimations()
+              .filter((a) => a.effect?.getComputedTiming().iterations !== Infinity)
+              .map(({ finished }) => finished.catch(() => {})),
           );
           return `${document.querySelectorAll('*').length}`;
         }),

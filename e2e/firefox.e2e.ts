@@ -106,7 +106,7 @@ for (const edition of ['firefox', 'firefox-store']) {
       }
       // The plugin before it slides down to make room for the hint about the order, as a person sees.
       await firefox.run(
-        'await Promise.all(document.getAnimations().map((each) => each.finished));',
+        'await Promise.all(document.getAnimations().filter((a) => a.effect?.getComputedTiming().iterations !== Infinity).map((each) => each.finished));',
       );
       await dragDown(firefox, '.drag-handle');
       await retry(async () => {
@@ -292,7 +292,9 @@ async function addWidgets(firefox: Firefox) {
   ]) {
     await firefox.inFrame(frame(name!), () => firefox.find(control!));
   }
-  await firefox.run('await Promise.all(document.getAnimations().map((each) => each.finished));');
+  await firefox.run(
+    'await Promise.all(document.getAnimations().filter((a) => a.effect?.getComputedTiming().iterations !== Infinity).map((each) => each.finished));',
+  );
   // Tab starts at the top of the page, before every control. Headless, Firefox has no toolbar to
   // go round through, and comes back in after the search bar, past the widgets above it.
   await firefox.run('document.activeElement?.blur(); getSelection().collapse(document.body, 0);');

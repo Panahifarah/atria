@@ -104,7 +104,11 @@ test('a widget dropped onto another slides to the nearest free place', async () 
   await dropOnto('calendar');
   // It slides, the widget and its box in arrange mode, and stops one gap away.
   assert.deepEqual((await animations()).sort(), ['quick-notes', 'quick-notes']);
-  await page.waitForFunction(() => document.getAnimations().length === 0);
+  await page.waitForFunction(
+    () =>
+      document.getAnimations().filter((a) => a.effect?.getComputedTiming().iterations !== Infinity)
+        .length === 0,
+  );
   assert.ok((await apart('quick-notes', 'calendar')) >= GAP - 0.5);
   await page.getByRole('button', { name: 'Done' }).click();
   await page.locator('dialog.arrange').waitFor({ state: 'detached' });

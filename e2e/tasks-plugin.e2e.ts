@@ -66,7 +66,12 @@ async function waitForShown(frame: FrameLocator, expected: string[]) {
 /** Waits until the tasks have finished sliding, before measuring where they are. */
 const settled = (frame: FrameLocator) =>
   frame.locator('html').evaluate(async () => {
-    await Promise.all(document.getAnimations().map(({ finished }) => finished));
+    await Promise.all(
+      document
+        .getAnimations()
+        .filter((a) => a.effect?.getComputedTiming().iterations !== Infinity)
+        .map(({ finished }) => finished),
+    );
   });
 const stored = (tab: Page) =>
   tab.evaluate(async () => {

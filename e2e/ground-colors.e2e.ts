@@ -143,7 +143,12 @@ test('on a mid-gray photo, the overlay grows to what text needs and widget surfa
   assert.equal(await settledPluginColor('--atria-surface', surface), surface);
   if (SCREENSHOTS) {
     await page.evaluate(() =>
-      Promise.all(document.getAnimations().map(({ finished }) => finished)),
+      Promise.all(
+        document
+          .getAnimations()
+          .filter((a) => a.effect?.getComputedTiming().iterations !== Infinity)
+          .map(({ finished }) => finished),
+      ),
     );
     await page.screenshot({ path: join(SCREENSHOTS, 'ground-gray-photo.png') });
   }
