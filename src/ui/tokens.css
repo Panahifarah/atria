@@ -136,8 +136,8 @@
   --sky-low: #dbe9f4;
   /* What a plugin's condition draws with. Text must read on the washes; particles are too small
      to be a background. */
-  --sky-cloud: #eef0f5;
-  --sky-overcast: #c6c4d6;
+  --sky-cloud: #edf8ff;
+  --sky-overcast: #adb7cb;
   --particle-rain: #6f8fbe;
   --particle-snow: #ffffff;
   transition-property:
@@ -148,18 +148,24 @@
 :root[data-phase='dawn'] {
   --sky-high: #b9c3ea;
   --sky-low: #f7d9d3;
+  --sky-cloud: #ffede0;
+  --sky-overcast: #c2aec6;
 }
 :root[data-phase='dusk'] {
   --sky-high: #a9a8e0;
   --sky-low: #f6c9b4;
+  --sky-cloud: #ffdec5;
+  --sky-overcast: #c1a6c1;
 }
 :root[data-phase='night'] {
   --sky-high: #a3aedb;
   --sky-low: #cbd0ee;
+  --sky-cloud: #e2eaff;
+  --sky-overcast: #a9aecc;
 }
 :root[data-scheme='dark'] {
-  --sky-cloud: #3d4260;
-  --sky-overcast: #23253a;
+  --sky-cloud: #545d69;
+  --sky-overcast: #3b4353;
   --particle-rain: #a3b4df;
   --particle-snow: #e1e5f7;
   --wall-top: #1b1730;
@@ -173,12 +179,18 @@
 :root[data-scheme='dark'][data-phase='dawn'] {
   --sky-high: #3d4785;
   --sky-low: #7a516a;
+  --sky-cloud: #76545b;
+  --sky-overcast: #48384c;
 }
 :root[data-scheme='dark'][data-phase='dusk'] {
   --sky-high: #3b3a7c;
   --sky-low: #854c69;
+  --sky-cloud: #824f5b;
+  --sky-overcast: #483149;
 }
 :root[data-scheme='dark'][data-phase='night'] {
   --sky-high: #121a42;
   --sky-low: #33427a;
+  --sky-cloud: #4a506b;
+  --sky-overcast: #171a31;
 }
