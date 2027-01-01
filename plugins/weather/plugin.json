@@ -41,8 +41,8 @@
     {
       "key": "sky",
       "type": "boolean",
-      "label": "Show the weather in the sky",
-      "default": true
+      "label": "Show moving weather in the sky",
+      "default": false
     }
   ],
   "texts": {
@@ -102,7 +102,7 @@
           "label": "نمایش روزهای آینده"
         },
         "sky": {
-          "label": "نمایش وضعیت هوا در آسمان"
+          "label": "نمایش متحرک وضعیت هوا در آسمان"
         }
       },
       "texts": {
@@ -161,7 +161,7 @@
           "label": "گله‌جک گونلری گؤستر"
         },
         "sky": {
-          "label": "هاوانی گؤیده گؤستر"
+          "label": "هاوانی گؤیده حرکتلی گؤستر"
         }
       },
       "texts": {

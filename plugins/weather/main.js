@@ -348,7 +348,7 @@ export default {
 
     function updateSky() {
       const current = cached?.key === key() && Date.now() - cached.at < SKY_FOR ? cached : null;
-      const shown = current && atria.settings.get().sky !== false;
+      const shown = current && atria.settings.get().sky === true;
       // Older versions of Atria have no sky to draw in.
       void atria.sky?.set(shown ? skyFor(current.weather.code) : null, {
         moving: true,

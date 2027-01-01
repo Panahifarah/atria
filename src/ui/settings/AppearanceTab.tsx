@@ -39,15 +39,17 @@ function SkyOwner({ plugins, onOpenPlugin }: Pick<Props, 'plugins' | 'onOpenPlug
     setOwner(skyOwner());
     return stop;
   }, []);
-  const plugin = plugins.find(({ manifest }) => manifest.id === owner);
+  // With no plugin in the sky, say where the weather can be turned on.
+  const plugin = plugins.find(({ manifest }) => manifest.id === (owner ?? 'weather'));
   if (!plugin) return null;
   const { name } = localizeManifest(plugin.manifest);
+  const text = owner ? 'background.skyFrom' : 'background.skyOffer';
   // The name is a link, so the sentence is split where each language puts it.
-  const [before, after] = t('background.skyFrom', { name: '\n' }).split('\n');
+  const [before, after] = t(text, { name: '\n' }).split('\n');
   return (
     <p class="hint">
       {before}
-      <button type="button" class="text-link" onClick={() => onOpenPlugin(owner!)}>
+      <button type="button" class="text-link" onClick={() => onOpenPlugin(plugin.manifest.id)}>
         {name}
       </button>
       {after}

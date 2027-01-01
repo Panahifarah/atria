@@ -43,6 +43,7 @@
   "tone.hue": "Custom color",
   "background": "Background",
   "background.openSky": "Open sky",
+  "background.skyOffer": "The weather can show here too. Turn it on in the options of {name}.",
   "background.skyFrom": "The sky is set by {name}.",
   "parallax": "Parallax",
   "parallax.hint": "The viewing angle changes as you move the mouse.",
